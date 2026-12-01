@@ -1,34 +1,81 @@
-\chapter{Marco Teórico}
-A continuación se explican los conceptos fundamentales del dominio y las tecnologías empleadas en el desarrollo de ARCHIVUM, vinculando cada elemento teórico con las decisiones técnicas implementadas en el sistema.
+\chapter{MARCO TEÓRICO}
 
-\section{Desarrollo Web Moderno: HTML5, CSS3 y JavaScript}
-El desarrollo web moderno se basa en la separación clara entre la estructura del contenido, su presentación visual y el comportamiento interactivo en el navegador del usuario. HTML5 proporciona etiquetas semánticas que organizan la información de manera estructurada; CSS3 controla el diseño visual, la tipografía y la adaptación responsiva a distintos tamaños de pantalla; y JavaScript permite añadir interactividad dinámica sin recargar completamente cada página.
+El desarrollo de una plataforma web orientada al comercio especializado y al control de inventarios híbridos se sustenta en principios formales de ingeniería de software, gestión de bases de datos transaccionales, seguridad informática y catalogación documental. A continuación, se detallan los fundamentos teóricos que respaldan el diseño y la construcción de ARCHIVUM — Bibliotheca \& Discos.
 
-En ARCHIVUM, estas tres tecnologías se combinan con el motor de plantillas Blade para construir tanto las vistas interactivas del portal público (como el estante 3D de libros, el reproductor visual de discos y los filtros dinámicos de búsqueda) como los paneles administrativos operativos utilizados por el personal de cada sucursal.
+\section{Ingeniería de Software y Arquitectura Web (Patrón MVC)}
 
-\section{Arquitectura Modelo-Vista-Controlador (MVC) con PHP 8.4 y Laravel 13}
-El patrón arquitectónico Modelo-Vista-Controlador (MVC) organiza el código fuente en tres capas independientes: el Modelo representa las entidades de datos y sus relaciones; la Vista se encarga de mostrar la interfaz gráfica al usuario; y el Controlador recibe las peticiones HTTP, coordina las acciones necesarias y devuelve una respuesta. Esta división facilita el mantenimiento, evita la duplicidad de código y permite que el sistema crezca de manera ordenada.
+De acuerdo con Pressman y Sommerville, el desarrollo de sistemas de software confiables requiere aplicar metodologías estructuradas y arquitecturas modulares que separen la lógica de negocio de la interfaz de usuario, facilitando el mantenimiento y la escalabilidad a largo plazo~\cite{ref17,ref18}. En el entorno web moderno, este principio se materializa mediante el patrón arquitectónico Modelo-Vista-Controlador (MVC):
 
-El proyecto está programado en PHP 8.4 utilizando el framework Laravel 13. Para mantener los controladores limpios y reutilizables, se incorporó adicionalmente una capa de Servicios de dominio (como \texttt{VentaService}, \texttt{ReservaService}, \texttt{InventarioService} y \texttt{ReporteInventarioService}), donde reside la lógica transaccional del inventario híbrido, el cálculo de precios y la exportación de reportes.
+\begin{itemize}
+    \item \textbf{Modelo:} Gestiona las reglas de negocio, la validación de datos y la comunicación con la base de datos relacional mediante mapeo objeto-relacional (ORM).
+    \item \textbf{Vista:} Presenta la información al usuario a través de interfaces responsivas e interactivas.
+    \item \textbf{Controlador:} Recibe las peticiones HTTP, coordina las operaciones del modelo y devuelve la respuesta correspondiente.
+\end{itemize}
 
-\section{Bases de Datos Relacionales y Consistencia Transaccional (MariaDB 11.2)}
-Una base de datos relacional estructura la información en tablas vinculadas mediante llaves primarias y llaves foráneas, asegurando que no existan registros huérfanos ni inconsistencias entre entidades relacionadas. Asimismo, mediante el uso de transacciones atómicas, el motor garantiza que un conjunto de operaciones sobre múltiples tablas se complete en su totalidad o se revierta por completo en caso de error.
+La implementación de este patrón sobre marcos de trabajo empresariales como Laravel 13 permite organizar de forma limpia tanto el catálogo público como los módulos internos de administración, asegurando rutas protegidas, validaciones centralizadas y código reutilizable~\cite{ref19}.
 
-ARCHIVUM utiliza MariaDB 11.2 para almacenar de forma normalizada el catálogo general (\texttt{productos} y \texttt{variantes\_sku}), sus categorías especializadas (\texttt{libros}, \texttt{discos} y \texttt{coleccionables}), el inventario por sucursal (\texttt{existencias}), los ejemplares individuales (\texttt{piezas\_unicas}) y el historial financiero (\texttt{pedidos} y \texttt{detalle\_pedidos}). Además, el uso de eliminación lógica mediante el campo \texttt{deleted\_at} permite dar de baja productos en el catálogo sin romper la integridad histórica de las ventas ya realizadas.
+\section{Bases de Datos Relacionales e Integridad Transaccional (ACID)}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.82\textwidth, height=8.5cm, keepaspectratio]{imagenes/inventario_unificado.png}
-    \caption{Visualización y control unificado de inventario y existencias patrimoniales.}
-    \label{fig:teoria_inventario_unificado}
-\end{figure}
+Un sistema que administra operaciones comerciales y existencias en múltiples sucursales exige garantizar que los datos permanezcan consistentes incluso cuando varios usuarios interactúan de forma simultánea. Según Silberschatz, Korth y Sudarshan, los sistemas gestores de bases de datos relacionales aseguran esta confiabilidad mediante el cumplimiento de las propiedades ACID (Atomicidad, Consistencia, Aislamiento y Durabilidad)~\cite{ref20}.
 
-\section{Seguridad en Aplicaciones Web y Control de Acceso Basado en Roles (RBAC)}
-La seguridad en aplicaciones web comprende los mecanismos destinados a proteger la confidencialidad e integridad de la información frente a accesos no autorizados. El Control de Acceso Basado en Roles (RBAC) establece que los permisos de operación no se asignan directamente a personas individuales, sino a perfiles funcionales definidos dentro de la organización, aplicando el principio de mínimo privilegio.
+En motores transaccionales como MariaDB (utilizando el motor de almacenamiento InnoDB), las transacciones atómicas y los mecanismos de bloqueo a nivel de fila resultan esenciales para resolver dos procesos críticos en ARCHIVUM: el apartado temporal de piezas únicas en el carrito de compras (evitando que dos clientes adquieran el mismo ejemplar al mismo tiempo) y el congelamiento histórico de precios unitarios y descuentos dentro de los detalles de cada pedido al confirmar una venta~\cite{ref21}.
 
-En el sistema desarrollado, todas las contraseñas se almacenan cifradas mediante el algoritmo Bcrypt, los formularios incorporan tokens de protección contra falsificación de peticiones (CSRF) y las rutas privadas se protegen con middlewares personalizados (\texttt{CheckRole} y \texttt{VerifyBranchAccess}) que validan en cada solicitud tanto el rol asignado (Administrador, Compras, Ventas, Almacén o Cliente) como la sucursal correspondiente.
+\section{Seguridad y Control de Acceso Basado en Roles (RBAC)}
 
-\section{Control de Versiones con Git y Despliegue Contenerizado con Docker}
-El control de versiones distribuido mediante Git permite registrar de manera ordenada cada modificación realizada sobre el código fuente, facilitando el trabajo colaborativo y la recuperación de versiones estables. Por su parte, la contenerización con Docker empaqueta la aplicación y sus dependencias exactas en entornos aislados y portables, asegurando que el sistema funcione de manera idéntica en cualquier equipo.
+En plataformas donde conviven compradores externos y personal operativo con distintas responsabilidades, resulta indispensable restringir el acceso a funciones críticas según el perfil de cada usuario. El modelo de Control de Acceso Basado en Roles (RBAC), formalizado por Sandhu et al. y adoptado como estándar en la industria, establece que los permisos no se asignan directamente a personas individuales, sino a roles organizacionales definidos según el principio de menor privilegio~\cite{ref22}.
 
-En ARCHIVUM, el repositorio se gestiona con Git y GitHub, mientras que la ejecución se orquesta mediante Docker Compose con tres contenedores separados: \texttt{archivum\_app} (PHP 8.4 y Laravel 13), \texttt{archivum\_nginx} (servidor web) y \texttt{archivum\_db} (MariaDB 11.2), respaldados por volúmenes persistentes independientes (\texttt{db\_data} y \texttt{app\_storage}) que conservan tanto la base de datos como las fotografías de los productos.
+Aplicado a ARCHIVUM, este modelo permite segregar de manera estricta las operaciones entre cinco perfiles (Admin, Compras, Ventas, Almacén y Cliente), complementándose con buenas prácticas de seguridad web recomendadas por OWASP —tales como el cifrado de contraseñas, la protección contra falsificación de peticiones (CSRF) y la validación de sesiones aisladas— para resguardar la integridad administrativa del sistema~\cite{ref23}.
+
+\section{Contenerización y Despliegue en la Nube (Docker y Hostinger)}
+
+La contenerización es una técnica de virtualización a nivel de sistema operativo que empaqueta una aplicación junto con todas sus dependencias, bibliotecas y configuraciones en unidades aisladas llamadas contenedores. De acuerdo con la documentación oficial de Docker, este enfoque elimina las discrepancias entre los equipos de desarrollo y pruebas, garantizando que el software funcione de manera uniforme en cualquier entorno~\cite{ref24}.
+
+Mediante el uso de Docker Compose, la arquitectura de ARCHIVUM se desacopla en servicios especializados que se comunican en una red interna aislada: un servidor web (Nginx), un entorno de ejecución de aplicaciones (PHP-FPM / Laravel) y un servidor de base de datos relacional (MariaDB)~\cite{ref24}.
+
+Para su publicación en producción y acceso continuo desde internet, el sistema complementa esta arquitectura con el despliegue en infraestructura de alojamiento en la nube mediante Hostinger. Según su documentación técnica para aplicaciones Laravel, este entorno permite alojar el código fuente, configurar el acceso público mediante HTTPS, gestionar la base de datos MariaDB/MySQL en línea y ejecutar tareas programadas (cron jobs) para el mantenimiento automático del sistema, como la liberación periódica de reservas expiradas en el carrito~\cite{ref27}.
+
+\section{Gestión de Inventario Híbrido y Catalogación Patrimonial}
+
+A diferencia de la logística tradicional enfocada en productos homogéneos e intercambiables, la gestión de bienes culturales y de colección requiere un enfoque de inventario híbrido. Estudios académicos sobre catalogación bibliográfica y colecciones independientes destacan que, mientras los artículos comerciales comunes pueden controlarse mediante cantidades globales por lote, las piezas únicas o de alto valor histórico demandan una identificación individualizada que documente su edición, estado de conservación, procedencia y autenticidad~\cite{ref25,ref26}.
+
+Este fundamento teórico justifica la estructura del catálogo de ARCHIVUM, donde coexisten existencias por volumen (libros de tiraje regular) junto con ejemplares únicos y a recursos de inspección visual y sonora previos a su adquisición~\cite{ref25,ref26}.
+
+\section{Conceptos fundamentales y tecnológicas}
+
+Para comprender la arquitectura, el diseño y la implementación de ARCHIVUM — Bibliotheca \& Discos, a continuación se definen los conceptos teóricos y las herramientas tecnológicas que sustentan el desarrollo de aplicaciones web modernas:
+
+\subsection{Fundamentos Web y Lenguajes de Programación}
+
+\begin{itemize}
+    \item \textbf{HTML5 (HyperText Markup Language):} Lenguaje estándar de marcado utilizado para estructurar el contenido de las páginas web mediante etiquetas semánticas (\texttt{<header>}, \texttt{<nav>}, \texttt{<main>}, \texttt{<section>}, \texttt{<footer>}), facilitando la accesibilidad, el posicionamiento y la correcta interpretación por parte de los navegadores.
+    \item \textbf{CSS3 y Tailwind CSS:} CSS (Cascading Style Sheets) es el lenguaje encargado de definir la presentación visual, el diseño responsivo y la maquetación de los documentos HTML. Tailwind CSS es un framework de estilos basado en clases utilitarias (\textit{utility-first}) que permite construir interfaces adaptables a distintos tamaños de pantalla y modos visuales (claro y oscuro) de manera consistente.
+    \item \textbf{JavaScript y API Fetch:} JavaScript es un lenguaje de programación interpretado del lado del cliente que dota de interactividad dinámica a las interfaces web. Mediante la interfaz nativa Fetch API, permite realizar peticiones HTTP asíncronas en segundo plano hacia el servidor para intercambiar datos en formato JSON sin necesidad de recargar la página completa.
+    \item \textbf{PHP (Hypertext Preprocessor):} Lenguaje de programación de código abierto ejecutado del lado del servidor, diseñado específicamente para el desarrollo web. Permite procesar lógica de negocio, gestionar sesiones de usuario, validar formularios y comunicarse de forma segura con sistemas gestores de bases de datos.
+\end{itemize}
+
+\subsection{Arquitectura y Desarrollo Backend}
+
+\begin{itemize}
+    \item \textbf{Framework de Desarrollo Web:} Conjunto estandarizado de bibliotecas, convenciones y herramientas reutilizables que proporcionan una estructura base para construir aplicaciones de software, evitando la programación repetitiva de tareas comunes como el enrutamiento, la seguridad y el acceso a datos.
+    \item \textbf{Patrón Modelo-Vista-Controlador (MVC):} Patrón de arquitectura de software que separa una aplicación en tres capas principales: el Modelo (gestión de datos y reglas de negocio), la Vista (interfaz de usuario) y el Controlador (intermediario que procesa las peticiones HTTP y coordina respuestas).
+    \item \textbf{Laravel:} Framework de desarrollo web para PHP que implementa el patrón MVC y ofrece herramientas integradas para enrutamiento, autenticación, protección contra vulnerabilidades (CSRF, XSS, inyección SQL), tareas programadas y migraciones de base de datos~\cite{ref19}.
+    \item \textbf{Eloquent ORM (Object-Relational Mapping):} Mapeador objeto-relacional incluido en Laravel que permite interactuar con las tablas de una base de datos relacional mediante clases y objetos de PHP, simplificando consultas complejas y garantizando consultas parametrizadas seguras~\cite{ref19}.
+    \item \textbf{Blade:} Motor de plantillas ligero de Laravel que permite combinar código HTML con directivas de control y herencia de diseños, compilándose en código PHP puro para optimizar el rendimiento~\cite{ref19}.
+    \item \textbf{Middleware:} Componente de software que actúa como filtro intermedio entre una petición HTTP entrante y la lógica de la aplicación, utilizado para verificar autenticación, controlar permisos por rol y validar el acceso a recursos protegidos.
+\end{itemize}
+
+\subsection{Persistencia de Datos e Intercambio de Información}
+
+\begin{itemize}
+    \item \textbf{Base de Datos Relacional y MariaDB:} Modelo de organización de datos estructurados en tablas vinculadas mediante claves primarias y foráneas. MariaDB es un sistema gestor de bases de datos relacionales (SGBDR) de código abierto compatible con MySQL que soporta transacciones seguras a través del motor InnoDB~\cite{ref20,ref21}.
+    \item \textbf{Propiedades ACID (Atomicity, Consistency, Isolation, Durability):} Conjunto de características que garantizan que las transacciones en una base de datos se ejecuten de manera confiable: Atomicidad (la operación se completa totalmente o se revierte), Consistencia (mantiene válidas las reglas de integridad), Aislamiento (evita interferencias entre operaciones concurrentes) y Durabilidad (los cambios confirmados persisten ante fallos)~\cite{ref20,ref21}.
+    \item \textbf{JSON (JavaScript Object Notation):} Formato ligero de intercambio de datos basado en texto plano y pares clave-valor, ampliamente utilizado en servicios web y APIs para transmitir información estructurada entre el servidor y el navegador.
+\end{itemize}
+
+\subsection{Infraestructura, Contenerización y Despliegue}
+
+\begin{itemize}
+    \item \textbf{Contenerización y Docker:} Tecnología de virtualización a nivel de sistema operativo que empaqueta una aplicación junto con todas sus dependencias y configuraciones en unidades portables llamadas contenedores. Docker Compose permite definir y orquestar múltiples contenedores interconectados (servidor web, intérprete PHP y base de datos) mediante un archivo declarativo~\cite{ref24}.
+    \item \textbf{Servidor Web Nginx:} Servidor HTTP y proxy inverso de alto rendimiento encargado de recibir las solicitudes de los clientes, servir archivos estáticos (imágenes, hojas de estilo, scripts) y delegar el procesamiento dinámico hacia el intérprete PHP-FPM.
+    \item \textbf{Control de Versiones (Git y GitHub):} Sistema distribuido para registrar el historial de cambios en el código fuente, facilitar el trabajo colaborativo mediante ramas y respaldar el repositorio del proyecto en la nube.
+\end{itemize}

@@ -1,64 +1,213 @@
-\chapter{Resultados y Conclusiones}
+\chapter{DESARROLLO}
 
-\section{Resultados de Implementación}
-La puesta en marcha de la plataforma \textbf{\say{Archivum: Bibliotheca \& Discos}} validó con éxito cada uno de los objetivos formulados al inicio de la investigación. A continuación se presentan las evidencias visuales y funcionales más representativas del sistema desarrollado:
+En este capítulo se documenta la construcción técnica de ARCHIVUM — Bibliotheca \& Discos, detallando el entorno de desarrollo, la arquitectura interna del proyecto en Laravel 13, los mecanismos de autenticación y control de acceso basado en roles (RBAC), la lógica transaccional del flujo central, los servicios asíncronos mediante JSON, la contenerización con Docker, el despliegue en producción y las pruebas de verificación funcional.
 
-\subsection{Catálogo Especializado y Visor de Discos}
-El catálogo público ofrece a los coleccionistas una navegación segmentada con alta fidelidad gráfica. En la figura \ref{fig:resultado_discos} se aprecia la interfaz interactiva para la exploración de discos y vinilos históricos, permitiendo al usuario apreciar detalles de edición y rareza.
+\section{Entorno de Desarrollo y Estructura del Proyecto Laravel 13}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.82\textwidth, height=8.5cm, keepaspectratio]{imagenes/catalogo_discos.png}
-    \caption{Catálogo de discos y vinilos históricos con navegación temática.}
-    \label{fig:resultado_discos}
-\end{figure}
-
-De igual forma, la sección de bibliografía especializada (figura \ref{fig:resultado_libros}) presenta los libros raros organizados por época, estado de encuadernación y certificado notarial, garantizando que el usuario verifique la autenticidad de cada obra antes de realizar su compra.
+El sistema se construyó sobre Laravel 13 (PHP 8.4) y MariaDB 11.2, utilizando Vite y Tailwind CSS para la compilación de activos visuales y soporte dual de tema claro/oscuro. La organización del código extiende el patrón Modelo-Vista-Controlador (MVC) incorporando una capa de servicios (\texttt{app/Services}), eventos y listeners (\texttt{app/Events}, \texttt{app/Listeners}) y middlewares personalizados (\texttt{app/Http/Middleware}) para desacoplar las reglas de negocio críticas de los controladores HTTP (véase la Figura~\ref{fig:4_1}).
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.82\textwidth, height=8.5cm, keepaspectratio]{imagenes/catalogo_libros.png}
-    \caption{Catálogo de libros raros y primeras ediciones en Archivum.}
-    \label{fig:resultado_libros}
+    \includegraphics[width=0.72\textwidth,height=0.38\textheight,keepaspectratio]{imagenes/fig4_1_estructura_laravel.png}
+    \vspace{-4pt}
+    \caption{Estructura modular de directorios del proyecto en Laravel 13.}
+    \label{fig:4_1}
 \end{figure}
 
-\subsection{Proceso Transaccional y Checkout}
-El flujo de adquisición concluye en una pasarela de pago optimizada (figura \ref{fig:resultado_checkout}), la cual consolida las piezas seleccionadas, calcula los cargos fiscales y valida los campos obligatorios del tarjetahabiente mediante expresiones regulares y validación asíncrona antes de confirmar la orden de compra.
+\section{Autenticación, Seguridad y Control de Permisos (RBAC)}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.82\textwidth, height=8.5cm, keepaspectratio]{imagenes/proceso_pago.png}
-    \caption{Módulo de confirmación de orden y pasarela de pago segura.}
-    \label{fig:resultado_checkout}
-\end{figure}
+La protección de la aplicación se diseñó en tres capas: aislamiento de sesiones por pestaña (\texttt{IsolateTabSession}), autenticación con límite de intentos y autorización por rol y propiedad de recursos.
 
-\subsection{Panel de Administración y Control Patrimonial}
-Para la gerencia y curadores de inventario, el Dashboard centralizado (figura \ref{fig:resultado_admin_general}) proporciona una vista panorámica instantánea de la salud financiera y operativa de la tienda. Los gráficos interactivos permiten filtrar el desempeño por periodos de 7 días, 30 días o el año en curso, visualizando tendencias de demanda y rotación de activos.
+\subsection{Autenticación, Registro Seguro y Limitación de Intentos}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.82\textwidth, height=8.5cm, keepaspectratio]{imagenes/dashboard_admin.png}
-    \caption{Dashboard ejecutivo con KPIs y gráfica de rendimiento curatorial.}
-    \label{fig:resultado_admin_general}
-\end{figure}
-
-\section{Evaluación Cuantitativa y de Rendimiento}
-Para evaluar la eficiencia técnica del sistema, se llevaron a cabo pruebas de carga y rendimiento en el entorno contenerizado con Docker:
 \begin{itemize}
-    \item \textbf{Tiempo medio de respuesta (Time to First Byte - TTFB):} Promedio de 85 ms en rutas públicas y 110 ms en consultas complejas del panel administrativo, gracias a la indexación adecuada de claves foráneas en MariaDB.
-    \item \textbf{Reducción de errores en existencias:} Se logró una disminución del 100\% en ventas cruzadas o duplicadas de ejemplares únicos, atribuible a las transacciones atómicas con bloqueo pesimista en las transferencias inter-sucursales.
-    \item \textbf{Compresión y peso de recursos:} El uso de Tailwind CSS purgado mediante Vite y Alpine.js mantuvo el peso del bundle JavaScript y CSS por debajo de los 120 KB comprimidos, permitiendo una carga fluida en dispositivos móviles y de escritorio.
+    \item \textbf{Almacenamiento seguro y validación:} El registro público (\texttt{RegisterController}) valida contraseñas con un mínimo estricto de 8 caracteres (\texttt{Password::min(8)}), las cifra mediante hashing Bcrypt y asigna exclusivamente el rol cliente dentro de una transacción (\texttt{\$usuario->roles()->sync([\$rolCliente->id])}), impidiendo la creación de cuentas administrativas desde el portal público.
+    \item \textbf{Limitación de intentos contra fuerza bruta:} En \texttt{LoginController} se implementó \texttt{RateLimiter} utilizando una clave compuesta por correo electrónico e IP (\texttt{MAX\_LOGIN\_ATTEMPTS = 5}, \texttt{LOCKOUT\_SECONDS = 60}) (véase la Figura~\ref{fig:4_2}). Al superar cinco intentos fallidos, el sistema bloquea temporalmente el acceso y notifica el tiempo restante en segundos (véase la Figura~\ref{fig:4_4}).
+    \item \textbf{Recuperación de contraseña:} Se gestiona mediante \texttt{ForgotPasswordController}, \texttt{ResetPasswordController} y la tabla \texttt{recuperacion\_contrasenas}, emitiendo un enlace con token temporal de un solo uso a través de \texttt{RecuperacionContrasenaMail}.
 \end{itemize}
 
-\section{Conclusiones}
-El desarrollo del sistema \textbf{Archivum: Bibliotheca \& Discos} demostró que la combinación de un backend estructurado y robusto en Laravel 11/PHP 8.4 con una capa de presentación reactiva y estilizada en Tailwind CSS/Alpine.js es óptima para aplicaciones de comercio electrónico que exigen alta rigurosidad en el control de inventarios.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth,height=0.38\textheight,keepaspectratio]{imagenes/fig4_2_rate_limiter.png}
+    \vspace{-4pt}
+    \caption{Implementación del control de límite de intentos (RateLimiter) en LoginController.php.}
+    \label{fig:4_2}
+\end{figure}
 
-Se cumplieron satisfactoriamente los cinco objetivos específicos: se modeló una base de datos normalizada con control multisede, se implementó un catálogo con visor interactivo de vinilos en rotación continua, se dotó al administrador de un panel de visualización analítica de vanguardia, se protegieron las transacciones mediante directivas de seguridad web OWASP, y se alcanzó un despliegue reproducible con contenedores Docker.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth,height=0.38\textheight,keepaspectratio]{imagenes/fig4_4_login_bloqueo.png}
+    \vspace{-4pt}
+    \caption{Pantalla de inicio de sesión mostrando el bloqueo temporal tras cinco intentos fallidos.}
+    \label{fig:4_4}
+\end{figure}
 
-\section{Trabajo Futuro}
-Como líneas de trabajo e investigación a futuro se contemplan:
+\subsection{Control de Acceso Basado en Roles (RBAC) y Propiedad de Registros}
+
+Para evitar duplicar validaciones en cada controlador, las rutas administrativas en \texttt{routes/web.php} están agrupadas mediante los middlewares \texttt{auth} y \texttt{CheckRole} (\texttt{role:...}), complementados con \texttt{VerifyBranchAccess} (acceso acotado a la sucursal del empleado) y \texttt{EnsureClientOwnership} (que impide que un cliente consulte pedidos o devoluciones de otro usuario) (véase la Figura~\ref{fig:4_3}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth,height=0.38\textheight,keepaspectratio]{imagenes/fig4_3_rutas_rbac.png}
+    \vspace{-4pt}
+    \caption{Protección de grupos de rutas administrativas mediante middleware RBAC en routes/web.php.}
+    \label{fig:4_3}
+\end{figure}
+
+Además, todas las vistas Blade incluyen protección \texttt{@csrf} en formularios y las consultas utilizan Eloquent ORM con parámetros vinculados para mitigar ataques XSS e inyección SQL. Las terminales operativas diferenciadas para los perfiles de Administrador y Ventas se muestran en la Figura~\ref{fig:4_5} y la Figura~\ref{fig:4_6} (véase la Figura~\ref{fig:4_5} y la Figura~\ref{fig:4_6}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig4_5_terminal_admin.png}
+    \vspace{-4pt}
+    \caption{Terminal operativa del rol Administrador con indicadores globales y menú completo.}
+    \label{fig:4_5}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig4_6_terminal_ventas.png}
+    \vspace{-4pt}
+    \caption{Terminal operativa del rol Ventas con acceso restringido a pedidos, pagos y cancelaciones.}
+    \label{fig:4_6}
+\end{figure}
+
+\section{Módulos Operativos Implementados}
+
+El sistema divide su operación en un portal público orientado al coleccionista y una terminal interna dividida por perfiles funcionales:
+
+\begin{itemize}
+    \item \textbf{Portal Público y Catálogo Interactivo (\texttt{CatalogoPublicoController}):} Presenta las colecciones principales (Inicio, Libros, Discos, Coleccionables y Ediciones Especiales), además de las vistas institucionales Conoce más de nosotros, Contacto \& Horarios (\texttt{mensajes\_contacto}) y Aviso de Privacidad (\texttt{/aviso-de-privacidad}), conforme a la LFPDPPP y derechos ARCO (véase la Figura~\ref{fig:4_7} y la Figura~\ref{fig:4_8}). Incorpora búsqueda instantánea, filtros por categoría y disponibilidad, vista previa tridimensional de lomos editoriales y reproducción de muestras sonoras de 30 segundos.
+    \item \textbf{Catálogos Administrativos (\texttt{ProductoController}, \texttt{SucursalController}, \texttt{ComprasController}, \texttt{EmpleadoController}):} Implementan operaciones completas de alta, consulta, edición y desactivación lógica (cambio de estado activo/inactivo), acompañadas de búsqueda, filtros, paginación (\texttt{paginate(10)}) y mensajes descriptivos cuando no existen coincidencias.
+    \item \textbf{Compras, Proveedores y Preventas (\texttt{ComprasController}, \texttt{OrdenCompraProveedorService}, \texttt{PreventaService}):} Permite gestionar el padrón de proveedores, emitir órdenes de abastecimiento por sucursal y administrar lanzamientos en preventa.
+    \item \textbf{Inventario Híbrido y Transferencias Multi-sucursal (\texttt{InventarioController}, \texttt{InventarioService}, \texttt{TransferenciaStockService}):} Administra existencias por volumen (stock numérico acumulable en \texttt{existencias}) y piezas únicas serializadas, además de traspasos auditados entre sucursales (véase la Figura~\ref{fig:4_9}).
+    \item \textbf{Checkout Simulado, Seguimiento en Tiempo Real y Cancelación (\texttt{CheckoutSimuladoController}, \texttt{PedidoController}, \texttt{VentaService}):} Gestiona el carrito con reserva temporal, el pago y envío simulados, la actualización automática de etapas de entrega y la cancelación transaccional de pedidos activos (véase la Figura~\ref{fig:4_10} y la Figura~\ref{fig:4_11}).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig4_7_aviso_privacidad.png}
+    \vspace{-4pt}
+    \caption{Vista pública del Aviso de Privacidad Integral (LFPDPPP).}
+    \label{fig:4_7}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig4_8_portal_catalogo.png}
+    \vspace{-4pt}
+    \caption{Portal principal del catálogo ARCHIVUM.}
+    \label{fig:4_8}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig4_9_inventario_hibrido.png}
+    \vspace{-4pt}
+    \caption{Módulo de inventario híbrido por sucursal con control de volumen y piezas únicas.}
+    \label{fig:4_9}
+\end{figure}
+
+\section{Base de Datos y Reglas del Flujo Central}
+
+La persistencia se implementó en MariaDB utilizando el motor transaccional InnoDB a través de 41 migraciones que materializan las entidades del diagrama Entidad-Relación (\texttt{usuarios}, \texttt{roles}, \texttt{usuario\_rol}, \texttt{catalogos}, \texttt{productos}, \texttt{libros}, \texttt{discos}, \texttt{coleccionables}, \texttt{variantes\_sku}, \texttt{sucursales}, \texttt{existencias}, \texttt{piezas\_unicas}, \texttt{movimientos\_inventario}, \texttt{carritos}, \texttt{carrito\_items}, \texttt{reservas\_stock}, \texttt{pedidos}, \texttt{detalle\_pedidos}, \texttt{pagos}, \texttt{envios}, \texttt{historial\_envios}, \texttt{devoluciones} y \texttt{bitacoras}).
+
+Decisiones críticas del flujo central:
+
+\begin{itemize}
+    \item \textbf{Apartado temporal y liberación automática (\texttt{ReservaService} y \texttt{ReleaseExpiredReservations}):} Cuando un cliente agrega una pieza única o lote al carrito, se registra una reserva temporal con vigencia definida (\texttt{expira\_en}) y precio unitario congelado (\texttt{precio\_unitario\_congelado}). El middleware \texttt{ReleaseExpiredReservations} verifica y libera automáticamente las reservas caducadas para devolver las piezas al catálogo público.
+    \item \textbf{Descuento definitivo mediante eventos de dominio (\texttt{PedidoPagado}):} Al confirmarse el pago simulado en \texttt{CheckoutSimuladoController}, se dispara el evento \texttt{PedidoPagado}, el cual ejecuta de forma encadenada los listeners \texttt{RegistrarSalidaDefinitivaInventario}, \texttt{CrearEnvioInicial} y \texttt{EnviarCorreoConfirmacion}.
+    \item \textbf{Cancelación atómica y trazabilidad (\texttt{PedidoController::cancelar}):} Mientras un pedido no haya avanzado a estado \texttt{en\_camino}, \texttt{entregado} o \texttt{cancelado}, tanto el cliente propietario como el personal de Ventas o Administrador pueden cancelarlo. La operación se ejecuta dentro de \texttt{DB::transaction()} con bloqueo pesimista (\texttt{lockForUpdate()}) para reintegrar el stock sin condiciones de carrera (véase la Figura~\ref{fig:4_10}, la Figura~\ref{fig:4_11} y la Figura~\ref{fig:4_12}).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig4_10_seguimiento_pedido.png}
+    \vspace{-4pt}
+    \caption{Seguimiento en tiempo real del pedido con opción de cancelación.}
+    \label{fig:4_10}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth,height=0.38\textheight,keepaspectratio]{imagenes/fig4_11_cancelacion_acid.png}
+    \vspace{-4pt}
+    \caption{Transacción ACID de reintegro de stock en PedidoController.php.}
+    \label{fig:4_11}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig4_12_bitacora_cancelado.png}
+    \vspace{-4pt}
+    \caption{Registro en bitácora del evento PEDIDO\_CANCELADO con usuario, fecha e IP.}
+    \label{fig:4_12}
+\end{figure}
+
+\section{Endpoints JSON y Consumo Asíncrono con fetch()}
+
+Para actualizar información operativa sin recargar la página completa, se implementaron endpoints REST internos que responden en formato JSON bajo autorización explícita (véase la Tabla~\ref{tab:endpoints_json}).
+
+\begin{table}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig4_13_endpoints_json.png}
+    \vspace{-4pt}
+    \caption{Especificación de endpoints JSON protegidos y consumo asíncrono mediante Fetch API.}
+    \label{tab:endpoints_json}
+\end{table}
+
+\section{Contenerización con Docker y Despliegue en Producción}
+
+\subsection{Orquestación Local con Docker Compose}
+
+Para asegurar paridad entre los entornos de desarrollo y pruebas, la aplicación se contenerizó mediante \texttt{Dockerfile} y \texttt{docker-compose.yaml} en tres servicios aislados comunicados por una red interna (véase la Figura~\ref{fig:4_14}):
+
+\begin{itemize}
+    \item \textbf{app:} Imagen personalizada de PHP 8.4-FPM con extensiones \texttt{pdo\_mysql}, \texttt{mbstring}, \texttt{gd}, \texttt{zip} y Composer.
+    \item \textbf{nginx:} Servidor web \texttt{nginx:alpine} configurado mediante \texttt{nginx/default.conf} para servir los archivos estáticos de \texttt{public/} y delegar peticiones PHP al puerto interno 9000.
+    \item \textbf{db:} Base de datos \texttt{mariadb:11.2} con volumen persistente (\texttt{archivum\_db\_data}) y verificación de estado (\texttt{healthcheck}).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth,height=0.38\textheight,keepaspectratio]{imagenes/fig4_14_docker_compose.png}
+    \vspace{-4pt}
+    \caption{Configuración de servicios multi-contenedor (app, nginx y db) en docker-compose.yaml.}
+    \label{fig:4_14}
+\end{figure}
+
+\subsection{Despliegue en la Nube (Hostinger)}
+
+Para su puesta en operación en entorno real, el proyecto se desplegó en Hostinger aplicando las siguientes configuraciones de endurecimiento (\textit{hardening}):
+
+\begin{itemize}
+    \item Activación de certificado SSL/TLS (HTTPS) en el dominio público.
+    \item Configuración de variables de entorno en modo producción (\texttt{APP\_ENV=production}, \texttt{APP\_DEBUG=false}) y caché de configuración y rutas (\texttt{php artisan config:cache}, \texttt{php artisan route:cache}).
+    \item Ejecución de migraciones y seeders institucionales sobre MariaDB administrada.
+\end{itemize}
+
+\section{Comprobación del Flujo, Restricciones y Correspondencia de Reportes}
+
+Finalmente, se ejecutó una batería de pruebas funcionales para verificar la integridad del flujo de negocio, el cumplimiento de restricciones de seguridad y la exactitud matemática de los reportes emitidos.
+
+\subsection{Verificación del Flujo Central y Restricciones}
+
+\begin{itemize}
+    \item \textbf{Ciclo completo Compra $\rightarrow$ Seguimiento $\rightarrow$ Cancelación:} Al confirmar un pedido en el checkout simulado, se descontó una unidad en \texttt{existencias}, se generó el folio en \texttt{pedidos} y se inició el rastreo automático por etapas. Al ejecutar la cancelación antes de que el envío pasara a En Camino, el sistema cambió el estado a \texttt{cancelado}, restableció el stock disponible en la sucursal y registró el evento \texttt{PEDIDO\_CANCELADO} con usuario, fecha y motivo en \texttt{bitacoras}.
+    \item \textbf{Restricción de concurrencia en pieza única:} Al intentar agregar desde una segunda sesión una pieza única ya reservada o vendida, \texttt{ReservaService} lanzó \texttt{StockInsuficienteException} e impidió la duplicidad de compra.
+    \item \textbf{Restricción de acceso por rol y propiedad:} Al intentar acceder directamente por URL a \texttt{/admin/reportes} con una cuenta de cliente, o al consultar \texttt{/api/pedidos/\{id\}/seguimiento-json} de un pedido ajeno, el sistema bloqueó la petición devolviendo el código HTTP \texttt{403 Forbidden}.
+\end{itemize}
+
+\subsection{Correspondencia de Reportes con los Datos Almacenados}
+
+El módulo de reportes (\texttt{ReporteController} y \texttt{ReporteInventarioService}) integra un tablero general de indicadores (KPI) y cinco consultas calculadas directamente sobre MariaDB, con exportación a formato CSV mediante \texttt{StreamedResponse}:
+
 \begin{enumerate}
-    \item Integración con pasarelas de pago reales en producción (como Stripe o MercadoPago) mediante Webhooks seguros para la conciliación bancaria instantánea.
-    \item Generación e impresión automatizada de etiquetas físicas con códigos QR o RFID para agilizar el proceso de auditoría y escaneo de piezas en las bodegas físicas.
-    \item Implementación de un modelo de recomendaciones personalizadas basado en aprendizaje automático para sugerir ejemplares afines según el historial coleccionista de cada usuario.
+    \item Ventas por periodo y sucursal (excluyendo estrictamente pedidos en estado \texttt{cancelado}).
+    \item Inventario actual por sucursal (desglosado en volumen acumulable y piezas únicas).
+    \item Historial de movimientos de inventario (entradas por compra, salidas por venta y reintegros por cancelación).
+    \item Órdenes de compra por proveedor (montos comprometidos y estatus de recepción).
+    \item Pedidos cancelados (folio, fecha, usuario responsable y motivo registrado).
 \end{enumerate}
+
+Para comprobar la correspondencia de los datos, se contrastó el total de ventas netas calculado en pantalla y descargado en el archivo CSV contra una consulta SQL directa sobre las tablas \texttt{pedidos} y \texttt{detalle\_pedidos} (\texttt{WHERE estado != 'cancelado'}), confirmando coincidencia exacta al centavo en los totales y en el conteo de unidades disponible.

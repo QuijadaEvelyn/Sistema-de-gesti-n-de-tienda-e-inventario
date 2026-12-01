@@ -19,72 +19,763 @@
 
 \refsection{0}
   \datalist[entry]{none/global//global/global/global}
-    \entry{pressman2021}{book}{}{}
-      \name{author}{2}{}{%
-        {{hash=4d3f81788d99cf425c4b6e0a454baab0}{%
-           family={Pressman},
-           familyi={P\bibinitperiod},
-           given={Roger\bibnamedelima S.},
-           giveni={R\bibinitperiod\bibinitdelim S\bibinitperiod}}}%
-        {{hash=13b3d71ce7fd3614b4e2e9ce804597f3}{%
-           family={Maxim},
-           familyi={M\bibinitperiod},
-           given={Bruce\bibnamedelima R.},
-           giveni={B\bibinitperiod\bibinitdelim R\bibinitperiod}}}%
+    \entry{ref1}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=0dfeeb1348231610725eb05c63e6fec1}{%
+           family={{Automattic}},
+           familyi={A\bibinitperiod}}}%
       }
-      \list{location}{1}{%
-        {Ciudad de México, México}%
+      \list{organization}{1}{%
+        {WooCommerce Docs}%
       }
-      \list{publisher}{1}{%
-        {McGraw-Hill Interamericana}%
-      }
-      \strng{namehash}{da6ec91488daec8c3c9eddf18c78dad8}
-      \strng{fullhash}{da6ec91488daec8c3c9eddf18c78dad8}
-      \strng{fullhashraw}{da6ec91488daec8c3c9eddf18c78dad8}
-      \strng{bibnamehash}{da6ec91488daec8c3c9eddf18c78dad8}
-      \strng{authorbibnamehash}{da6ec91488daec8c3c9eddf18c78dad8}
-      \strng{authornamehash}{da6ec91488daec8c3c9eddf18c78dad8}
-      \strng{authorfullhash}{da6ec91488daec8c3c9eddf18c78dad8}
-      \strng{authorfullhashraw}{da6ec91488daec8c3c9eddf18c78dad8}
+      \strng{namehash}{0dfeeb1348231610725eb05c63e6fec1}
+      \strng{fullhash}{0dfeeb1348231610725eb05c63e6fec1}
+      \strng{fullhashraw}{0dfeeb1348231610725eb05c63e6fec1}
+      \strng{bibnamehash}{0dfeeb1348231610725eb05c63e6fec1}
+      \strng{authorbibnamehash}{0dfeeb1348231610725eb05c63e6fec1}
+      \strng{authornamehash}{0dfeeb1348231610725eb05c63e6fec1}
+      \strng{authorfullhash}{0dfeeb1348231610725eb05c63e6fec1}
+      \strng{authorfullhashraw}{0dfeeb1348231610725eb05c63e6fec1}
       \field{sortinit}{1}
       \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
-      \field{edition}{9.ª}
-      \field{title}{Ingeniería del software: Un enfoque práctico}
-      \field{year}{2021}
+      \field{title}{Inventory Management for WooCommerce Documentation}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://woocommerce.com/document/inventory-management-for-woocommerce-2/
+      \endverb
+      \verb{url}
+      \verb https://woocommerce.com/document/inventory-management-for-woocommerce-2/
+      \endverb
     \endentry
-    \entry{sommerville2020}{book}{}{}
+    \entry{ref2}{online}{}{}
       \name{author}{1}{}{%
-        {{hash=70341b3bfcce7026902f4eb1e4111b58}{%
+        {{hash=3687a6b2ce735fa274675202926d88df}{%
+           family={{Odoo S.A.}},
+           familyi={O\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {Odoo Docs}%
+      }
+      \strng{namehash}{3687a6b2ce735fa274675202926d88df}
+      \strng{fullhash}{3687a6b2ce735fa274675202926d88df}
+      \strng{fullhashraw}{3687a6b2ce735fa274675202926d88df}
+      \strng{bibnamehash}{3687a6b2ce735fa274675202926d88df}
+      \strng{authorbibnamehash}{3687a6b2ce735fa274675202926d88df}
+      \strng{authornamehash}{3687a6b2ce735fa274675202926d88df}
+      \strng{authorfullhash}{3687a6b2ce735fa274675202926d88df}
+      \strng{authorfullhashraw}{3687a6b2ce735fa274675202926d88df}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Inventory Management --- Odoo Documentation}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://www.odoo.com/documentation/20.0/applications/inventory_and_mrp/inventory.html
+      \endverb
+      \verb{url}
+      \verb https://www.odoo.com/documentation/20.0/applications/inventory_and_mrp/inventory.html
+      \endverb
+    \endentry
+    \entry{ref3}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=255594e1184cfc50de1398908fd891a5}{%
+           family={{Grokability Inc.}},
+           familyi={G\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {Snipe-IT Docs}%
+      }
+      \strng{namehash}{255594e1184cfc50de1398908fd891a5}
+      \strng{fullhash}{255594e1184cfc50de1398908fd891a5}
+      \strng{fullhashraw}{255594e1184cfc50de1398908fd891a5}
+      \strng{bibnamehash}{255594e1184cfc50de1398908fd891a5}
+      \strng{authorbibnamehash}{255594e1184cfc50de1398908fd891a5}
+      \strng{authornamehash}{255594e1184cfc50de1398908fd891a5}
+      \strng{authorfullhash}{255594e1184cfc50de1398908fd891a5}
+      \strng{authorfullhashraw}{255594e1184cfc50de1398908fd891a5}
+      \field{sortinit}{3}
+      \field{sortinithash}{ad6fe7482ffbd7b9f99c9e8b5dccd3d7}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Snipe-IT Documentation: Introduction}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://snipe-it.readme.io/docs/introduction
+      \endverb
+      \verb{url}
+      \verb https://snipe-it.readme.io/docs/introduction
+      \endverb
+    \endentry
+    \entry{ref4}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=b4d34c0d30be17c6f47c1c99bb1ac5ee}{%
+           family={{Zink Media Inc.}},
+           familyi={Z\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {Discogs Developers}%
+      }
+      \strng{namehash}{b4d34c0d30be17c6f47c1c99bb1ac5ee}
+      \strng{fullhash}{b4d34c0d30be17c6f47c1c99bb1ac5ee}
+      \strng{fullhashraw}{b4d34c0d30be17c6f47c1c99bb1ac5ee}
+      \strng{bibnamehash}{b4d34c0d30be17c6f47c1c99bb1ac5ee}
+      \strng{authorbibnamehash}{b4d34c0d30be17c6f47c1c99bb1ac5ee}
+      \strng{authornamehash}{b4d34c0d30be17c6f47c1c99bb1ac5ee}
+      \strng{authorfullhash}{b4d34c0d30be17c6f47c1c99bb1ac5ee}
+      \strng{authorfullhashraw}{b4d34c0d30be17c6f47c1c99bb1ac5ee}
+      \field{sortinit}{4}
+      \field{sortinithash}{9381316451d1b9788675a07e972a12a7}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Discogs API \& Marketplace Documentation}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://www.discogs.com/developers
+      \endverb
+      \verb{url}
+      \verb https://www.discogs.com/developers
+      \endverb
+    \endentry
+    \entry{ref5}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=0d92355aadc1fc5b6ac6696a664caad7}{%
+           family={{AbeBooks Inc.}},
+           familyi={A\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {AbeBooks}%
+      }
+      \strng{namehash}{0d92355aadc1fc5b6ac6696a664caad7}
+      \strng{fullhash}{0d92355aadc1fc5b6ac6696a664caad7}
+      \strng{fullhashraw}{0d92355aadc1fc5b6ac6696a664caad7}
+      \strng{bibnamehash}{0d92355aadc1fc5b6ac6696a664caad7}
+      \strng{authorbibnamehash}{0d92355aadc1fc5b6ac6696a664caad7}
+      \strng{authornamehash}{0d92355aadc1fc5b6ac6696a664caad7}
+      \strng{authorfullhash}{0d92355aadc1fc5b6ac6696a664caad7}
+      \strng{authorfullhashraw}{0d92355aadc1fc5b6ac6696a664caad7}
+      \field{sortinit}{5}
+      \field{sortinithash}{20e9b4b0b173788c5dace24730f47d8c}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Selling Books on AbeBooks: Inventory \& Bookseller Tools}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://www.abebooks.com/books/sell/
+      \endverb
+      \verb{url}
+      \verb https://www.abebooks.com/books/sell/
+      \endverb
+    \endentry
+    \entry{ref6}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=acfed2577ee151312fc0db1ad9d00657}{%
+           family={{Relax Revista}},
+           familyi={R\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {Relax Revista}%
+      }
+      \strng{namehash}{acfed2577ee151312fc0db1ad9d00657}
+      \strng{fullhash}{acfed2577ee151312fc0db1ad9d00657}
+      \strng{fullhashraw}{acfed2577ee151312fc0db1ad9d00657}
+      \strng{bibnamehash}{acfed2577ee151312fc0db1ad9d00657}
+      \strng{authorbibnamehash}{acfed2577ee151312fc0db1ad9d00657}
+      \strng{authornamehash}{acfed2577ee151312fc0db1ad9d00657}
+      \strng{authorfullhash}{acfed2577ee151312fc0db1ad9d00657}
+      \strng{authorfullhashraw}{acfed2577ee151312fc0db1ad9d00657}
+      \field{sortinit}{6}
+      \field{sortinithash}{b33bc299efb3c36abec520a4c896a66d}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Historia de las librerías en la Ciudad de México: un viaje a través del papel, el tiempo y la memoria}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://www.relaxrevista.com/post/historia-de-las-librer%C3%ADas-en-la-ciudad-de-m%C3%A9xico-un-viaje-a-trav%C3%A9s-del-papel-el-tiempo-y-la-memori
+      \endverb
+      \verb{url}
+      \verb https://www.relaxrevista.com/post/historia-de-las-librer%C3%ADas-en-la-ciudad-de-m%C3%A9xico-un-viaje-a-trav%C3%A9s-del-papel-el-tiempo-y-la-memori
+      \endverb
+    \endentry
+    \entry{ref7}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=8718cb0c3f994999dd28345d3cce5550}{%
+           family={{Universidad Nacional Autónoma de México}},
+           familyi={U\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {Repositorio Institucional de la UNAM}%
+      }
+      \strng{namehash}{8718cb0c3f994999dd28345d3cce5550}
+      \strng{fullhash}{8718cb0c3f994999dd28345d3cce5550}
+      \strng{fullhashraw}{8718cb0c3f994999dd28345d3cce5550}
+      \strng{bibnamehash}{8718cb0c3f994999dd28345d3cce5550}
+      \strng{authorbibnamehash}{8718cb0c3f994999dd28345d3cce5550}
+      \strng{authornamehash}{8718cb0c3f994999dd28345d3cce5550}
+      \strng{authorfullhash}{8718cb0c3f994999dd28345d3cce5550}
+      \strng{authorfullhashraw}{8718cb0c3f994999dd28345d3cce5550}
+      \field{extraname}{1}
+      \field{sortinit}{7}
+      \field{sortinithash}{108d0be1b1bee9773a1173443802c0a3}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Estudio histórico y operativo de las librerías en México}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://repositorio.unam.mx/contenidos/5002037
+      \endverb
+      \verb{url}
+      \verb https://repositorio.unam.mx/contenidos/5002037
+      \endverb
+    \endentry
+    \entry{ref8}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=bcfd6631b3d8c688409140961269559b}{%
+           family={{Infobae México}},
+           familyi={I\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {Infobae}%
+      }
+      \strng{namehash}{bcfd6631b3d8c688409140961269559b}
+      \strng{fullhash}{bcfd6631b3d8c688409140961269559b}
+      \strng{fullhashraw}{bcfd6631b3d8c688409140961269559b}
+      \strng{bibnamehash}{bcfd6631b3d8c688409140961269559b}
+      \strng{authorbibnamehash}{bcfd6631b3d8c688409140961269559b}
+      \strng{authornamehash}{bcfd6631b3d8c688409140961269559b}
+      \strng{authorfullhash}{bcfd6631b3d8c688409140961269559b}
+      \strng{authorfullhashraw}{bcfd6631b3d8c688409140961269559b}
+      \field{sortinit}{8}
+      \field{sortinithash}{a231b008ebf0ecbe0b4d96dcc159445f}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{day}{4}
+      \field{month}{7}
+      \field{title}{Cinco tiendas de discos que hicieron historia en Ciudad de México}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{year}{2022}
+      \field{dateera}{ce}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://www.infobae.com/america/mexico/2022/07/04/cinco-tiendas-de-discos-que-hicieron-historia-en-ciudad-de-mexico/
+      \endverb
+      \verb{url}
+      \verb https://www.infobae.com/america/mexico/2022/07/04/cinco-tiendas-de-discos-que-hicieron-historia-en-ciudad-de-mexico/
+      \endverb
+    \endentry
+    \entry{ref9}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=90d4288cb52d9e19b6c3e4906a11894d}{%
+           family={{Looking Back}},
+           familyi={L\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {Looking Back}%
+      }
+      \strng{namehash}{90d4288cb52d9e19b6c3e4906a11894d}
+      \strng{fullhash}{90d4288cb52d9e19b6c3e4906a11894d}
+      \strng{fullhashraw}{90d4288cb52d9e19b6c3e4906a11894d}
+      \strng{bibnamehash}{90d4288cb52d9e19b6c3e4906a11894d}
+      \strng{authorbibnamehash}{90d4288cb52d9e19b6c3e4906a11894d}
+      \strng{authornamehash}{90d4288cb52d9e19b6c3e4906a11894d}
+      \strng{authorfullhash}{90d4288cb52d9e19b6c3e4906a11894d}
+      \strng{authorfullhashraw}{90d4288cb52d9e19b6c3e4906a11894d}
+      \field{sortinit}{8}
+      \field{sortinithash}{a231b008ebf0ecbe0b4d96dcc159445f}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Discolandia y Mercado de Discos}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://lookingback.com.mx/musica/discolandia-y-mercado-de-discos/
+      \endverb
+      \verb{url}
+      \verb https://lookingback.com.mx/musica/discolandia-y-mercado-de-discos/
+      \endverb
+    \endentry
+    \entry{ref10}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=9c677286866aad38f8e9b660f5411814}{%
+           family={{Wikipedia}},
+           familyi={W\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {Wikipedia, La enciclopedia libre}%
+      }
+      \strng{namehash}{9c677286866aad38f8e9b660f5411814}
+      \strng{fullhash}{9c677286866aad38f8e9b660f5411814}
+      \strng{fullhashraw}{9c677286866aad38f8e9b660f5411814}
+      \strng{bibnamehash}{9c677286866aad38f8e9b660f5411814}
+      \strng{authorbibnamehash}{9c677286866aad38f8e9b660f5411814}
+      \strng{authornamehash}{9c677286866aad38f8e9b660f5411814}
+      \strng{authorfullhash}{9c677286866aad38f8e9b660f5411814}
+      \strng{authorfullhashraw}{9c677286866aad38f8e9b660f5411814}
+      \field{sortinit}{8}
+      \field{sortinithash}{a231b008ebf0ecbe0b4d96dcc159445f}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Tienda de discos}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://es.wikipedia.org/wiki/Tienda_de_discos
+      \endverb
+      \verb{url}
+      \verb https://es.wikipedia.org/wiki/Tienda_de_discos
+      \endverb
+    \endentry
+    \entry{ref11}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=b6232e16aa27d39c929a2751663b4430}{%
+           family={{El Universal}},
+           familyi={E\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {El Universal}%
+      }
+      \strng{namehash}{b6232e16aa27d39c929a2751663b4430}
+      \strng{fullhash}{b6232e16aa27d39c929a2751663b4430}
+      \strng{fullhashraw}{b6232e16aa27d39c929a2751663b4430}
+      \strng{bibnamehash}{b6232e16aa27d39c929a2751663b4430}
+      \strng{authorbibnamehash}{b6232e16aa27d39c929a2751663b4430}
+      \strng{authornamehash}{b6232e16aa27d39c929a2751663b4430}
+      \strng{authorfullhash}{b6232e16aa27d39c929a2751663b4430}
+      \strng{authorfullhashraw}{b6232e16aa27d39c929a2751663b4430}
+      \field{extraname}{1}
+      \field{sortinit}{9}
+      \field{sortinithash}{0a5ebc79d83c96b6579069544c73c7d4}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Fin de las discotiendas de los años 70, 80 y 90}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://www.eluniversal.com.mx/opinion/mochilazo-en-el-tiempo/fin-de-las-discotiendas-de-los-anos-70-80-y-90/
+      \endverb
+      \verb{url}
+      \verb https://www.eluniversal.com.mx/opinion/mochilazo-en-el-tiempo/fin-de-las-discotiendas-de-los-anos-70-80-y-90/
+      \endverb
+    \endentry
+    \entry{ref12}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=b6232e16aa27d39c929a2751663b4430}{%
+           family={{El Universal}},
+           familyi={E\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {El Universal}%
+      }
+      \strng{namehash}{b6232e16aa27d39c929a2751663b4430}
+      \strng{fullhash}{b6232e16aa27d39c929a2751663b4430}
+      \strng{fullhashraw}{b6232e16aa27d39c929a2751663b4430}
+      \strng{bibnamehash}{b6232e16aa27d39c929a2751663b4430}
+      \strng{authorbibnamehash}{b6232e16aa27d39c929a2751663b4430}
+      \strng{authornamehash}{b6232e16aa27d39c929a2751663b4430}
+      \strng{authorfullhash}{b6232e16aa27d39c929a2751663b4430}
+      \strng{authorfullhashraw}{b6232e16aa27d39c929a2751663b4430}
+      \field{extraname}{2}
+      \field{sortinit}{9}
+      \field{sortinithash}{0a5ebc79d83c96b6579069544c73c7d4}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Las discotiendas capitalinas de los años 70, 80 y 90}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://www.eluniversal.com.mx/opinion/mochilazo-en-el-tiempo/las-discotiendas-capitalinas-de-los-anos-70-80-y-90/
+      \endverb
+      \verb{url}
+      \verb https://www.eluniversal.com.mx/opinion/mochilazo-en-el-tiempo/las-discotiendas-capitalinas-de-los-anos-70-80-y-90/
+      \endverb
+    \endentry
+    \entry{ref13}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=23f07de2f134b2f932e1ed6157a3877f}{%
+           family={{Milenio}},
+           familyi={M\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {Milenio}%
+      }
+      \strng{namehash}{23f07de2f134b2f932e1ed6157a3877f}
+      \strng{fullhash}{23f07de2f134b2f932e1ed6157a3877f}
+      \strng{fullhashraw}{23f07de2f134b2f932e1ed6157a3877f}
+      \strng{bibnamehash}{23f07de2f134b2f932e1ed6157a3877f}
+      \strng{authorbibnamehash}{23f07de2f134b2f932e1ed6157a3877f}
+      \strng{authornamehash}{23f07de2f134b2f932e1ed6157a3877f}
+      \strng{authorfullhash}{23f07de2f134b2f932e1ed6157a3877f}
+      \strng{authorfullhashraw}{23f07de2f134b2f932e1ed6157a3877f}
+      \field{sortinit}{9}
+      \field{sortinithash}{0a5ebc79d83c96b6579069544c73c7d4}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Tower Records: documental, historia, caída y nostalgia de las tiendas de discos}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://www.milenio.com/espectaculos/musica/tower-records-documental-historia-caida-nostalgia-tiendas-discos
+      \endverb
+      \verb{url}
+      \verb https://www.milenio.com/espectaculos/musica/tower-records-documental-historia-caida-nostalgia-tiendas-discos
+      \endverb
+    \endentry
+    \entry{ref14}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=c0b39f4d4a57c143b6c82ab0d8b95712}{%
+           family={Agis},
+           familyi={A\bibinitperiod},
+           given={K.},
+           giveni={K\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {Milenio}%
+      }
+      \strng{namehash}{c0b39f4d4a57c143b6c82ab0d8b95712}
+      \strng{fullhash}{c0b39f4d4a57c143b6c82ab0d8b95712}
+      \strng{fullhashraw}{c0b39f4d4a57c143b6c82ab0d8b95712}
+      \strng{bibnamehash}{c0b39f4d4a57c143b6c82ab0d8b95712}
+      \strng{authorbibnamehash}{c0b39f4d4a57c143b6c82ab0d8b95712}
+      \strng{authornamehash}{c0b39f4d4a57c143b6c82ab0d8b95712}
+      \strng{authorfullhash}{c0b39f4d4a57c143b6c82ab0d8b95712}
+      \strng{authorfullhashraw}{c0b39f4d4a57c143b6c82ab0d8b95712}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{El coleccionismo: la industria de los coleccionistas}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://www.milenio.com/opinion/karla-agis/columna-karla-agis/el-coleccionismo-la-industria-de-los-coleccionistas
+      \endverb
+      \verb{url}
+      \verb https://www.milenio.com/opinion/karla-agis/columna-karla-agis/el-coleccionismo-la-industria-de-los-coleccionistas
+      \endverb
+    \endentry
+    \entry{ref15}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=67c02f59c769ce0df2c15d009aeb31ce}{%
+           family={{Infobae}},
+           familyi={I\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {Infobae}%
+      }
+      \strng{namehash}{67c02f59c769ce0df2c15d009aeb31ce}
+      \strng{fullhash}{67c02f59c769ce0df2c15d009aeb31ce}
+      \strng{fullhashraw}{67c02f59c769ce0df2c15d009aeb31ce}
+      \strng{bibnamehash}{67c02f59c769ce0df2c15d009aeb31ce}
+      \strng{authorbibnamehash}{67c02f59c769ce0df2c15d009aeb31ce}
+      \strng{authornamehash}{67c02f59c769ce0df2c15d009aeb31ce}
+      \strng{authorfullhash}{67c02f59c769ce0df2c15d009aeb31ce}
+      \strng{authorfullhashraw}{67c02f59c769ce0df2c15d009aeb31ce}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{day}{7}
+      \field{month}{4}
+      \field{title}{De la nostalgia a la fortuna: el fenómeno del coleccionismo y el valor de los objetos olvidados en casa}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{year}{2026}
+      \field{dateera}{ce}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://www.infobae.com/tendencias/2026/04/07/de-la-nostalgia-a-la-fortuna-el-fenomeno-del-coleccionismo-y-el-valor-de-los-objetos-olvidados-en-casa/
+      \endverb
+      \verb{url}
+      \verb https://www.infobae.com/tendencias/2026/04/07/de-la-nostalgia-a-la-fortuna-el-fenomeno-del-coleccionismo-y-el-valor-de-los-objetos-olvidados-en-casa/
+      \endverb
+    \endentry
+    \entry{ref16}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=2417cc15c1b982e841ba561dc7c82516}{%
+           family={{Universidad Politécnica de Madrid}},
+           familyi={U\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {Archivo Digital UPM}%
+      }
+      \strng{namehash}{2417cc15c1b982e841ba561dc7c82516}
+      \strng{fullhash}{2417cc15c1b982e841ba561dc7c82516}
+      \strng{fullhashraw}{2417cc15c1b982e841ba561dc7c82516}
+      \strng{bibnamehash}{2417cc15c1b982e841ba561dc7c82516}
+      \strng{authorbibnamehash}{2417cc15c1b982e841ba561dc7c82516}
+      \strng{authornamehash}{2417cc15c1b982e841ba561dc7c82516}
+      \strng{authorfullhash}{2417cc15c1b982e841ba561dc7c82516}
+      \strng{authorfullhashraw}{2417cc15c1b982e841ba561dc7c82516}
+      \field{extraname}{1}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Gestión y catalogación en colecciones independientes}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://oa.upm.es/72588/
+      \endverb
+      \verb{url}
+      \verb https://oa.upm.es/72588/
+      \endverb
+    \endentry
+    \entry{ref17}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=b92a423bae31729e13272e7637eee19d}{%
+           family={Pressman},
+           familyi={P\bibinitperiod},
+           given={R.\bibnamedelimi S.},
+           giveni={R\bibinitperiod\bibinitdelim S\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {México}%
+      }
+      \list{publisher}{1}{%
+        {McGraw-Hill}%
+      }
+      \strng{namehash}{b92a423bae31729e13272e7637eee19d}
+      \strng{fullhash}{b92a423bae31729e13272e7637eee19d}
+      \strng{fullhashraw}{b92a423bae31729e13272e7637eee19d}
+      \strng{bibnamehash}{b92a423bae31729e13272e7637eee19d}
+      \strng{authorbibnamehash}{b92a423bae31729e13272e7637eee19d}
+      \strng{authornamehash}{b92a423bae31729e13272e7637eee19d}
+      \strng{authorfullhash}{b92a423bae31729e13272e7637eee19d}
+      \strng{authorfullhashraw}{b92a423bae31729e13272e7637eee19d}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{edition}{7}
+      \field{title}{Ingeniería del software: Un enfoque práctico}
+      \field{year}{2010}
+    \endentry
+    \entry{ref18}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=391822eb61c91ef5882d24cbd1592b6f}{%
            family={Sommerville},
            familyi={S\bibinitperiod},
-           given={Ian},
+           given={I.},
            giveni={I\bibinitperiod}}}%
       }
       \list{location}{1}{%
-        {Ciudad de México, México}%
+        {México}%
       }
       \list{publisher}{1}{%
         {Pearson Educación}%
       }
-      \strng{namehash}{70341b3bfcce7026902f4eb1e4111b58}
-      \strng{fullhash}{70341b3bfcce7026902f4eb1e4111b58}
-      \strng{fullhashraw}{70341b3bfcce7026902f4eb1e4111b58}
-      \strng{bibnamehash}{70341b3bfcce7026902f4eb1e4111b58}
-      \strng{authorbibnamehash}{70341b3bfcce7026902f4eb1e4111b58}
-      \strng{authornamehash}{70341b3bfcce7026902f4eb1e4111b58}
-      \strng{authorfullhash}{70341b3bfcce7026902f4eb1e4111b58}
-      \strng{authorfullhashraw}{70341b3bfcce7026902f4eb1e4111b58}
+      \strng{namehash}{391822eb61c91ef5882d24cbd1592b6f}
+      \strng{fullhash}{391822eb61c91ef5882d24cbd1592b6f}
+      \strng{fullhashraw}{391822eb61c91ef5882d24cbd1592b6f}
+      \strng{bibnamehash}{391822eb61c91ef5882d24cbd1592b6f}
+      \strng{authorbibnamehash}{391822eb61c91ef5882d24cbd1592b6f}
+      \strng{authornamehash}{391822eb61c91ef5882d24cbd1592b6f}
+      \strng{authorfullhash}{391822eb61c91ef5882d24cbd1592b6f}
+      \strng{authorfullhashraw}{391822eb61c91ef5882d24cbd1592b6f}
       \field{sortinit}{1}
       \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
-      \field{edition}{10.ª}
-      \field{title}{Ingeniería de software}
-      \field{year}{2020}
+      \field{edition}{9}
+      \field{title}{Ingeniería del software}
+      \field{year}{2011}
     \endentry
-    \entry{owasp_top10}{online}{}{}
+    \entry{ref19}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=784eb70e168b62a831c6884055ed28c0}{%
+           family={{Laravel LLC}},
+           familyi={L\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {Laravel}%
+      }
+      \strng{namehash}{784eb70e168b62a831c6884055ed28c0}
+      \strng{fullhash}{784eb70e168b62a831c6884055ed28c0}
+      \strng{fullhashraw}{784eb70e168b62a831c6884055ed28c0}
+      \strng{bibnamehash}{784eb70e168b62a831c6884055ed28c0}
+      \strng{authorbibnamehash}{784eb70e168b62a831c6884055ed28c0}
+      \strng{authornamehash}{784eb70e168b62a831c6884055ed28c0}
+      \strng{authorfullhash}{784eb70e168b62a831c6884055ed28c0}
+      \strng{authorfullhashraw}{784eb70e168b62a831c6884055ed28c0}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Laravel 13.x Documentation: Architecture Concepts \& Eloquent ORM}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://laravel.com/docs/13.x
+      \endverb
+      \verb{url}
+      \verb https://laravel.com/docs/13.x
+      \endverb
+    \endentry
+    \entry{ref20}{book}{}{}
+      \name{author}{3}{}{%
+        {{hash=f9ae1f78b7dfe96c8239dc6c7fb5e722}{%
+           family={Silberschatz},
+           familyi={S\bibinitperiod},
+           given={A.},
+           giveni={A\bibinitperiod}}}%
+        {{hash=fbfe8d0eb2119f1ed9007b1875243434}{%
+           family={Korth},
+           familyi={K\bibinitperiod},
+           given={H.\bibnamedelimi F.},
+           giveni={H\bibinitperiod\bibinitdelim F\bibinitperiod}}}%
+        {{hash=61d6a2d7215571ff54eadda8d36a2d58}{%
+           family={Sudarshan},
+           familyi={S\bibinitperiod},
+           given={S.},
+           giveni={S\bibinitperiod}}}%
+      }
+      \list{location}{1}{%
+        {Madrid, España}%
+      }
+      \list{publisher}{1}{%
+        {McGraw-Hill}%
+      }
+      \strng{namehash}{534ad6be7338532fb399d30e1f3d960a}
+      \strng{fullhash}{3db4b02a54707fadd05f2240fe8bf49c}
+      \strng{fullhashraw}{3db4b02a54707fadd05f2240fe8bf49c}
+      \strng{bibnamehash}{3db4b02a54707fadd05f2240fe8bf49c}
+      \strng{authorbibnamehash}{3db4b02a54707fadd05f2240fe8bf49c}
+      \strng{authornamehash}{534ad6be7338532fb399d30e1f3d960a}
+      \strng{authorfullhash}{3db4b02a54707fadd05f2240fe8bf49c}
+      \strng{authorfullhashraw}{3db4b02a54707fadd05f2240fe8bf49c}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{edition}{6}
+      \field{title}{Fundamentos de bases de datos}
+      \field{year}{2014}
+    \endentry
+    \entry{ref21}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=1dc102a68b76700cdc02f1d7a578b433}{%
+           family={{MariaDB Foundation}},
+           familyi={M\bibinitperiod}}}%
+      }
+      \list{organization}{1}{%
+        {MariaDB Knowledge Base}%
+      }
+      \strng{namehash}{1dc102a68b76700cdc02f1d7a578b433}
+      \strng{fullhash}{1dc102a68b76700cdc02f1d7a578b433}
+      \strng{fullhashraw}{1dc102a68b76700cdc02f1d7a578b433}
+      \strng{bibnamehash}{1dc102a68b76700cdc02f1d7a578b433}
+      \strng{authorbibnamehash}{1dc102a68b76700cdc02f1d7a578b433}
+      \strng{authornamehash}{1dc102a68b76700cdc02f1d7a578b433}
+      \strng{authorfullhash}{1dc102a68b76700cdc02f1d7a578b433}
+      \strng{authorfullhashraw}{1dc102a68b76700cdc02f1d7a578b433}
+      \field{sortinit}{1}
+      \field{sortinithash}{4f6aaa89bab872aa0999fec09ff8e98a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{MariaDB Server Documentation: InnoDB Transactions and Locking}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \verb{urlraw}
+      \verb https://mariadb.com/kb/en/innodb-transactions/
+      \endverb
+      \verb{url}
+      \verb https://mariadb.com/kb/en/innodb-transactions/
+      \endverb
+    \endentry
+    \entry{ref22}{article}{}{}
+      \name{author}{4}{}{%
+        {{hash=334cda279fd7751dfb472719046f4b97}{%
+           family={Sandhu},
+           familyi={S\bibinitperiod},
+           given={R.\bibnamedelimi S.},
+           giveni={R\bibinitperiod\bibinitdelim S\bibinitperiod}}}%
+        {{hash=8725c45f43795a455f822e539aad8235}{%
+           family={Coyne},
+           familyi={C\bibinitperiod},
+           given={E.\bibnamedelimi J.},
+           giveni={E\bibinitperiod\bibinitdelim J\bibinitperiod}}}%
+        {{hash=5aa61c9c9653cb1754ab00b3850439cd}{%
+           family={Feinstein},
+           familyi={F\bibinitperiod},
+           given={H.\bibnamedelimi L.},
+           giveni={H\bibinitperiod\bibinitdelim L\bibinitperiod}}}%
+        {{hash=9e8abf29df22bde7230e5f106957c953}{%
+           family={Youman},
+           familyi={Y\bibinitperiod},
+           given={C.\bibnamedelimi E.},
+           giveni={C\bibinitperiod\bibinitdelim E\bibinitperiod}}}%
+      }
+      \strng{namehash}{7e17b8ec0f4c1cba766db2a5412de2d7}
+      \strng{fullhash}{ae59b82f8d262d732f1244fd86fc2d73}
+      \strng{fullhashraw}{ae59b82f8d262d732f1244fd86fc2d73}
+      \strng{bibnamehash}{ae59b82f8d262d732f1244fd86fc2d73}
+      \strng{authorbibnamehash}{ae59b82f8d262d732f1244fd86fc2d73}
+      \strng{authornamehash}{7e17b8ec0f4c1cba766db2a5412de2d7}
+      \strng{authorfullhash}{ae59b82f8d262d732f1244fd86fc2d73}
+      \strng{authorfullhashraw}{ae59b82f8d262d732f1244fd86fc2d73}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Computer}
+      \field{month}{2}
+      \field{number}{2}
+      \field{title}{Role-based access control models}
+      \field{volume}{29}
+      \field{year}{1996}
+      \field{dateera}{ce}
+      \field{pages}{38\bibrangedash 47}
+      \range{pages}{10}
+      \verb{doi}
+      \verb 10.1109/2.485845
+      \endverb
+    \endentry
+    \entry{ref23}{online}{}{}
       \name{author}{1}{}{%
         {{hash=b0d7a4bf1a0878d4e92cdd7461e48710}{%
            family={{OWASP Foundation}},
@@ -105,16 +796,19 @@
       \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
-      \field{title}{OWASP Top 10: Los diez riesgos de seguridad más críticos en aplicaciones web}
-      \field{year}{2021}
+      \field{title}{OWASP Top Ten Web Application Security Risks}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
       \verb{urlraw}
-      \verb https://owasp.org/Top10/es/
+      \verb https://owasp.org/www-project-top-ten/
       \endverb
       \verb{url}
-      \verb https://owasp.org/Top10/es/
+      \verb https://owasp.org/www-project-top-ten/
       \endverb
     \endentry
-    \entry{docker_compose}{online}{}{}
+    \entry{ref24}{online}{}{}
       \name{author}{1}{}{%
         {{hash=4bd3b392874c74fba4ed57a24eae0ac1}{%
            family={{Docker Inc.}},
@@ -135,8 +829,11 @@
       \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
-      \field{title}{Documentación de Docker y Docker Compose: Contenerización y Volúmenes Persistentes}
-      \field{year}{2024}
+      \field{title}{Docker Compose Documentation: Multi-container Applications}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
       \verb{urlraw}
       \verb https://docs.docker.com/compose/
       \endverb
@@ -144,197 +841,106 @@
       \verb https://docs.docker.com/compose/
       \endverb
     \endentry
-    \entry{woocommerce_docs}{online}{}{}
+    \entry{ref27}{online}{}{}
       \name{author}{1}{}{%
-        {{hash=07eb5eab96aef4402389d1667636fe7f}{%
-           family={{Automattic Inc.}},
-           familyi={A\bibinitperiod}}}%
+        {{hash=25d9305fbd174e0bc294aa09d5a0c739}{%
+           family={{Hostinger International Ltd.}},
+           familyi={H\bibinitperiod}}}%
       }
       \list{organization}{1}{%
-        {WooCommerce Docs}%
+        {Hostinger Tutorials \& Knowledge Base}%
       }
-      \strng{namehash}{07eb5eab96aef4402389d1667636fe7f}
-      \strng{fullhash}{07eb5eab96aef4402389d1667636fe7f}
-      \strng{fullhashraw}{07eb5eab96aef4402389d1667636fe7f}
-      \strng{bibnamehash}{07eb5eab96aef4402389d1667636fe7f}
-      \strng{authorbibnamehash}{07eb5eab96aef4402389d1667636fe7f}
-      \strng{authornamehash}{07eb5eab96aef4402389d1667636fe7f}
-      \strng{authorfullhash}{07eb5eab96aef4402389d1667636fe7f}
-      \strng{authorfullhashraw}{07eb5eab96aef4402389d1667636fe7f}
-      \field{sortinit}{3}
-      \field{sortinithash}{ad6fe7482ffbd7b9f99c9e8b5dccd3d7}
+      \strng{namehash}{25d9305fbd174e0bc294aa09d5a0c739}
+      \strng{fullhash}{25d9305fbd174e0bc294aa09d5a0c739}
+      \strng{fullhashraw}{25d9305fbd174e0bc294aa09d5a0c739}
+      \strng{bibnamehash}{25d9305fbd174e0bc294aa09d5a0c739}
+      \strng{authorbibnamehash}{25d9305fbd174e0bc294aa09d5a0c739}
+      \strng{authornamehash}{25d9305fbd174e0bc294aa09d5a0c739}
+      \strng{authorfullhash}{25d9305fbd174e0bc294aa09d5a0c739}
+      \strng{authorfullhashraw}{25d9305fbd174e0bc294aa09d5a0c739}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
-      \field{title}{Documentación Oficial de WooCommerce: Gestión de Catálogo, Inventario y Pedidos}
-      \field{year}{2024}
+      \field{title}{How to Deploy Laravel Application on Hostinger}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
       \verb{urlraw}
-      \verb https://woocommerce.com/documentation/
+      \verb https://www.hostinger.com/tutorials/how-to-deploy-laravel
       \endverb
       \verb{url}
-      \verb https://woocommerce.com/documentation/
+      \verb https://www.hostinger.com/tutorials/how-to-deploy-laravel
       \endverb
     \endentry
-    \entry{odoo_docs}{online}{}{}
+    \entry{ref25}{online}{}{}
       \name{author}{1}{}{%
-        {{hash=3687a6b2ce735fa274675202926d88df}{%
-           family={{Odoo S.A.}},
-           familyi={O\bibinitperiod}}}%
+        {{hash=8718cb0c3f994999dd28345d3cce5550}{%
+           family={{Universidad Nacional Autónoma de México}},
+           familyi={U\bibinitperiod}}}%
       }
       \list{organization}{1}{%
-        {Odoo Documentation}%
+        {Repositorio Institucional de la UNAM}%
       }
-      \strng{namehash}{3687a6b2ce735fa274675202926d88df}
-      \strng{fullhash}{3687a6b2ce735fa274675202926d88df}
-      \strng{fullhashraw}{3687a6b2ce735fa274675202926d88df}
-      \strng{bibnamehash}{3687a6b2ce735fa274675202926d88df}
-      \strng{authorbibnamehash}{3687a6b2ce735fa274675202926d88df}
-      \strng{authornamehash}{3687a6b2ce735fa274675202926d88df}
-      \strng{authorfullhash}{3687a6b2ce735fa274675202926d88df}
-      \strng{authorfullhashraw}{3687a6b2ce735fa274675202926d88df}
-      \field{sortinit}{4}
-      \field{sortinithash}{9381316451d1b9788675a07e972a12a7}
+      \strng{namehash}{8718cb0c3f994999dd28345d3cce5550}
+      \strng{fullhash}{8718cb0c3f994999dd28345d3cce5550}
+      \strng{fullhashraw}{8718cb0c3f994999dd28345d3cce5550}
+      \strng{bibnamehash}{8718cb0c3f994999dd28345d3cce5550}
+      \strng{authorbibnamehash}{8718cb0c3f994999dd28345d3cce5550}
+      \strng{authornamehash}{8718cb0c3f994999dd28345d3cce5550}
+      \strng{authorfullhash}{8718cb0c3f994999dd28345d3cce5550}
+      \strng{authorfullhashraw}{8718cb0c3f994999dd28345d3cce5550}
+      \field{extraname}{2}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
-      \field{title}{Documentación Oficial de Odoo: Gestión de Inventarios y Comercio Electrónico}
-      \field{year}{2024}
+      \field{title}{Estudio histórico y operativo de las librerías en México}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
       \verb{urlraw}
-      \verb https://www.odoo.com/documentation/
+      \verb https://repositorio.unam.mx/contenidos/5002037
       \endverb
       \verb{url}
-      \verb https://www.odoo.com/documentation/
+      \verb https://repositorio.unam.mx/contenidos/5002037
       \endverb
     \endentry
-    \entry{snipeit_docs}{online}{}{}
+    \entry{ref26}{online}{}{}
       \name{author}{1}{}{%
-        {{hash=255594e1184cfc50de1398908fd891a5}{%
-           family={{Grokability Inc.}},
-           familyi={G\bibinitperiod}}}%
+        {{hash=2417cc15c1b982e841ba561dc7c82516}{%
+           family={{Universidad Politécnica de Madrid}},
+           familyi={U\bibinitperiod}}}%
       }
       \list{organization}{1}{%
-        {Snipe-IT Docs}%
+        {Archivo Digital UPM}%
       }
-      \strng{namehash}{255594e1184cfc50de1398908fd891a5}
-      \strng{fullhash}{255594e1184cfc50de1398908fd891a5}
-      \strng{fullhashraw}{255594e1184cfc50de1398908fd891a5}
-      \strng{bibnamehash}{255594e1184cfc50de1398908fd891a5}
-      \strng{authorbibnamehash}{255594e1184cfc50de1398908fd891a5}
-      \strng{authornamehash}{255594e1184cfc50de1398908fd891a5}
-      \strng{authorfullhash}{255594e1184cfc50de1398908fd891a5}
-      \strng{authorfullhashraw}{255594e1184cfc50de1398908fd891a5}
-      \field{sortinit}{5}
-      \field{sortinithash}{20e9b4b0b173788c5dace24730f47d8c}
+      \strng{namehash}{2417cc15c1b982e841ba561dc7c82516}
+      \strng{fullhash}{2417cc15c1b982e841ba561dc7c82516}
+      \strng{fullhashraw}{2417cc15c1b982e841ba561dc7c82516}
+      \strng{bibnamehash}{2417cc15c1b982e841ba561dc7c82516}
+      \strng{authorbibnamehash}{2417cc15c1b982e841ba561dc7c82516}
+      \strng{authornamehash}{2417cc15c1b982e841ba561dc7c82516}
+      \strng{authorfullhash}{2417cc15c1b982e841ba561dc7c82516}
+      \strng{authorfullhashraw}{2417cc15c1b982e841ba561dc7c82516}
+      \field{extraname}{2}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
       \field{labelnamesource}{author}
       \field{labeltitlesource}{title}
-      \field{title}{Snipe-IT Open Source Asset Management Documentation}
-      \field{year}{2024}
+      \field{title}{Gestión y catalogación en colecciones independientes}
+      \field{urlday}{27}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
       \verb{urlraw}
-      \verb https://snipe-it.readme.io/
+      \verb https://oa.upm.es/72588/
       \endverb
       \verb{url}
-      \verb https://snipe-it.readme.io/
+      \verb https://oa.upm.es/72588/
       \endverb
-    \endentry
-    \entry{laravel_doc}{online}{}{}
-      \name{author}{1}{}{%
-        {{hash=014fa26b3b0c59e1bdec61314fc8d11b}{%
-           family={Otwell},
-           familyi={O\bibinitperiod},
-           given={Taylor},
-           giveni={T\bibinitperiod}}}%
-      }
-      \list{organization}{1}{%
-        {Laravel LLC}%
-      }
-      \strng{namehash}{014fa26b3b0c59e1bdec61314fc8d11b}
-      \strng{fullhash}{014fa26b3b0c59e1bdec61314fc8d11b}
-      \strng{fullhashraw}{014fa26b3b0c59e1bdec61314fc8d11b}
-      \strng{bibnamehash}{014fa26b3b0c59e1bdec61314fc8d11b}
-      \strng{authorbibnamehash}{014fa26b3b0c59e1bdec61314fc8d11b}
-      \strng{authornamehash}{014fa26b3b0c59e1bdec61314fc8d11b}
-      \strng{authorfullhash}{014fa26b3b0c59e1bdec61314fc8d11b}
-      \strng{authorfullhashraw}{014fa26b3b0c59e1bdec61314fc8d11b}
-      \field{sortinit}{6}
-      \field{sortinithash}{b33bc299efb3c36abec520a4c896a66d}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{title}{Documentación Oficial de Laravel: Arquitectura MVC, Eloquent ORM y Seguridad}
-      \field{year}{2025}
-      \verb{urlraw}
-      \verb https://laravel.com/docs
-      \endverb
-      \verb{url}
-      \verb https://laravel.com/docs
-      \endverb
-    \endentry
-    \entry{mariadb_foundation}{online}{}{}
-      \name{author}{1}{}{%
-        {{hash=1dc102a68b76700cdc02f1d7a578b433}{%
-           family={{MariaDB Foundation}},
-           familyi={M\bibinitperiod}}}%
-      }
-      \list{organization}{1}{%
-        {MariaDB.org}%
-      }
-      \strng{namehash}{1dc102a68b76700cdc02f1d7a578b433}
-      \strng{fullhash}{1dc102a68b76700cdc02f1d7a578b433}
-      \strng{fullhashraw}{1dc102a68b76700cdc02f1d7a578b433}
-      \strng{bibnamehash}{1dc102a68b76700cdc02f1d7a578b433}
-      \strng{authorbibnamehash}{1dc102a68b76700cdc02f1d7a578b433}
-      \strng{authornamehash}{1dc102a68b76700cdc02f1d7a578b433}
-      \strng{authorfullhash}{1dc102a68b76700cdc02f1d7a578b433}
-      \strng{authorfullhashraw}{1dc102a68b76700cdc02f1d7a578b433}
-      \field{sortinit}{6}
-      \field{sortinithash}{b33bc299efb3c36abec520a4c896a66d}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{title}{MariaDB Server Documentation: Transacciones InnoDB e Integridad Referencial}
-      \field{year}{2024}
-      \verb{urlraw}
-      \verb https://mariadb.com/kb/es/
-      \endverb
-      \verb{url}
-      \verb https://mariadb.com/kb/es/
-      \endverb
-    \endentry
-    \entry{silberschatz2020}{book}{}{}
-      \name{author}{3}{}{%
-        {{hash=525ecdcf12996b3d68e3c71d7526bf35}{%
-           family={Silberschatz},
-           familyi={S\bibinitperiod},
-           given={Abraham},
-           giveni={A\bibinitperiod}}}%
-        {{hash=1640aebebaf3b1913d7477fe0f7675e0}{%
-           family={Korth},
-           familyi={K\bibinitperiod},
-           given={Henry\bibnamedelima F.},
-           giveni={H\bibinitperiod\bibinitdelim F\bibinitperiod}}}%
-        {{hash=61d6a2d7215571ff54eadda8d36a2d58}{%
-           family={Sudarshan},
-           familyi={S\bibinitperiod},
-           given={S.},
-           giveni={S\bibinitperiod}}}%
-      }
-      \list{location}{1}{%
-        {Madrid, España}%
-      }
-      \list{publisher}{1}{%
-        {McGraw-Hill}%
-      }
-      \strng{namehash}{59c006bedfd0408796f05183940decf3}
-      \strng{fullhash}{4c269a32abf2e4056c1b534993062a6b}
-      \strng{fullhashraw}{4c269a32abf2e4056c1b534993062a6b}
-      \strng{bibnamehash}{4c269a32abf2e4056c1b534993062a6b}
-      \strng{authorbibnamehash}{4c269a32abf2e4056c1b534993062a6b}
-      \strng{authornamehash}{59c006bedfd0408796f05183940decf3}
-      \strng{authorfullhash}{4c269a32abf2e4056c1b534993062a6b}
-      \strng{authorfullhashraw}{4c269a32abf2e4056c1b534993062a6b}
-      \field{sortinit}{6}
-      \field{sortinithash}{b33bc299efb3c36abec520a4c896a66d}
-      \field{labelnamesource}{author}
-      \field{labeltitlesource}{title}
-      \field{edition}{7.ª}
-      \field{title}{Fundamentos de bases de datos}
-      \field{year}{2020}
     \endentry
   \enddatalist
 \endrefsection

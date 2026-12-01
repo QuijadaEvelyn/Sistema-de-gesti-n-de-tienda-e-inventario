@@ -1,90 +1,274 @@
-\chapter{Análisis y diseño}
+\chapter{ANÁLISIS Y DISEÑO}
 
-\section{Metodología de Desarrollo}
-Para la planificación y ejecución del proyecto se adoptó el marco de trabajo ágil \textbf{Scrum} \cite{pressman2021}, debido a su flexibilidad ante cambios y enfoque en entregas de valor continuas e incrementales. El ciclo de vida del desarrollo se estructuró en cuatro \textit{Sprints} de dos semanas cada uno:
+El presente capítulo detalla las especificaciones funcionales y técnicas que rigen el funcionamiento de ARCHIVUM — Bibliotheca \& Discos, abarcando desde la identificación de los roles (administrador, ventas, almacén, compras y cliente) y el catálogo de requisitos hasta el modelado de procesos, la estructura de la base de datos relacional y la arquitectura de despliegue.
 
-\begin{enumerate}
-    \item \textbf{Sprint 1: Análisis de Requerimientos y Capa de Persistencia.} Definición de historias de usuario, diseño del esquema relacional de la base de datos, implementación de migraciones de MariaDB y configuración del entorno de desarrollo contenerizado con Docker Compose.
-    \item \textbf{Sprint 2: Autenticación, Seguridad y Catálogos Públicos.} Construcción del portal de registro y acceso con control de roles (RBAC), implementación de la navegación temática (\say{Archival Amethyst}) y desarrollo de las vistas de catálogo para libros raros, vinilos y coleccionables.
-    \item \textbf{Sprint 3: Visor Interactivo 3D y Flujo Transaccional.} Implementación del visor interactivo para la sección de discos con rotación dinámica y efectos visuales de surcos reflectivos, desarrollo del carrito de compras y pasarela de checkout transaccional.
-    \item \textbf{Sprint 4: Panel Administrativo, Control de Inventario y Analítica.} Creación del dashboard para el administrador con gráficas interactivas en Chart.js, módulos de ajuste de stock por merma/recepción, auditoría de transferencias inter-sucursales y pruebas integrales.
-\end{enumerate}
+\section{Roles del Sistema}
 
-\section{Diseño y Modelado de la Base de Datos}
-La persistencia de la información fue modelada conforme a las reglas de normalización de bases de datos relacionales para evitar redundancias y anomalías de actualización. La tabla \ref{tab:estructura_bd} sintetiza las entidades fundamentales del sistema y su propósito en el dominio:
+El sistema interactúa con cinco perfiles de usuario humano con responsabilidades diferenciadas y un rol automatizado encargado de procesos programados:
+
+\begin{itemize}
+    \item \textbf{Cliente (Cliente):} Usuario externo que navega por el catálogo público, inspecciona fichas técnicas, visualiza lomos editoriales en 3D, reproduce muestras sonoras de vinilos, aparta artículos mediante el carrito con reserva temporal y consulta el estado de sus pedidos.
+    \item \textbf{Personal de Ventas (Ventas):} Operador interno encargado de gestionar pedidos en línea y en mostrador, administrar preventas, validar comprobantes de pago y emitir comprobantes de venta.
+    \item \textbf{Personal de Almacén (Almacén):} Operador responsable del control del inventario híbrido, el registro de existencias por sucursal, el resguardo de piezas únicas en bóveda, las transferencias internas.
+    \item \textbf{Personal de Compras (Compras):} Operador encargado de administrar el catálogo de proveedores, generar órdenes de abastecimiento y registrar la recepción de nuevos lotes o ejemplares de colección.
+    \item \textbf{Administrador (Admin):} Perfil con control total sobre la plataforma, responsable de gestionar cuentas y roles de usuario, configurar sucursales, auditar bitácoras de movimientos y consultar reportes financieros globales.
+    \item \textbf{Planificador de Tareas (Cron / Scheduler):} Rol lógico del servidor que ejecuta procesos periódicos en segundo plano, principalmente la liberación automática de piezas únicas cuyas reservas temporales en el carrito han expirado.
+\end{itemize}
+
+\section{Requisitos Funcionales y No Funcionales}
+
+\subsection{Requisitos Funcionales (RF)}
+
+\begin{itemize}
+    \item \textbf{RF-01 (Gestión de Acceso y RBAC):} El sistema debe permitir el registro e inicio de sesión seguro, restringiendo las rutas y vistas según los cinco roles operativos (Admin, Compras, Ventas, Almacén y Cliente).
+    \item \textbf{RF-02 (Catálogo Interactivo Multi-colección):} El sistema debe exhibir los productos organizados por colecciones (Inicio, Libros, Discos, Coleccionables, Ediciones Especiales, Conoce más de nosotros y Contacto y Horarios), incorporando filtros de búsqueda, visualización tridimensional de lomos editoriales y reproductor de muestras sonoras de 30 segundos.
+    \item \textbf{RF-03 (Gestión de Inventario Híbrido):} El sistema debe permitir registrar artículos tanto bajo modalidad por volumen (lotes intercambiables) como bajo modalidad de pieza única serializada con estado de conservación (Mint, Near Mint, Very Good, etc.).
+    \item \textbf{RF-04 (Carrito con Reserva Temporal):} Al agregar una pieza única al carrito de compras, el sistema debe bloquear su disponibilidad por un periodo determinado (5 minutos) para impedir que otro usuario la seleccione simultáneamente.
+    \item \textbf{RF-05 (Procesamiento de Pedidos y Congelamiento Histórico):} Al confirmar una compra, el sistema debe generar un pedido vinculando la sucursal de origen y congelar de forma inmutable los precios unitarios y descuentos vigentes en el detalle del pedido.
+    \item \textbf{RF-06 (Control Multi-sucursal y Transferencias):} El sistema debe administrar las existencias de forma independiente por sucursal y registrar movimientos de entrada, salida y transferencia entre sedes.
+    \item \textbf{RF-07 (Abastecimiento a Proveedores y Preventas):} El sistema debe permitir crear órdenes de compra a proveedores y gestionar reservas anticipadas (preventas) de lanzamientos o ediciones especiales.
+    \item \textbf{RF-08 (Reportes y Auditoría):} El sistema debe generar reportes filtrables de ventas, existencias por sucursal y bitácora de movimientos operativos.
+\end{itemize}
+
+\subsection{Requisitos No Funcionales (RNF)}
+
+\begin{itemize}
+    \item \textbf{RNF-01 (Rendimiento y tiempos de respuesta):} Las consultas al catálogo y las operaciones de registro o actualización en base de datos deben responder en un tiempo menor a 2 segundos bajo condiciones normales de uso.
+    \item \textbf{RNF-02 (Seguridad y confidencialidad de datos):} Todas las contraseñas de usuario deben almacenarse encriptadas en la base de datos, las comunicaciones en producción deben viajar cifradas mediante protocolo HTTPS y el sistema debe estar protegido contra vulnerabilidades web comunes (inyección SQL, XSS y CSRF).
+    \item \textbf{RNF-03 (Disponibilidad y continuidad operativa):} El sistema desplegado en la nube (Hostinger) debe mantenerse disponible las 24 horas del día, los 7 días de la semana, soportando ejecución automática de tareas en segundo plano sin intervención manual.
+    \item \textbf{RNF-04 (Portabilidad y compatibilidad):} La aplicación debe ser compatible con los principales navegadores web modernos (Chrome, Edge, Firefox y Safari) y adaptarse correctamente a resoluciones de computadora de escritorio, tableta y teléfono móvil (diseño responsivo).
+    \item \textbf{RNF-05 (Confiabilidad e integridad de datos):} La base de datos relacional debe garantizar que no existan registros huérfanos ni inconsistencias ante fallos o accesos simultáneos de múltiples usuarios.
+    \item \textbf{RNF-06 (Mantenibilidad y escalabilidad):} El código fuente debe seguir estándares de arquitectura limpia y modular que permitan agregar nuevas sucursales, categorías de productos o módulos administrativos sin reescribir la estructura base del sistema.
+\end{itemize}
+
+\section{Reglas de Negocio (RN)}
+
+\begin{itemize}
+    \item \textbf{Exclusividad de piezas únicas:} Una única pieza no se puede vender a dos personas.
+    \item \textbf{Conservación de precios:} El pedido debe conservar el precio de venta confirmado al momento de realizarse.
+    \item \textbf{Gestión de reservas y stock:} Al confirmar un pedido se debe reservar en el stock. Las reservas deben expirar y se libera la existencia si no se concreta.
+    \item \textbf{Salida definitiva de inventario:} Al hacer la entrega del pedido, la reserva debe convertirse en una salida definitiva de inventario.
+    \item \textbf{Preventas:} Un cliente frecuente puede apartar alguna preventa antes del lanzamiento.
+    \item \textbf{Transferencia de stock:} Las transferencias entre sucursales registran envío y recepción de manera que no se duplique el stock.
+    \item \textbf{Devoluciones:} Las devoluciones no pueden exceder las unidades que fueron entregadas previamente o promociones utilizadas.
+\end{itemize}
+
+\section{Catálogo de Casos de Uso y Diagrama de Contexto}
+
+\subsection{Diagrama de Contexto (Representación Estructural)}
+
+El sistema ARCHIVUM actúa como núcleo central que recibe solicitudes HTTP de los cinco roles humanos (a través de navegador web) y señales de ejecución periódica del Scheduler, interactuando con el almacenamiento de archivos multimedia y el motor de base de datos relacional (véase la Figura~\ref{fig:3_1}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig3_1_diagrama_contexto.png}
+    \vspace{-4pt}
+    \caption{Diagrama de contexto del sistema ARCHIVUM y sus actores externos.}
+    \label{fig:3_1}
+\end{figure}
+
+\subsection{Especificación de Casos de Uso Principales}
+
+Los casos de uso principales del sistema se detallan en la Tabla~\ref{tab:casos_uso} (véase la Tabla~\ref{tab:casos_uso}).
 
 \begin{table}[H]
-\centering
-\small
-\begin{tabularx}{\textwidth}{|l|l|X|}
-\hline
-\textbf{Tabla} & \textbf{Clave Primaria} & \textbf{Descripción y Propósito Funcional} \\ \hline
-\texttt{users} & \texttt{id} (BigInt) & Almacena las cuentas de usuario, correos electrónicos, credenciales cifradas y asignación de rol (\texttt{admin}, \texttt{staff}, \texttt{cliente}). \\ \hline
-\texttt{categories} & \texttt{id} (BigInt) & Clasificación de acervos: Libros Raros, Discos Históricos y Memorabilia. \\ \hline
-\texttt{products} & \texttt{id} (BigInt) & Ficha técnica patrimonial: título, autor/artista, año de edición, precio, estado de conservación (\textit{Mint, Near Mint, Fair}) y número de dictamen COA. \\ \hline
-\texttt{branches} & \texttt{id} (BigInt) & Sedes físicas de la empresa (Bóveda Central, Sucursal Norte, etc.). \\ \hline
-\texttt{inventories} & \texttt{id} (BigInt) & Relación M:N entre productos y sucursales indicando existencias en custodia disponible. \\ \hline
-\texttt{orders} & \texttt{id} (BigInt) & Registro transaccional de ventas, fecha, cliente, subtotal, impuestos y estado del pedido. \\ \hline
-\texttt{order\_items} & \texttt{id} (BigInt) & Detalle de piezas adquiridas en cada orden con precio congelado al momento de compra. \\ \hline
-\texttt{transfers} & \texttt{id} (BigInt) & Bitácora de traspaso físico de existencias entre sucursales para auditoría notarial. \\ \hline
-\end{tabularx}
-\caption{Estructura de entidades relacionales en MariaDB para Archivum.}
-\label{tab:estructura_bd}
+    \centering
+    \includegraphics[width=0.72\textwidth,height=0.38\textheight,keepaspectratio]{imagenes/fig3_2_casos_uso.png}
+    \vspace{-4pt}
+    \caption{Especificación de los casos de uso principales del sistema.}
+    \label{tab:casos_uso}
 \end{table}
 
-\section{Arquitectura del Sistema y Flujo de Peticiones}
-El sistema sigue un flujo de ejecución lineal y seguro gobernado por el kernel HTTP de Laravel:
+\section{Matriz de Roles y Permisos (RBAC)}
+
+La matriz de control de acceso basado en roles (RBAC) y permisos operativos se muestra en la Tabla~\ref{tab:matriz_rbac} (véase la Tabla~\ref{tab:matriz_rbac}).
+
+\begin{table}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig3_3_matriz_rbac.png}
+    \vspace{-4pt}
+    \caption{Matriz de control de acceso basado en roles (RBAC) y permisos operativos.}
+    \label{tab:matriz_rbac}
+\end{table}
+
+\section{Flujo Principal y Diagramas de Actividades}
+
+Para la versión completa del análisis se modelan tres flujos de actividades clave:
+
+\subsection*{Actividad 1: Flujo Principal de Compra con Reserva Temporal}
 \begin{enumerate}
-    \item La petición es capturada por el servidor web \textbf{Nginx}, que resuelve los recursos estáticos (imágenes, CSS y JavaScript empaquetado por Vite) y reenvía las peticiones dinámicas a \textbf{PHP-FPM}.
-    \item El archivo \texttt{routes/web.php} canaliza la URL hacia la acción correspondiente, aplicando de manera previa el grupo de middlewares de sesión (\texttt{web}) y de control de roles (\texttt{auth}, \texttt{role:admin}).
-    \item El controlador (\texttt{DashboardController}, \texttt{InventoryController}, \texttt{CatalogController}) ejecuta la lógica de negocio apoyándose en los modelos Eloquent, los cuales interactúan con la base de datos MariaDB mediante consultas preparadas.
-    \item Los datos procesados se inyectan en las plantillas Blade en \texttt{resources/views/}, donde se ensamblan los componentes de diseño con Tailwind CSS y las directivas reactivas de Alpine.js antes de ser enviados como HTML al navegador.
+    \item \textbf{Inicio:} El cliente accede al catálogo y selecciona un artículo (libro, disco o coleccionable).
+    \item \textbf{Evaluación de tipo:} El sistema verifica si el artículo es de volumen o pieza única.
+    \item \textbf{Bloqueo concurrente:}
+    \begin{itemize}
+        \item Si es pieza única, el sistema verifica que no exista una reserva activa; si está libre, crea el registro en \texttt{carrito\_items} con marca de tiempo (\texttt{expira\_en = ahora + 5 min}).
+        \item Si es volumen, valida que \texttt{cantidad\_solicitada <= stock\_sucursal}.
+    \end{itemize}
+    \item \textbf{Confirmación de pedido:} El cliente revisa su carrito, selecciona sucursal de retiro/asignación y confirma la orden antes de que expire el contador.
+    \item \textbf{Congelamiento y cierre:} El sistema transfiere los ítems a \texttt{pedidos} y \texttt{detalle\_pedidos} fijando precios históricos; tras la validación del pago por Ventas, descuenta definitivamente el inventario y cierra la operación.
 \end{enumerate}
 
-\section{Implementación de Módulos Críticos}
+\subsection*{Actividad 2: Alta de Pieza Única}
+\begin{enumerate}
+    \item El operador de Almacén ingresa los datos bibliográficos/fonográficos del ejemplar y selecciona la sucursal de resguardo.
+    \item Marca el ejemplar como pieza única serializada e indica su grado de conservación.
+    \item El sistema solicita los datos de procedencia y genera un registro en \texttt{certificados\_autenticidad} con código único verificable.
+    \item El ejemplar queda publicado en el catálogo con stock igual a 1.
+\end{enumerate}
 
-\subsection{Visor Interactivo 3D para la Colección de Discos}
-Una de las innovaciones más destacadas de la plataforma es la experiencia de exploración sensorial en el catálogo de música analógica. Mediante transformaciones espaciales en CSS (\texttt{rotateY}, \texttt{translateZ}, \texttt{perspective: 1200px}) y controladores de estado en JavaScript/Alpine.js, se concibió un visor de vinilo limpio y centrado.
+\subsection*{Actividad 3: Abastecimiento mediante Orden de Compra}
+\begin{enumerate}
+    \item El operador de Compras selecciona un proveedor registrado y crea una orden en \texttt{ordenes\_compra} detallando los artículos solicitados.
+    \item Al llegar la mercancía física a la sede, el personal de Almacén verifica cantidades y estados de conservación.
+    \item Al confirmar la recepción en el sistema, se incrementa automáticamente el saldo en \texttt{inventario\_sucursal} y se registra el movimiento en la bitácora.
+\end{enumerate}
 
-El componente renderiza dinámicamente la superficie reflectiva del disco de vinilo, su etiqueta central grabada y los controles de interacción (\texttt{PREV}, \texttt{FLIP}, \texttt{PAUSE}, \texttt{REPLAY}, \texttt{NEXT}). Se eliminaron carátulas cuadradas superpuestas para mantener el protagonismo exclusivo en la pieza física y sus surcos sonoros.
+\section{Estados de la Operación Central y Tabla de Transiciones}
 
-\subsection{Motor de Gestión de Inventario Multisede}
-A fin de resolver la problemática de dispersión geográfica de piezas únicas, el módulo de almacén implementa transacciones atómicas a nivel de base de datos (\texttt{DB::transaction}). Al efectuarse una venta o registrarse una transferencia entre sucursales, el sistema bloquea temporalmente los registros implicados (\textit{pessimistic locking}) para impedir colisiones o lecturas sucias:
+El ciclo de vida de una reserva y pedido en ARCHIVUM transita por seis estados definidos: \texttt{Disponible}, \texttt{Reservado\_Temporal}, \texttt{Pendiente\_Pago}, \texttt{Pagado\_Confirmado} y \texttt{Completado} (véase la Figura~\ref{fig:3_4} y la Tabla~\ref{tab:transiciones_estado}).
 
-\begin{lstlisting}[language=PHP, caption={Transacción atómica de transferencia de existencias entre sucursales.}]
-DB::transaction(function () use ($productId, $originId, $destinationId, $qty) {
-    $originStock = Inventory::where('product_id', $productId)
-        ->where('branch_id', $originId)
-        ->lockForUpdate()
-        ->firstOrFail();
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig3_4_diagrama_estados.png}
+    \vspace{-4pt}
+    \caption{Diagrama de estados del ciclo de vida de una reserva y pedido.}
+    \label{fig:3_4}
+\end{figure}
 
-    if ($originStock->quantity < $qty) {
-        throw new \Exception("Existencias insuficientes en la sucursal de origen.");
-    }
+\begin{table}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig3_5_tabla_transiciones.png}
+    \vspace{-4pt}
+    \caption{Tabla de transiciones, eventos disparadores y condiciones de guarda.}
+    \label{tab:transiciones_estado}
+\end{table}
 
-    $originStock->decrement('quantity', $qty);
+\section{Arquitectura y Despliegue}
 
-    $destStock = Inventory::firstOrCreate(
-        ['product_id' => $productId, 'branch_id' => $destinationId],
-        ['quantity' => 0]
-    );
-    $destStock->increment('quantity', $qty);
+\subsection{Arquitectura Lógica (Patrón MVC en Laravel 13)}
 
-    StockMovement::create([
-        'product_id' => $productId,
-        'from_branch_id' => $originId,
-        'to_branch_id' => $destinationId,
-        'quantity' => $qty,
-        'type' => 'TRANSFERENCIA_INTERNA'
-    ]);
-});
-\end{lstlisting}
+El sistema adopta una arquitectura en capas basada en el patrón Modelo-Vista-Controlador (MVC):
 
-\subsection{Dashboard de Bóveda y Visualización Analítica}
-El panel de control ejecutivo integra un resumen de indicadores clave de rendimiento (KPIs) en una cuadrícula compacta y libre de márgenes redundantes:
 \begin{itemize}
-    \item \textbf{Ventas \& Ingresos Estimados:} Total acumulado del periodo con comparativa porcentual.
-    \item \textbf{Piezas en Custodia:} Total de activos físicos catalogados entre todas las sucursales.
-    \item \textbf{Dictamen Notarial COA:} Porcentaje de artículos verificados documentalmente.
+    \item \textbf{Capa de Presentación (Vistas Blade + Tailwind/JS):} Renderiza la interfaz responsiva, el visor 3D de lomos, el reproductor de audio aislado por pestaña y el selector de tema oscuro/claro.
+    \item \textbf{Capa de Seguridad y Enrutamiento (Middleware RBAC):} Intercepta cada petición HTTP verificando autenticación y permisos del rol (Admin, Compras, Ventas, Almacén, Cliente).
+    \item \textbf{Capa de Lógica de Negocio (Controladores y Servicios):} Encapsula las reglas de bloqueo temporal en carrito, congelamiento de precios y cálculos multi-sucursal.
+    \item \textbf{Capa de Persistencia (Eloquent ORM + MariaDB):} Gestiona las entidades relacionales mediante transacciones ACID e integridad referencial.
 \end{itemize}
-Inmediatamente debajo se sitúa la gráfica de \say{Flujo de Bóveda}, la cual se redibuja dinámicamente mediante Chart.js, adaptando su paleta cromática según el modo visual del usuario (gradientes luminosos amatista en modo oscuro y tintas púrpuras profundas en modo claro).
+
+\subsection{Arquitectura de Despliegue (Entorno Híbrido Docker y Hostinger)}
+
+\begin{itemize}
+    \item \textbf{Entorno de Desarrollo y Pruebas (Docker Compose):} Orquesta tres contenedores aislados en red interna: \texttt{archivum\_nginx} (servidor web inverso en puerto 8000), \texttt{archivum\_app} (contenedor PHP 8.4-FPM con Laravel 13) y \texttt{archivum\_db} (servidor MariaDB 11.2 con volumen persistente), apoyados por un contenedor efímero \texttt{node:22-alpine} para compilación de activos frontend.
+    \item \textbf{Entorno de Producción en la Nube (Hostinger):} Aloja la aplicación sobre servidor web con certificado SSL/HTTPS activo, base de datos MariaDB administrada y ejecución automatizada de Laravel Scheduler mediante cron jobs del servidor para la limpieza de reservas expiradas.
+\end{itemize}
+
+\section{Modelo Entidad-Relación y Diccionario de Datos}
+
+El esquema relacional y las cardinalidades de las entidades principales del sistema se presentan en la Figura~\ref{fig:3_6} (véase la Figura~\ref{fig:3_6}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig3_6_esquema_relacional.png}
+    \vspace{-4pt}
+    \caption{Esquema relacional y cardinalidades de las entidades principales.}
+    \label{fig:3_6}
+\end{figure}
+
+\subsection{Diccionario de Datos (Tablas Centrales)}
+
+A continuación se documentan las tablas centrales del modelo relacional: \texttt{variantes\_sku} (véase la Tabla~\ref{tab:dic_variantes_sku}), \texttt{inventario\_sucursal} (véase la Tabla~\ref{tab:dic_inventario_sucursal}), \texttt{carrito\_items} (véase la Tabla~\ref{tab:dic_carrito_items}), \texttt{detalle\_pedidos} (véase la Tabla~\ref{tab:dic_detalle_pedidos}) y \texttt{certificados\_autenticidad} (véase la Tabla~\ref{tab:dic_certificados}).
+
+\begin{table}[H]
+    \centering
+    \includegraphics[width=0.80\textwidth,height=0.32\textheight,keepaspectratio]{imagenes/fig3_7_diccionario_variantes_sku.png}
+    \vspace{-4pt}
+    \caption{Diccionario de datos de la tabla variantes\_sku.}
+    \label{tab:dic_variantes_sku}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \includegraphics[width=0.80\textwidth,height=0.32\textheight,keepaspectratio]{imagenes/fig3_8_diccionario_inventario_sucursal.png}
+    \vspace{-4pt}
+    \caption{Diccionario de datos de la tabla inventario\_sucursal.}
+    \label{tab:dic_inventario_sucursal}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \includegraphics[width=0.80\textwidth,height=0.32\textheight,keepaspectratio]{imagenes/fig3_9_diccionario_carrito_items.png}
+    \vspace{-4pt}
+    \caption{Diccionario de datos de la tabla carrito\_items.}
+    \label{tab:dic_carrito_items}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \includegraphics[width=0.80\textwidth,height=0.32\textheight,keepaspectratio]{imagenes/fig3_10_diccionario_detalle_pedidos.png}
+    \vspace{-4pt}
+    \caption{Diccionario de datos de la tabla detalle\_pedidos.}
+    \label{tab:dic_detalle_pedidos}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \includegraphics[width=0.80\textwidth,height=0.32\textheight,keepaspectratio]{imagenes/fig3_11_diccionario_certificados_autenticidad.png}
+    \vspace{-4pt}
+    \caption{Diccionario de datos de la tabla certificados\_autenticidad.}
+    \label{tab:dic_certificados}
+\end{table}
+
+\section{Bocetos de Pantallas (Wireframes)}
+
+El diseño de la interfaz de usuario de ARCHIVUM — Bibliotheca \& Discos se desarrolló de manera iterativa en dos etapas complementarias antes de su codificación en plantillas Blade:
+
+\begin{itemize}
+    \item \textbf{Bocetado estructural de baja fidelidad (Excalidraw):} Se empleó Excalidraw para trazar la arquitectura visual de las vistas, definir la jerarquía de navegación entre el portal público y la terminal operativa, y distribuir los componentes críticos (barra de colecciones, filtros de búsqueda, cajón de carrito con temporizador y tablas administrativas) sin distracciones cromáticas (véase la Figura~\ref{fig:3_12}).
+    \item \textbf{Prototipado visual de interfaz (Google Stitch):} A partir de los esquemas aprobados, se utilizó Stitch para refinar la estética final del sistema, estableciendo la paleta institucional en tonos púrpura claro y oscuro, la tipografía editorial, las tarjetas de producto con vista de lomos en 3D y la consistencia responsiva entre escritorio y dispositivos móviles (véase la Figura~\ref{fig:3_13} y la Figura~\ref{fig:3_14}).
+\end{itemize}
+
+Las pantallas principales diseñadas en este proceso se agrupan en los siguientes cuatro bloques funcionales:
+
+\begin{itemize}
+    \item \textbf{Boceto 1 — Portal Público y Catálogo Interactivo (Excalidraw / Stitch):} Estructura la barra superior de navegación por colecciones (Inicio, Libros, Discos, Coleccionables, Ediciones Especiales, Conoce más de nosotros y Contacto y Horarios), el buscador centralizado, el selector de modo claro/oscuro y la cuadrícula de tarjetas con vista previa de lomos editoriales en 3D y reproductor de muestras sonoras de 30 segundos.
+    \item \textbf{Boceto 2 — Ficha de Pieza Única y Carrito con Reserva Temporal (Excalidraw / Stitch):} Define la distribución de la ficha técnica individual, la insignia de disponibilidad única, y el carrito de compras con contador regresivo visible para el apartado temporal.
+    \item \textbf{Boceto 3 — Checkout Simulado y Seguimiento de Pedido (Excalidraw / Stitch):} Modela el formulario de confirmación de compra, la pasarela de pago en modo simulación y la vista de seguimiento cronológico en cuatro etapas (Preparando Pedido, Empaque Protegido, En Camino y Entregado), incluyendo la acción de cancelación mientras la orden permanece activa.
+    \item \textbf{Boceto 4 — Terminal Operativa Interna por Rol (Excalidraw / Stitch):} Establece el diseño del panel administrativo con menú lateral dinámico según el perfil autenticado (Admin, Compras, Ventas y Almacén), indicadores de existencias por sucursal, control de inventario híbrido y emisión de reportes auditables.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig3_12_bocetos_excalidraw.png}
+    \vspace{-4pt}
+    \caption{Bocetos estructurales de baja fidelidad realizados en Excalidraw.}
+    \label{fig:3_12}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig3_13_prototipos_stitch_tienda.png}
+    \vspace{-4pt}
+    \caption{Prototipos de alta fidelidad de tienda pública, checkout y confirmación en Google Stitch.}
+    \label{fig:3_13}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig3_14_prototipo_stitch_admin.png}
+    \vspace{-4pt}
+    \caption{Prototipo de alta fidelidad de la terminal administrativa en Google Stitch.}
+    \label{fig:3_14}
+\end{figure}
+
+\section{Matriz de Trazabilidad}
+
+La siguiente matriz vincula cada requisito funcional con su caso de uso, los componentes implementados en Laravel/MariaDB y la evidencia documental correspondiente en el Capítulo 4 (véase la Tabla~\ref{tab:trazabilidad}).
+
+\begin{table}[H]
+    \centering
+    \includegraphics[width=0.82\textwidth,height=0.34\textheight,keepaspectratio]{imagenes/fig3_15_matriz_trazabilidad.png}
+    \vspace{-4pt}
+    \caption{Matriz de trazabilidad entre requisitos funcionales, casos de uso y evidencias.}
+    \label{tab:trazabilidad}
+\end{table}

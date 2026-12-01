@@ -1,0 +1,38 @@
+\chapter{RESULTADOS Y CONCLUSIONES}
+
+En este capítulo se presentan los resultados obtenidos tras la implementación, despliegue y validación funcional de ARCHIVUM — Bibliotheca \& Discos, evaluando el grado de cumplimiento de los objetivos planteados, las métricas de desempeño operativo alcanzadas, las conclusiones derivadas del desarrollo y las líneas de trabajo futuro para la evolución de la plataforma.
+
+\section{Resultados Obtenidos}
+
+La implementación del sistema permitió sustituir los procesos manuales y dispersos de control de existencias por una plataforma web centralizada, contenerizada y auditable, logrando los siguientes resultados verificables:
+
+\subsection{Cumplimiento de Objetivos y Requisitos Funcionales}
+
+\begin{itemize}
+    \item \textbf{Unificación del inventario híbrido y multi-sucursal:} Se consolidó en un único esquema relacional (MariaDB) la gestión de artículos por volumen acumulable y piezas únicas serializadas operando de manera sincronizada entre las sucursales de la organización (Bellas Artes, Coyoacán y Almacén General).
+    \item \textbf{Eliminación de sobreventas mediante control transaccional:} La combinación de reservas temporales en el carrito (\texttt{expira\_en}), liberación automática de apartados vencidos y bloqueos pesimistas (\texttt{lockForUpdate()}) dentro de transacciones ACID garantizó que ninguna pieza única pueda ser adquirida simultáneamente por dos usuarios.
+    \item \textbf{Seguridad y segregación operativa por roles (RBAC):} Se implementó exitosamente el control de acceso para los cinco perfiles del sistema (Administrador, Compras, Ventas, Almacén y Cliente), asegurando el aislamiento de rutas administrativas, la propiedad estricta de registros por cliente y la protección contra ataques de fuerza bruta mediante limitación de intentos de inicio de sesión.
+    \item \textbf{Trazabilidad financiera y reporteo auditable:} El módulo de reportes permitió generar cinco consultas operativas clave y un tablero de indicadores (KPI), logrando una correspondencia exacta del 100 \% entre los montos calculados en pantalla, los archivos exportados en formato CSV y los registros almacenados en base de datos, excluyendo automáticamente las operaciones canceladas.
+    \item \textbf{Experiencia de usuario responsiva e interactiva:} Se entregó un portal público adaptado a equipos de escritorio y dispositivos móviles, con catálogo especializado (libros raros, vinilos y coleccionables), visualización tridimensional de lomos editoriales, muestras sonoras, seguimiento automático de envíos mediante endpoints JSON (\texttt{fetch()}) y aviso de privacidad.
+\end{itemize}
+
+El resumen de evaluación y cumplimiento de metas técnicas del sistema se presenta en la Tabla~\ref{tab:resumen_evaluacion}.
+
+\begin{table}[H]
+    \centering
+    \includegraphics[width=0.80\textwidth,height=0.32\textheight,keepaspectratio]{imagenes/fig5_1_resumen_evaluacion.png}
+    \vspace{-4pt}
+    \caption{Resumen de evaluación y cumplimiento de metas técnicas del sistema ARCHIVUM.}
+    \label{tab:resumen_evaluacion}
+\end{table}
+
+\newpage
+\section{Conclusiones}
+
+El desarrollo e implementación del Sistema de Gestión de Tienda e Inventario ARCHIVUM ha permitido alcanzar satisfactoriamente los objetivos planteados al inicio de esta investigación. La precisión en el control de existencias se incrementó de manera significativa mediante el registro centralizado y la trazabilidad por variantes, lo cual facilitó la identificación total de los artículos especializados (libros de primera edición, discos de vinilo, monedas y figuras coleccionables), reduciendo las discrepancias entre el inventario físico en bóveda y los registros digitales ofrecidos en la tienda en línea.
+
+Además, de la mano con el diseño de una arquitectura web contenerizada (basada en el framework Laravel, MariaDB y Nginx) y el control de roles y permisos, se optimizó notablemente la administración del catálogo y la gestión comercial. La automatización de procesos clave —como la reserva de stock en tiempo real, el manejo de preventas exclusivas y el seguimiento de pedidos, envíos y devoluciones— permitió reducir los tiempos de procesamiento en las entradas, salidas y ventas, lo que se reflejó en una mayor agilidad y en una experiencia de compra confiable para el cliente.
+
+Tomando en cuenta la reducción en los tiempos de gestión y la integridad de los datos, se logró un aumento en la productividad operativa del negocio. La integración de la tienda virtual y el almacén interno en una misma plataforma unificó el flujo de trabajo entre las áreas de administración, ventas e inventario, garantizando la disponibilidad actualizada de cada pieza única y estableciendo una base tecnológica escalable para el crecimiento del comercio electrónico.
+
+Al realizar este proyecto nos quedamos con la satisfacción de haber cumplido con los objetivos y los requisitos establecidos. Como trabajo a futuro del sistema, se plantea realizar la integración de pagos automatizados con conciliación bancaria inmediata, así como integrar servicios de paquetería para que este entorno sea más real y se le pueda dar un uso productivo; igualmente, se propone la generación de reportes analíticos avanzados de rotación de inventario y la incorporación de lectores de códigos de barras o QR para agilizar el movimiento físico del almacén.
