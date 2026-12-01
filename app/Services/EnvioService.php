@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Http\Controllers\CheckoutSimuladoController;
 use App\Models\Bitacora;
 use App\Models\DetalleEnvio;
 use App\Models\Envio;
@@ -243,6 +244,147 @@ class EnvioService
             ]);
 
             return $envio->fresh();
+        });
+    }
+
+    /**
+     * Evalúa los segundos transcurridos desde la creación del envío/pedido y avanza automáticamente
+     * las 4 etapas de rastreo cuando el pedido no está cancelado ni entregado:
+     * - 0 a 20s: Paso 1 ('en_preparacion' · Preparando Pedido)
+     * - 21 a 40s: Paso 2 ('en_transito' · Empaque Protegido)
+     * - 41 a 60s: Paso 3 ('en_camino' · En Camino -> pedido pasa a 'enviado' y ya no puede cancelarse)
+     * - > 60s: Paso 4 ('entregado' · Entregado en Domicilio -> pedido pasa a 'entregado')
+     */
+    public function sincronizarAvancePorTiempo(Pedido $pedido): ?Envio
+    {
+        if (in_array($pedido->estatus, ['cancelado', 'entregado'], true)) {
+            return $pedido->relationLoaded('envios')
+                ? $pedido->envios->first()
+                : $pedido->envios()->first();
+        }
+
+        /** @var Envio|null $envioInicial */
+        $envioInicial = $pedido->envios()->first();
+        if (! $envioInicial) {
+            return null;
+        }
+
+        if (
+            $envioInicial->estatus === 'entregado'
+            || in_array($envioInicial->estado_actual, ['entregado', 'incidencia'], true)
+        ) {
+            return $envioInicial;
+        }
+
+        $fechaBase = $envioInicial->created_at ?? $pedido->created_at ?? now();
+        $segundos = max(0, (int) $fechaBase->diffInSeconds(now(), false));
+
+        $etapaObjetivo = match (true) {
+            $segundos > 60 => 'entregado',
+            $segundos >= 41 => 'en_camino',
+            $segundos >= 21 => 'en_transito',
+            default => 'en_preparacion',
+        };
+
+        $ordenEtapas = ['en_preparacion', 'en_transito', 'en_camino', 'entregado'];
+        $indiceActual = array_search((string) $envioInicial->estado_actual, $ordenEtapas, true);
+        $indiceObjetivo = array_search($etapaObjetivo, $ordenEtapas, true);
+
+        if ($indiceActual === false) {
+            $indiceActual = 0;
+        }
+
+        $estadosExistentes = HistorialEnvio::query()
+            ->where('envio_id', $envioInicial->id)
+            ->pluck('estado')
+            ->all();
+
+        if ($indiceObjetivo <= $indiceActual && in_array((string) $envioInicial->estado_actual, $estadosExistentes, true)) {
+            return $envioInicial;
+        }
+
+        $indiceFinal = max($indiceActual, (int) $indiceObjetivo);
+
+        return DB::transaction(function () use ($pedido, $envioInicial, $ordenEtapas, $indiceFinal, $fechaBase): ?Envio {
+            /** @var Pedido $pedidoLock */
+            $pedidoLock = Pedido::query()->lockForUpdate()->findOrFail($pedido->id);
+            if (in_array($pedidoLock->estatus, ['cancelado', 'entregado'], true)) {
+                return $pedidoLock->envios()->first();
+            }
+
+            /** @var Envio $envioLock */
+            $envioLock = Envio::query()->lockForUpdate()->findOrFail($envioInicial->id);
+            if ($envioLock->estado_actual === 'incidencia') {
+                return $envioLock;
+            }
+
+            $indiceActualLock = array_search((string) $envioLock->estado_actual, $ordenEtapas, true);
+            if ($indiceActualLock === false) {
+                $indiceActualLock = 0;
+            }
+
+            $indiceMeta = max($indiceActualLock, $indiceFinal);
+            $etapaMeta = $ordenEtapas[$indiceMeta];
+
+            $registrados = HistorialEnvio::query()
+                ->where('envio_id', $envioLock->id)
+                ->pluck('estado')
+                ->flip();
+
+            $offsetsSegundos = [
+                'en_preparacion' => 0,
+                'en_transito' => 21,
+                'en_camino' => 41,
+                'entregado' => 61,
+            ];
+
+            for ($i = 0; $i <= $indiceMeta; $i++) {
+                $claveEtapa = $ordenEtapas[$i];
+                if (! $registrados->has($claveEtapa)) {
+                    $meta = CheckoutSimuladoController::ETAPAS_RASTREO[$claveEtapa];
+                    $instanteHito = $fechaBase->copy()->addSeconds($offsetsSegundos[$claveEtapa] ?? 0);
+                    if ($instanteHito->gt(now())) {
+                        $instanteHito = now();
+                    }
+
+                    HistorialEnvio::create([
+                        'envio_id' => $envioLock->id,
+                        'estado' => $claveEtapa,
+                        'ubicacion' => $meta['ubicacion'],
+                        'descripcion' => $meta['descripcion'],
+                        'created_at' => $instanteHito,
+                    ]);
+                }
+            }
+
+            $estatusEnvio = match ($etapaMeta) {
+                'en_preparacion' => 'preparando',
+                'en_transito', 'en_camino' => 'en_transito',
+                'entregado' => 'entregado',
+            };
+
+            $cambiosEnvio = [
+                'estado_actual' => $etapaMeta,
+                'estatus' => $estatusEnvio,
+            ];
+
+            if (in_array($etapaMeta, ['en_camino', 'entregado'], true) && ! $envioLock->enviado_en) {
+                $cambiosEnvio['enviado_en'] = now();
+            }
+
+            if ($etapaMeta === 'entregado' && ! $envioLock->entregado_en) {
+                $cambiosEnvio['entregado_en'] = now();
+            }
+
+            $envioLock->update($cambiosEnvio);
+
+            if ($etapaMeta === 'entregado' && $pedidoLock->estatus !== 'entregado') {
+                $pedidoLock->update(['estatus' => 'entregado']);
+            } elseif ($etapaMeta === 'en_camino' && ! in_array($pedidoLock->estatus, ['enviado', 'entregado', 'cancelado'], true)) {
+                $pedidoLock->update(['estatus' => 'enviado']);
+            }
+
+            return $envioLock->fresh(['historial']);
         });
     }
 

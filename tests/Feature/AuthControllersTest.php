@@ -177,7 +177,7 @@ class AuthControllersTest extends TestCase
         ]);
 
         $blockedResponse->assertSessionHasErrors([
-            'email' => 'Demasiados intentos de inicio de sesión. Por favor, intenta de nuevo en 60 segundos.',
+            'email' => 'Demasiados intentos de inicio de sesión. Intenta nuevamente en 60 segundos.',
         ]);
         $this->assertGuest();
 
@@ -189,7 +189,7 @@ class AuthControllersTest extends TestCase
 
         $jsonBlockedResponse->assertStatus(422)
             ->assertJsonValidationErrors([
-                'email' => 'Demasiados intentos de inicio de sesión. Por favor, intenta de nuevo en 60 segundos.',
+                'email' => 'Demasiados intentos de inicio de sesión. Intenta nuevamente en 60 segundos.',
             ]);
 
         // Otra IP con el mismo correo no está bloqueada (clave compuesta correo + IP)

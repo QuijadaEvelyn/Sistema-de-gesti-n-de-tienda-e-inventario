@@ -26,6 +26,7 @@ use App\Models\Sucursal;
 use App\Models\Usuario;
 use App\Models\VarianteSku;
 use App\Services\DevolucionService;
+use App\Services\EnvioService;
 use App\Services\PreventaService;
 use App\Services\PromocionDescuentoService;
 use App\Services\ReservaService;
@@ -1689,6 +1690,9 @@ class CheckoutSimuladoController extends Controller
      */
     public function confirmacion(Pedido $pedido): View
     {
+        app(EnvioService::class)->sincronizarAvancePorTiempo($pedido);
+        $pedido->refresh();
+
         $pedido->load([
             'cliente',
             'direccionEnvio',
@@ -1745,21 +1749,34 @@ class CheckoutSimuladoController extends Controller
             $envio->update([
                 'estado_actual' => $nuevaEtapa,
                 'estatus' => $estatusEnvio,
-                'enviado_en' => in_array($nuevaEtapa, ['en_transito', 'en_camino', 'entregado'], true) ? ($envio->enviado_en ?? now()) : null,
-                'entregado_en' => $nuevaEtapa === 'entregado' ? now() : null,
+                'enviado_en' => in_array($nuevaEtapa, ['en_camino', 'entregado'], true) ? ($envio->enviado_en ?? now()) : $envio->enviado_en,
+                'entregado_en' => $nuevaEtapa === 'entregado' ? ($envio->entregado_en ?? now()) : null,
             ]);
 
-            $pedido->update([
-                'estatus' => $nuevaEtapa === 'entregado' ? 'entregado' : ($nuevaEtapa === 'en_preparacion' ? 'pagado' : 'enviado'),
-            ]);
+            $nuevoEstatusPedido = match ($nuevaEtapa) {
+                'entregado' => 'entregado',
+                'en_camino' => 'enviado',
+                default => $pedido->estatus === 'pendiente' ? 'pendiente' : 'pagado',
+            };
 
-            HistorialEnvio::create([
-                'envio_id' => $envio->id,
-                'estado' => $nuevaEtapa,
-                'ubicacion' => $metaEtapa['ubicacion'],
-                'descripcion' => $metaEtapa['descripcion'],
-                'created_at' => now(),
-            ]);
+            if ($pedido->estatus !== 'cancelado') {
+                $pedido->update(['estatus' => $nuevoEstatusPedido]);
+            }
+
+            $yaExisteHito = HistorialEnvio::query()
+                ->where('envio_id', $envio->id)
+                ->where('estado', $nuevaEtapa)
+                ->exists();
+
+            if (! $yaExisteHito) {
+                HistorialEnvio::create([
+                    'envio_id' => $envio->id,
+                    'estado' => $nuevaEtapa,
+                    'ubicacion' => $metaEtapa['ubicacion'],
+                    'descripcion' => $metaEtapa['descripcion'],
+                    'created_at' => now(),
+                ]);
+            }
         });
 
         return back()->with('status', "Estado del envío actualizado a: «{$metaEtapa['titulo']}».");
@@ -1787,7 +1804,7 @@ class CheckoutSimuladoController extends Controller
                     'detalles.varianteSku.producto',
                     'detalles.devoluciones',
                     'devoluciones.detallePedido.varianteSku.producto',
-                    'envios.historial',
+                    'envios.historial' => fn ($q) => $q->orderBy('created_at')->orderBy('id'),
                     'pagos',
                 ])
                     ->where(function ($q) use ($clienteId, $idsSesion): void {
@@ -1800,6 +1817,18 @@ class CheckoutSimuladoController extends Controller
                     })
                     ->latest()
                     ->get();
+
+                $envioService = app(EnvioService::class);
+                foreach ($pedidos as $pedidoActivo) {
+                    if (! in_array($pedidoActivo->estatus, ['cancelado', 'entregado'], true)) {
+                        $envioService->sincronizarAvancePorTiempo($pedidoActivo);
+                        $pedidoActivo->refresh();
+                        $pedidoActivo->load([
+                            'envios.historial' => fn ($q) => $q->orderBy('created_at')->orderBy('id'),
+                            'pagos',
+                        ]);
+                    }
+                }
             }
         }
 

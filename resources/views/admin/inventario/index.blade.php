@@ -93,7 +93,7 @@
             <button
                 type="button"
                 id="btn-resumen-sucursal-json"
-                data-endpoint="{{ route('api.inventario.resumen-sucursal') }}"
+                data-endpoint="{{ route('api.inventario.stock-sucursal') }}"
                 class="btn-glass-surface px-3.5 py-2 rounded-xl text-primary text-xs font-label-code font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
             >
                 <span class="material-symbols-outlined text-[16px]">sync</span>

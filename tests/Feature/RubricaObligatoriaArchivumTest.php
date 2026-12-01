@@ -9,6 +9,7 @@ use App\Models\Cliente;
 use App\Models\DetallePedido;
 use App\Models\Envio;
 use App\Models\Existencia;
+use App\Models\HistorialEnvio;
 use App\Models\MovimientoInventario;
 use App\Models\Pago;
 use App\Models\Pedido;
@@ -388,21 +389,21 @@ class RubricaObligatoriaArchivumTest extends TestCase
         ]);
 
         // 1. Invitado sin autenticar recibe 401 JSON
-        $this->getJson(route('api.pedidos.estado', $pedido))->assertStatus(401);
-        $this->getJson(route('api.inventario.resumen-sucursal'))->assertStatus(401);
+        $this->getJson(route('api.pedidos.seguimiento-json', $pedido))->assertStatus(401);
+        $this->getJson(route('api.inventario.stock-sucursal'))->assertStatus(401);
 
-        // 2. Cliente intruso recibe 403 en pedido ajeno y en resumen de inventario administrativo
+        // 2. Cliente intruso recibe 403 en pedido ajeno y en stock de inventario administrativo
         $this->actingAs($intrusoUser)
-            ->getJson(route('api.pedidos.estado', $pedido))
+            ->getJson(route('api.pedidos.seguimiento-json', $pedido))
             ->assertStatus(403);
 
         $this->actingAs($intrusoUser)
-            ->getJson(route('api.inventario.resumen-sucursal'))
+            ->getJson(route('api.inventario.stock-sucursal'))
             ->assertStatus(403);
 
         // 3. Cliente dueño recibe 200 con datos JSON del pedido, y la vista incluye fetch() al endpoint
         $this->actingAs($duenoUser)
-            ->getJson(route('api.pedidos.estado', $pedido))
+            ->getJson(route('api.pedidos.seguimiento-json', $pedido))
             ->assertOk()
             ->assertJsonPath('status', 'success')
             ->assertJsonPath('pedido.folio', 'PED-JSON-001')
@@ -411,12 +412,12 @@ class RubricaObligatoriaArchivumTest extends TestCase
         $this->actingAs($duenoUser)
             ->get(route('checkout.confirmacion', $pedido))
             ->assertOk()
-            ->assertSee(route('api.pedidos.estado', $pedido), false)
+            ->assertSee(route('api.pedidos.seguimiento-json', $pedido), false)
             ->assertSee('fetch(endpoint', false);
 
-        // 4. Administrador recibe 200 en /api/inventario/resumen-sucursal y la vista incluye fetch()
+        // 4. Administrador recibe 200 en /api/inventario/stock-sucursal y la vista incluye fetch()
         $this->actingAs($admin)
-            ->getJson(route('api.inventario.resumen-sucursal', ['sucursal_id' => $sucursal->id]))
+            ->getJson(route('api.inventario.stock-sucursal', ['sucursal_id' => $sucursal->id]))
             ->assertOk()
             ->assertJsonPath('status', 'success')
             ->assertJsonPath('sucursal.nombre', 'Sede API Central');
@@ -424,7 +425,153 @@ class RubricaObligatoriaArchivumTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.inventario'))
             ->assertOk()
-            ->assertSee(route('api.inventario.resumen-sucursal'), false)
+            ->assertSee(route('api.inventario.stock-sucursal'), false)
             ->assertSee('fetch(url.toString()', false);
+    }
+
+    public function test_avance_automatico_de_cuatro_etapas_por_tiempo_sin_duplicar_historial(): void
+    {
+        $this->freezeTime();
+
+        $clienteUser = $this->crearUsuarioConRol('cliente', 'rastreo.vivo@test.com');
+        $cliente = Cliente::create([
+            'usuario_id' => $clienteUser->id,
+            'nombre' => 'Elena',
+            'apellidos' => 'Seguimiento',
+            'email' => $clienteUser->email,
+        ]);
+
+        $sucursal = Sucursal::create([
+            'nombre' => 'Sede Central Rastreo',
+            'direccion' => 'Av. Juárez 1',
+            'activa' => true,
+        ]);
+
+        $pedido = Pedido::create([
+            'folio' => 'PED-LIVE-001',
+            'cliente_id' => $cliente->id,
+            'estatus' => 'pagado',
+            'subtotal' => 1500.00,
+            'total' => 1500.00,
+        ]);
+
+        $envio = Envio::create([
+            'pedido_id' => $pedido->id,
+            'sucursal_id' => $sucursal->id,
+            'paqueteria' => 'Custodia Climatizada ARCHIVUM',
+            'numero_guia' => 'GUA-LIVE-001',
+            'estado_actual' => 'en_preparacion',
+            'estatus' => 'preparando',
+        ]);
+
+        HistorialEnvio::create([
+            'envio_id' => $envio->id,
+            'estado' => 'en_preparacion',
+            'ubicacion' => 'Sucursal Central Bellas Artes, CDMX',
+            'descripcion' => 'Preparando Pedido: Verificación de calidad, certificado de autenticidad y preparación en almacén.',
+            'created_at' => now(),
+        ]);
+
+        // La vista inicial incluye el polling cada 5s (5000ms), el botón "Actualizar Estado" y "Cancelar Pedido"
+        $this->actingAs($clienteUser)
+            ->get(route('checkout.confirmacion', $pedido))
+            ->assertOk()
+            ->assertSee('Actualizar Estado')
+            ->assertSee('setInterval', false)
+            ->assertSee('5000', false)
+            ->assertSee('id="contenedor-cancelar-pedido"', false);
+
+        // 0 a 20 segundos (t = 10s): Paso 1 (Preparando Pedido)
+        $this->travel(10)->seconds();
+        $this->actingAs($clienteUser)
+            ->getJson(route('api.pedidos.seguimiento-json', $pedido))
+            ->assertOk()
+            ->assertJsonPath('envio.paso_actual', 1)
+            ->assertJsonPath('envio.estado_actual', 'en_preparacion')
+            ->assertJsonPath('envio.titulo_etapa', 'Preparando Pedido')
+            ->assertJsonPath('pedido.estatus', 'pagado')
+            ->assertJsonPath('pedido.puede_cancelarse', true)
+            ->assertJsonPath('envio.eventos_registrados', 1);
+
+        // 21 a 40 segundos (t = 25s): Paso 2 (Empaque Protegido), sin duplicar eventos al volver a consultar
+        $this->travel(15)->seconds();
+        $this->actingAs($clienteUser)
+            ->getJson(route('api.pedidos.seguimiento-json', $pedido))
+            ->assertOk()
+            ->assertJsonPath('envio.paso_actual', 2)
+            ->assertJsonPath('envio.estado_actual', 'en_transito')
+            ->assertJsonPath('envio.titulo_etapa', 'Empaque Protegido')
+            ->assertJsonPath('pedido.estatus', 'pagado')
+            ->assertJsonPath('pedido.puede_cancelarse', true)
+            ->assertJsonPath('envio.eventos_registrados', 2);
+
+        $this->travel(3)->seconds();
+        $this->actingAs($clienteUser)
+            ->getJson(route('api.pedidos.seguimiento-json', $pedido))
+            ->assertOk()
+            ->assertJsonPath('envio.eventos_registrados', 2);
+        $this->assertSame(2, HistorialEnvio::where('envio_id', $envio->id)->count());
+
+        // 41 a 60 segundos (t = 45s): Paso 3 (En Camino -> pedido pasa a 'enviado' y ya NO puede cancelarse)
+        $this->travel(17)->seconds();
+        $this->actingAs($clienteUser)
+            ->getJson(route('api.pedidos.seguimiento-json', $pedido))
+            ->assertOk()
+            ->assertJsonPath('envio.paso_actual', 3)
+            ->assertJsonPath('envio.estado_actual', 'en_camino')
+            ->assertJsonPath('envio.titulo_etapa', 'En Camino')
+            ->assertJsonPath('pedido.estatus', 'enviado')
+            ->assertJsonPath('pedido.puede_cancelarse', false)
+            ->assertJsonPath('pedido.es_finalizado', false)
+            ->assertJsonPath('envio.eventos_registrados', 3);
+
+        $this->actingAs($clienteUser)
+            ->patch(route('pedidos.cancelar', $pedido))
+            ->assertForbidden();
+
+        $this->actingAs($clienteUser)
+            ->get(route('checkout.confirmacion', $pedido))
+            ->assertOk()
+            ->assertDontSee('id="contenedor-cancelar-pedido"', false);
+
+        // Más de 60 segundos (t = 65s): Paso 4 (Entregado en Domicilio -> pedido pasa a 'entregado')
+        $this->travel(20)->seconds();
+        $this->actingAs($clienteUser)
+            ->getJson(route('api.pedidos.seguimiento-json', $pedido))
+            ->assertOk()
+            ->assertJsonPath('envio.paso_actual', 4)
+            ->assertJsonPath('envio.estado_actual', 'entregado')
+            ->assertJsonPath('envio.titulo_etapa', 'Entregado en Domicilio')
+            ->assertJsonPath('pedido.estatus', 'entregado')
+            ->assertJsonPath('pedido.puede_cancelarse', false)
+            ->assertJsonPath('pedido.es_finalizado', true)
+            ->assertJsonPath('envio.eventos_registrados', 4);
+
+        $this->assertSame(4, HistorialEnvio::where('envio_id', $envio->id)->count());
+
+        // Un pedido cancelado jamás avanza automáticamente aunque pasen >60 segundos
+        $pedidoCancelado = Pedido::create([
+            'folio' => 'PED-LIVE-CANC',
+            'cliente_id' => $cliente->id,
+            'estatus' => 'cancelado',
+            'subtotal' => 900.00,
+            'total' => 900.00,
+        ]);
+        Envio::create([
+            'pedido_id' => $pedidoCancelado->id,
+            'sucursal_id' => $sucursal->id,
+            'paqueteria' => 'Custodia Climatizada ARCHIVUM',
+            'numero_guia' => 'GUA-LIVE-CANC',
+            'estado_actual' => 'en_preparacion',
+            'estatus' => 'devuelto',
+        ]);
+
+        $this->travel(90)->seconds();
+        $this->actingAs($clienteUser)
+            ->getJson(route('api.pedidos.seguimiento-json', $pedidoCancelado))
+            ->assertOk()
+            ->assertJsonPath('pedido.estatus', 'cancelado')
+            ->assertJsonPath('pedido.es_finalizado', true)
+            ->assertJsonPath('envio.estado_actual', 'en_preparacion');
     }
 }

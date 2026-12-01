@@ -5,6 +5,7 @@
         $pasoActual = $etapasRastreo[$estadoActualEnvio]['paso'] ?? 1;
         $detalleTarjeta = $pago?->detalles?->first();
         $esCancelado = $pedido->estatus === 'cancelado';
+        $esEntregado = ! $esCancelado && ($pedido->estatus === 'entregado' || $estadoActualEnvio === 'entregado');
         $puedeCancelarUsuario = auth()->check()
             && $pedido->puedeCancelarse()
             && (
@@ -39,8 +40,16 @@
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full {{ $esCancelado ? 'bg-rose-500/30 text-rose-200' : 'bg-emerald-400/20 text-emerald-200' }} text-[11px] font-label-code uppercase tracking-wider">
                         {{ $esCancelado ? 'Pedido Cancelado · Inventario Reintegrado' : 'Transacción Aprobada · Proceso de Pago Seguro ARCHIVUM' }}
                     </span>
-                    <h1 class="text-2xl sm:text-3xl font-bold font-quicksand">
-                        {{ $esCancelado ? 'Pedido Cancelado' : '¡Pago Exitoso! Tu Pedido está en Preparación' }}
+                    <h1 id="banner-pedido-titulo" class="text-2xl sm:text-3xl font-bold font-quicksand">
+                        @if ($esCancelado)
+                            Pedido Cancelado
+                        @elseif ($esEntregado)
+                            ¡Pedido Entregado en Domicilio!
+                        @elseif ($pedido->estatus === 'enviado' || $estadoActualEnvio === 'en_camino')
+                            ¡Pago Exitoso! Tu Pedido va En Camino
+                        @else
+                            ¡Pago Exitoso! Tu Pedido está en Preparación
+                        @endif
                     </h1>
                     <p class="text-xs sm:text-sm {{ $esCancelado ? 'text-rose-100/90' : 'text-emerald-100/90' }}">
                         Folio de Pedido: <strong class="font-label-code">{{ $pedido->folio }}</strong>
@@ -64,13 +73,21 @@
         </div>
     </section>
 
-    <!-- Simulación Interactiva de Seguimiento de Paquete -->
+    <!-- Seguimiento Interactivo en Tiempo Real de Paquete -->
     <section class="bg-white dark:bg-[#171024] rounded-2xl border border-purple-200/80 dark:border-purple-800/60 p-6 sm:p-8 shadow-xs mb-8 space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-purple-100 dark:border-purple-800/60 pb-4">
             <div>
-                <span class="text-[11px] font-label-code uppercase tracking-wider text-primary font-bold">
-                    Seguimiento de Paquete en Tiempo Real
-                </span>
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <span class="text-[11px] font-label-code uppercase tracking-wider text-primary font-bold">
+                        Seguimiento de Paquete en Tiempo Real
+                    </span>
+                    <span id="envio-live-badge"
+                          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-label-code font-bold border {{ $esCancelado ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800' : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' }}">
+                        <span id="envio-live-dot"
+                              class="w-2 h-2 rounded-full {{ $esCancelado ? 'bg-rose-500' : ($esEntregado ? 'bg-emerald-500' : 'bg-emerald-500 animate-pulse') }}"></span>
+                        <span id="envio-live-texto">{{ $esCancelado ? 'Seguimiento detenido · Pedido cancelado' : ($esEntregado ? 'Sincronizado en vivo · Entrega completada' : 'Sincronización en vivo activa · Cada 5s') }}</span>
+                    </span>
+                </div>
                 <h2 class="text-xl font-bold text-on-surface font-quicksand">
                     Estado del Envío: <span id="envio-estado-titulo">{{ $esCancelado ? 'Pedido Cancelado' : ($etapasRastreo[$estadoActualEnvio]['titulo'] ?? 'Preparando Pedido') }}</span>
                 </h2>
@@ -82,70 +99,67 @@
                 <p id="pedido-json-status-feedback" class="hidden text-[11px] font-label-code text-emerald-700 dark:text-emerald-400 mt-1"></p>
             </div>
 
-            <!-- Controles de Simulación Interactiva de Etapas, Consulta JSON y Cancelación -->
+            <!-- Controles de Consulta en Vivo y Cancelación -->
             <div class="flex flex-wrap items-center gap-2">
                 @auth
                     <button
                         type="button"
                         id="btn-sincronizar-pedido-json"
-                        data-endpoint="{{ route('api.pedidos.estado', $pedido) }}"
+                        data-endpoint="{{ route('api.pedidos.seguimiento-json', $pedido) }}"
                         class="px-3.5 py-2.5 rounded-xl border border-purple-200 dark:border-purple-700 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 dark:hover:bg-purple-900/60 text-primary dark:text-purple-200 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
                     >
                         <span class="material-symbols-outlined text-[16px]">sync</span>
-                        <span id="btn-sincronizar-pedido-texto">Actualizar Estado (JSON)</span>
+                        <span id="btn-sincronizar-pedido-texto">Actualizar Estado</span>
                     </button>
                 @endauth
-                @if ($esCancelado)
-                    <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-700 text-xs font-bold uppercase tracking-wider">
-                        <span class="material-symbols-outlined text-[16px]">cancel</span>
-                        <span>Pedido Cancelado</span>
-                    </span>
-                @else
-                    @if ($puedeCancelarUsuario)
-                        <form method="POST"
-                              action="{{ route('pedidos.cancelar', $pedido) }}"
-                              onsubmit="return confirm('¿Estás seguro de que deseas cancelar el pedido {{ $pedido->folio }}? Esta acción liberará los artículos reservados.');">
-                            @csrf
-                            @method('PATCH')
-                            <button type="submit"
-                                    class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-xs transition cursor-pointer">
-                                <span class="material-symbols-outlined text-[16px]">cancel</span>
-                                <span>Cancelar Pedido</span>
-                            </button>
-                        </form>
-                    @endif
 
-                    @if ($estadoActualEnvio !== 'entregado')
-                        <form method="POST" action="{{ route('checkout.simular-envio', $pedido) }}">
-                            @csrf
-                            <button type="submit" class="px-4 py-2.5 rounded-xl bg-primary-container hover:bg-primary text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-xs transition cursor-pointer">
-                                <span class="material-symbols-outlined text-[16px]">fast_forward</span>
-                                <span>Simular Siguiente Etapa de Envío</span>
-                            </button>
-                        </form>
-                    @else
-                        <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
-                            <span class="material-symbols-outlined text-[16px]">verified</span>
-                            <span>Entrega Completada</span>
-                        </span>
-                    @endif
+                <span id="badge-pedido-cancelado"
+                      class="{{ $esCancelado ? 'inline-flex' : 'hidden' }} items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-700 text-xs font-bold uppercase tracking-wider">
+                    <span class="material-symbols-outlined text-[16px]">cancel</span>
+                    <span>Pedido Cancelado</span>
+                </span>
+
+                @if (! $esCancelado && $puedeCancelarUsuario)
+                    <form id="contenedor-cancelar-pedido"
+                          method="POST"
+                          action="{{ route('pedidos.cancelar', $pedido) }}"
+                          onsubmit="return confirm('¿Estás seguro de que deseas cancelar el pedido {{ $pedido->folio }}? Esta acción liberará los artículos reservados.');">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit"
+                                id="btn-cancelar-pedido"
+                                class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+                            <span class="material-symbols-outlined text-[16px]">cancel</span>
+                            <span>Cancelar Pedido</span>
+                        </button>
+                    </form>
                 @endif
+
+                <span id="badge-entrega-completada"
+                      class="{{ $esEntregado ? 'inline-flex' : 'hidden' }} items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold">
+                    <span class="material-symbols-outlined text-[16px]">verified</span>
+                    <span>Entrega Completada</span>
+                </span>
             </div>
         </div>
 
         <!-- Línea de Tiempo de las 4 Etapas Curatoriales -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div id="grid-etapas-rastreo" class="grid grid-cols-1 md:grid-cols-4 gap-4">
             @foreach ($etapasRastreo as $claveEtapa => $infoEtapa)
                 @php
-                    $completada = $infoEtapa['paso'] <= $pasoActual;
-                    $esActual = $claveEtapa === $estadoActualEnvio;
+                    $completada = ! $esCancelado && ($infoEtapa['paso'] <= $pasoActual);
+                    $esActual = ! $esCancelado && ($claveEtapa === $estadoActualEnvio);
                 @endphp
-                <div class="p-4 rounded-xl border transition {{ $esActual ? 'border-primary bg-purple-50/70 shadow-xs' : ($completada ? 'border-emerald-300 bg-emerald-50/40' : 'border-purple-100 bg-surface-container-low/40 opacity-70') }}">
+                <div data-etapa-card="{{ $claveEtapa }}"
+                     data-etapa-paso="{{ $infoEtapa['paso'] }}"
+                     class="p-4 rounded-xl border transition-all duration-300 {{ $esActual ? 'border-primary bg-purple-50/70 dark:bg-purple-950/30 shadow-xs' : ($completada ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20' : 'border-purple-100 dark:border-purple-900/40 bg-surface-container-low/40 opacity-70') }}">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="w-9 h-9 rounded-xl flex items-center justify-center {{ $completada ? 'bg-primary-container text-white' : 'bg-surface-container text-outline' }}">
+                        <span data-etapa-icon
+                              class="w-9 h-9 rounded-xl flex items-center justify-center transition-colors {{ $completada ? 'bg-primary-container text-white' : 'bg-surface-container text-outline' }}">
                             <span class="material-symbols-outlined text-[20px]">{{ $infoEtapa['icono'] }}</span>
                         </span>
-                        <span class="text-[10px] font-label-code uppercase px-2 py-0.5 rounded-full {{ $esActual ? 'bg-primary text-white font-bold' : ($completada ? 'bg-emerald-100 text-emerald-800' : 'bg-surface-container text-outline') }}">
+                        <span data-etapa-badge
+                              class="text-[10px] font-label-code uppercase px-2 py-0.5 rounded-full transition-colors {{ $esActual ? 'bg-primary text-white font-bold' : ($completada ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200' : 'bg-surface-container text-outline') }}">
                             Paso {{ $infoEtapa['paso'] }} de 4
                         </span>
                     </div>
@@ -153,11 +167,16 @@
                     <p class="text-[11px] font-label-code text-secondary mt-0.5">{{ $infoEtapa['ubicacion'] }}</p>
                     <p class="text-xs text-on-surface-variant mt-2 leading-relaxed">{{ $infoEtapa['descripcion'] }}</p>
 
-                    <form method="POST" action="{{ route('checkout.simular-envio', $pedido) }}" class="mt-3">
+                    <form data-etapa-jump-form
+                          method="POST"
+                          action="{{ route('checkout.simular-envio', $pedido) }}"
+                          class="mt-3 {{ ($esCancelado || $esEntregado) ? 'hidden' : '' }}">
                         @csrf
                         <input type="hidden" name="etapa" value="{{ $claveEtapa }}" />
-                        <button type="submit" class="text-[11px] font-semibold text-primary hover:underline">
-                            {{ $esActual ? 'Etapa actual' : 'Saltar a esta etapa &rarr;' }}
+                        <button type="submit"
+                                data-etapa-jump-btn
+                                class="text-[11px] font-semibold text-primary/80 hover:text-primary hover:underline cursor-pointer">
+                            {{ $esActual ? 'Etapa actual' : ($completada ? 'Etapa completada' : 'Saltar a esta etapa →') }}
                         </button>
                     </form>
                 </div>
@@ -165,14 +184,15 @@
         </div>
 
         <!-- Bitácora Cronológica de Hitos del Envío -->
-        @if ($envio && $envio->historial->isNotEmpty())
-            <div class="pt-4 border-t border-purple-100 space-y-3">
-                <h3 class="text-xs font-label-code uppercase tracking-wider text-outline font-bold">
-                    Bitácora Cronológica de Custodia ({{ $envio->historial->count() }} eventos)
-                </h3>
-                <div class="space-y-2">
+        <div id="bitacora-custodia-section"
+             class="{{ ($envio && $envio->historial->isNotEmpty()) ? '' : 'hidden' }} pt-4 border-t border-purple-100 dark:border-purple-800/60 space-y-3">
+            <h3 class="text-xs font-label-code uppercase tracking-wider text-outline font-bold">
+                Bitácora Cronológica de Custodia (<span id="bitacora-custodia-contador">{{ $envio?->historial?->count() ?? 0 }}</span> eventos)
+            </h3>
+            <div id="bitacora-custodia-lista" class="space-y-2">
+                @if ($envio && $envio->historial->isNotEmpty())
                     @foreach ($envio->historial as $hito)
-                        <div class="p-3 rounded-xl bg-surface-container-low border border-purple-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+                        <div class="p-3 rounded-xl bg-surface-container-low border border-purple-100 dark:border-purple-800/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
                             <div>
                                 <span class="font-bold text-on-surface">{{ $hito->descripcion }}</span>
                                 <span class="text-on-surface-variant block sm:inline sm:ml-2">&middot; {{ $hito->ubicacion }}</span>
@@ -180,9 +200,30 @@
                             <span class="font-label-code text-outline shrink-0">{{ $hito->created_at?->format('d/m/Y H:i:s') }}</span>
                         </div>
                     @endforeach
-                </div>
+                @endif
             </div>
-        @endif
+        </div>
+
+        <!-- Respaldo discreto de avance manual para pruebas o contingencia -->
+        <details id="contenedor-simulacion-manual"
+                 class="{{ ($esCancelado || $esEntregado) ? 'hidden' : '' }} pt-2 border-t border-dashed border-purple-100/80 dark:border-purple-800/40 text-xs text-outline">
+            <summary class="cursor-pointer select-none hover:text-primary transition inline-flex items-center gap-1.5 text-[11px] font-label-code">
+                <span class="material-symbols-outlined text-[14px]">tune</span>
+                <span>Respaldo de control manual (modo demostración)</span>
+            </summary>
+            <div class="mt-2.5 flex items-center justify-between gap-3 flex-wrap">
+                <span class="text-[11px] text-on-surface-variant">
+                    El envío avanza automáticamente en tiempo real; puedes usar este control únicamente si deseas adelantar una etapa de forma manual.
+                </span>
+                <form method="POST" action="{{ route('checkout.simular-envio', $pedido) }}">
+                    @csrf
+                    <button type="submit" class="px-3 py-1.5 rounded-lg border border-purple-200 dark:border-purple-700 bg-surface-container-low hover:bg-purple-50 dark:hover:bg-purple-950/40 text-on-surface-variant hover:text-primary text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer">
+                        <span class="material-symbols-outlined text-[14px]">fast_forward</span>
+                        <span>Simular Siguiente Etapa de Envío</span>
+                    </button>
+                </form>
+            </div>
+        </details>
     </section>
 
     <!-- Detalle de Piezas Adquiridas -->
@@ -370,12 +411,142 @@
 
             if (!syncBtn) return;
 
-            syncBtn.addEventListener('click', async function () {
-                const endpoint = syncBtn.getAttribute('data-endpoint');
-                if (!endpoint) return;
+            const endpoint = syncBtn.getAttribute('data-endpoint');
+            if (!endpoint) return;
 
-                syncBtn.disabled = true;
-                if (syncText) syncText.textContent = 'Consultando...';
+            let isSyncing = false;
+            let pollingIntervalId = null;
+            let esFinalizadoInicial = @json($esCancelado || $esEntregado);
+
+            function detenerPolling() {
+                if (pollingIntervalId !== null) {
+                    clearInterval(pollingIntervalId);
+                    pollingIntervalId = null;
+                }
+            }
+
+            function actualizarIndicadorVivo(esCancelado, esEntregado, consultadoEn) {
+                const badgeEl = document.getElementById('envio-live-badge');
+                const dotEl = document.getElementById('envio-live-dot');
+                const textoEl = document.getElementById('envio-live-texto');
+
+                if (!badgeEl || !dotEl || !textoEl) return;
+
+                if (esCancelado) {
+                    badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-label-code font-bold border bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800';
+                    dotEl.className = 'w-2 h-2 rounded-full bg-rose-500';
+                    textoEl.textContent = 'Seguimiento detenido · Pedido cancelado';
+                } else if (esEntregado) {
+                    badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-label-code font-bold border bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+                    dotEl.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                    textoEl.textContent = `Sincronizado en vivo (${consultadoEn || 'OK'}) · Entrega completada`;
+                } else {
+                    badgeEl.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-label-code font-bold border bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+                    dotEl.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                    textoEl.textContent = `Sincronización en vivo activa · Última consulta ${consultadoEn || 'ahora'}`;
+                }
+            }
+
+            function actualizarTarjetasEtapas(estadoActual, pasoActual, esCancelado, esFinalizado) {
+                const cards = document.querySelectorAll('[data-etapa-card]');
+                cards.forEach(function (card) {
+                    const clave = card.getAttribute('data-etapa-card');
+                    const paso = Number(card.getAttribute('data-etapa-paso') || 0);
+                    const esActual = !esCancelado && clave === estadoActual;
+                    const completada = !esCancelado && paso <= pasoActual;
+
+                    const baseCard = 'p-4 rounded-xl border transition-all duration-300 ';
+                    if (esActual) {
+                        card.className = baseCard + 'border-primary bg-purple-50/70 dark:bg-purple-950/30 shadow-xs';
+                    } else if (completada) {
+                        card.className = baseCard + 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20';
+                    } else {
+                        card.className = baseCard + 'border-purple-100 dark:border-purple-900/40 bg-surface-container-low/40 opacity-70';
+                    }
+
+                    const iconEl = card.querySelector('[data-etapa-icon]');
+                    if (iconEl) {
+                        iconEl.className = 'w-9 h-9 rounded-xl flex items-center justify-center transition-colors '
+                            + (completada ? 'bg-primary-container text-white' : 'bg-surface-container text-outline');
+                    }
+
+                    const badgeEl = card.querySelector('[data-etapa-badge]');
+                    if (badgeEl) {
+                        const baseBadge = 'text-[10px] font-label-code uppercase px-2 py-0.5 rounded-full transition-colors ';
+                        if (esActual) {
+                            badgeEl.className = baseBadge + 'bg-primary text-white font-bold';
+                        } else if (completada) {
+                            badgeEl.className = baseBadge + 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200';
+                        } else {
+                            badgeEl.className = baseBadge + 'bg-surface-container text-outline';
+                        }
+                    }
+
+                    const jumpForm = card.querySelector('[data-etapa-jump-form]');
+                    const jumpBtn = card.querySelector('[data-etapa-jump-btn]');
+                    if (jumpForm) {
+                        jumpForm.classList.toggle('hidden', Boolean(esFinalizado));
+                    }
+                    if (jumpBtn) {
+                        jumpBtn.textContent = esActual
+                            ? 'Etapa actual'
+                            : (completada ? 'Etapa completada' : 'Saltar a esta etapa →');
+                    }
+                });
+            }
+
+            function actualizarBitacoraCustodia(historial) {
+                if (!Array.isArray(historial)) return;
+
+                const seccionEl = document.getElementById('bitacora-custodia-section');
+                const contadorEl = document.getElementById('bitacora-custodia-contador');
+                const listaEl = document.getElementById('bitacora-custodia-lista');
+
+                if (contadorEl) {
+                    contadorEl.textContent = String(historial.length);
+                }
+
+                if (seccionEl) {
+                    seccionEl.classList.toggle('hidden', historial.length === 0);
+                }
+
+                if (!listaEl) return;
+
+                listaEl.replaceChildren();
+                historial.forEach(function (hito) {
+                    const row = document.createElement('div');
+                    row.className = 'p-3 rounded-xl bg-surface-container-low border border-purple-100 dark:border-purple-800/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs';
+
+                    const leftDiv = document.createElement('div');
+                    const descSpan = document.createElement('span');
+                    descSpan.className = 'font-bold text-on-surface';
+                    descSpan.textContent = hito.descripcion || '';
+
+                    const ubicSpan = document.createElement('span');
+                    ubicSpan.className = 'text-on-surface-variant block sm:inline sm:ml-2';
+                    ubicSpan.textContent = hito.ubicacion ? `· ${hito.ubicacion}` : '';
+
+                    leftDiv.appendChild(descSpan);
+                    leftDiv.appendChild(ubicSpan);
+
+                    const fechaSpan = document.createElement('span');
+                    fechaSpan.className = 'font-label-code text-outline shrink-0';
+                    fechaSpan.textContent = hito.fecha || '';
+
+                    row.appendChild(leftDiv);
+                    row.appendChild(fechaSpan);
+                    listaEl.appendChild(row);
+                });
+            }
+
+            async function sincronizarSeguimientoPedido(esManual) {
+                if (isSyncing) return;
+                isSyncing = true;
+
+                if (esManual) {
+                    syncBtn.disabled = true;
+                    if (syncText) syncText.textContent = 'Consultando...';
+                }
 
                 try {
                     const tabToken = sessionStorage.getItem('archivum_tab_token')
@@ -399,7 +570,16 @@
                         throw new Error(payload.message || 'No fue posible consultar el estado del pedido.');
                     }
 
+                    const estatusPedido = String(payload.pedido?.estatus || '');
+                    const estadoActual = String(payload.envio?.estado_actual || 'en_preparacion');
+                    const pasoActual = Number(payload.envio?.paso_actual ?? 1);
+                    const puedeCancelarse = Boolean(payload.pedido?.puede_cancelarse);
+                    const esCancelado = estatusPedido === 'cancelado';
+                    const esEntregado = !esCancelado && (estatusPedido === 'entregado' || estadoActual === 'entregado');
+                    const esFinalizado = Boolean(payload.pedido?.es_finalizado) || esCancelado || esEntregado;
+
                     const tituloEl = document.getElementById('envio-estado-titulo');
+                    const bannerTituloEl = document.getElementById('banner-pedido-titulo');
                     const guiaEl = document.getElementById('envio-guia-codigo');
                     const paqEl = document.getElementById('envio-paqueteria-texto');
                     const fechaEl = document.getElementById('envio-fecha-estimada');
@@ -409,20 +589,74 @@
                     if (paqEl && payload.envio?.paqueteria) paqEl.textContent = payload.envio.paqueteria;
                     if (fechaEl && payload.envio?.fecha_estimada_entrega) fechaEl.textContent = payload.envio.fecha_estimada_entrega;
 
+                    if (bannerTituloEl) {
+                        if (esCancelado) {
+                            bannerTituloEl.textContent = 'Pedido Cancelado';
+                        } else if (esEntregado) {
+                            bannerTituloEl.textContent = '¡Pedido Entregado en Domicilio!';
+                        } else if (estadoActual === 'en_camino' || estatusPedido === 'enviado') {
+                            bannerTituloEl.textContent = '¡Pago Exitoso! Tu Pedido va En Camino';
+                        } else {
+                            bannerTituloEl.textContent = '¡Pago Exitoso! Tu Pedido está en Preparación';
+                        }
+                    }
+
+                    actualizarIndicadorVivo(esCancelado, esEntregado, payload.consultado_en);
+                    actualizarTarjetasEtapas(estadoActual, pasoActual, esCancelado, esFinalizado);
+                    actualizarBitacoraCustodia(payload.envio?.historial);
+
+                    // Ocultar botón "Cancelar Pedido" en cuanto llegue a Paso 3 (En Camino), Entregado o Cancelado
+                    const contenedorCancelarEl = document.getElementById('contenedor-cancelar-pedido');
+                    if (contenedorCancelarEl && !puedeCancelarse) {
+                        contenedorCancelarEl.classList.add('hidden');
+                    }
+
+                    const badgeEntregadoEl = document.getElementById('badge-entrega-completada');
+                    if (badgeEntregadoEl) {
+                        badgeEntregadoEl.classList.toggle('hidden', !esEntregado);
+                        badgeEntregadoEl.classList.toggle('inline-flex', esEntregado);
+                    }
+
+                    const badgeCanceladoEl = document.getElementById('badge-pedido-cancelado');
+                    if (badgeCanceladoEl) {
+                        badgeCanceladoEl.classList.toggle('hidden', !esCancelado);
+                        badgeCanceladoEl.classList.toggle('inline-flex', esCancelado);
+                    }
+
+                    const contenedorSimulacionEl = document.getElementById('contenedor-simulacion-manual');
+                    if (contenedorSimulacionEl && esFinalizado) {
+                        contenedorSimulacionEl.classList.add('hidden');
+                    }
+
                     if (feedback) {
-                        feedback.textContent = `Sincronizado en vivo (${payload.consultado_en}) · Estatus pedido: ${String(payload.pedido?.estatus || '').toUpperCase()} · Eventos: ${payload.envio?.eventos_registrados ?? 0}`;
+                        feedback.textContent = `Sincronizado en vivo (${payload.consultado_en}) · Etapa ${pasoActual || '-'} de 4: ${payload.envio?.titulo_etapa || ''} · Estatus pedido: ${estatusPedido.toUpperCase()} · Eventos: ${payload.envio?.eventos_registrados ?? 0}`;
                         feedback.classList.remove('hidden');
                     }
+
+                    if (esFinalizado) {
+                        detenerPolling();
+                    }
                 } catch (err) {
-                    if (feedback) {
+                    if (feedback && esManual) {
                         feedback.textContent = err.message || 'Error de conexión al sincronizar el pedido.';
                         feedback.classList.remove('hidden');
                     }
                 } finally {
+                    isSyncing = false;
                     syncBtn.disabled = false;
-                    if (syncText) syncText.textContent = 'Actualizar Estado (JSON)';
+                    if (syncText) syncText.textContent = 'Actualizar Estado';
                 }
+            }
+
+            syncBtn.addEventListener('click', function () {
+                sincronizarSeguimientoPedido(true);
             });
+
+            if (!esFinalizadoInicial) {
+                pollingIntervalId = setInterval(function () {
+                    sincronizarSeguimientoPedido(false);
+                }, 5000);
+            }
         });
     </script>
 

@@ -38,13 +38,13 @@ class CancelarPedidoTest extends TestCase
 
         $this->sucursal = Sucursal::create([
             'nombre' => 'Sucursal Central Bellas Artes',
-            'codigo' => 'SCBA',
+            'direccion' => 'Av. Juárez 42, Centro Histórico',
             'activa' => true,
         ]);
 
         $catalogo = Catalogo::create([
             'nombre' => 'Discos',
-            'slug' => 'discos',
+            'tipo' => 'disco',
             'activo' => true,
         ]);
 

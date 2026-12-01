@@ -120,7 +120,7 @@ class LoginController extends Controller
             ]);
 
             throw ValidationException::withMessages([
-                'email' => "Demasiados intentos de inicio de sesión. Por favor, intenta de nuevo en {$seconds} segundos.",
+                'email' => "Demasiados intentos de inicio de sesión. Intenta nuevamente en {$seconds} segundos.",
             ]);
         }
 

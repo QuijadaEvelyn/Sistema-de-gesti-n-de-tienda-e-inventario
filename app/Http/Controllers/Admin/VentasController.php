@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\PedidoController;
 use App\Models\Bitacora;
 use App\Models\Devolucion;
 use App\Models\Pago;
@@ -86,6 +87,10 @@ class VentasController extends Controller
         ], [
             'estatus.in' => "No es posible cambiar un pedido '{$pedido->estatus}' al estatus solicitado.",
         ]);
+
+        if ($validated['estatus'] === 'cancelado') {
+            return app(PedidoController::class)->cancelar($request, $pedido);
+        }
 
         DB::transaction(function () use ($pedido, $validated, $request): void {
             $anterior = $pedido->estatus;

@@ -64,6 +64,10 @@ class RegisterController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', 'unique:usuarios,email', 'unique:clientes,email'],
             'password' => ['required', 'string', 'confirmed', Password::min(8)],
             'telefono' => ['nullable', 'string', 'max:20'],
+        ], [
+            'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
+            'password.confirmed' => 'La confirmación de contraseña no coincide.',
+            'email.unique' => 'Este correo electrónico ya se encuentra registrado en ARCHIVUM.',
         ]);
 
         /** @var Usuario $usuario */
@@ -76,12 +80,12 @@ class RegisterController extends Controller
                 'activo' => true,
             ]);
 
-            // 2. Asignar por defecto el rol 'cliente'
+            // 2. Asignar estrictamente el rol 'cliente'
             $rolCliente = Rol::firstOrCreate(
                 ['nombre' => 'cliente'],
                 ['descripcion' => 'Cliente de la tienda y catálogo público']
             );
-            $usuario->roles()->attach($rolCliente->id);
+            $usuario->roles()->sync([$rolCliente->id]);
 
             // 3. Crear el perfil de Cliente vinculado a la cuenta
             $cliente = Cliente::create([

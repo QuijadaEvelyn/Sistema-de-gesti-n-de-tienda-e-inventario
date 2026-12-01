@@ -7,11 +7,13 @@ namespace App\Http\Controllers;
 use App\Models\Bitacora;
 use App\Models\Envio;
 use App\Models\Existencia;
+use App\Models\HistorialEnvio;
 use App\Models\MovimientoInventario;
 use App\Models\Pago;
 use App\Models\Pedido;
 use App\Models\PiezaUnica;
 use App\Models\ReservaStock;
+use App\Services\EnvioService;
 use App\Services\InventarioService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -23,10 +25,12 @@ class PedidoController extends Controller
 {
     public function __construct(
         protected InventarioService $inventarioService,
+        protected EnvioService $envioService,
     ) {}
 
     /**
-     * Devuelve en formato JSON el estado actualizado de un pedido y su envío con validación estricta de autorización.
+     * Devuelve en formato JSON el estado actualizado de un pedido y su envío con avance automático
+     * basado en tiempo transcurrido y validación estricta de autorización.
      */
     public function estadoJson(Request $request, Pedido $pedido): JsonResponse
     {
@@ -51,23 +55,25 @@ class PedidoController extends Controller
             ], 403);
         }
 
-        $pedido->loadMissing(['envios.historial', 'pagos']);
+        $this->envioService->sincronizarAvancePorTiempo($pedido);
+        $pedido->refresh();
+        $pedido->load([
+            'envios.historial' => fn ($q) => $q->orderBy('created_at')->orderBy('id'),
+            'pagos',
+        ]);
+
         $envio = $pedido->envios->first();
         $estadoActualEnvio = (string) ($envio?->estado_actual ?? 'en_preparacion');
 
-        $mapaEtapas = [
-            'en_preparacion' => ['paso' => 1, 'titulo' => 'Preparando en Bóveda'],
-            'en_transito' => ['paso' => 2, 'titulo' => 'En Tránsito Asegurado'],
-            'en_camino' => ['paso' => 3, 'titulo' => 'En Camino a tu Domicilio'],
-            'entregado' => ['paso' => 4, 'titulo' => 'Entregado con Acuse'],
-            'incidencia' => ['paso' => 0, 'titulo' => 'Envío Cancelado / Devuelto'],
-        ];
-
+        $etapas = CheckoutSimuladoController::ETAPAS_RASTREO;
         $etapaInfo = $pedido->estatus === 'cancelado'
             ? ['paso' => 0, 'titulo' => 'Pedido Cancelado']
-            : ($mapaEtapas[$estadoActualEnvio] ?? ['paso' => 1, 'titulo' => 'Preparando Pedido']);
+            : ($etapas[$estadoActualEnvio] ?? $etapas['en_preparacion']);
 
-        $ultimoEvento = $envio?->historial?->sortByDesc('id')->first();
+        $historialColeccion = $envio?->historial ?? collect();
+        $ultimoEvento = $historialColeccion->last();
+        $fechaBase = $envio?->created_at ?? $pedido->created_at ?? now();
+        $segundosTranscurridos = max(0, (int) $fechaBase->diffInSeconds(now(), false));
 
         return response()->json([
             'status' => 'success',
@@ -77,6 +83,7 @@ class PedidoController extends Controller
                 'estatus' => $pedido->estatus,
                 'total' => round((float) $pedido->total, 2),
                 'puede_cancelarse' => $pedido->puedeCancelarse(),
+                'es_finalizado' => in_array($pedido->estatus, ['entregado', 'cancelado'], true) || $estadoActualEnvio === 'entregado',
             ],
             'envio' => [
                 'numero_guia' => $envio?->numero_guia ?? 'GUA-PENDIENTE',
@@ -85,9 +92,17 @@ class PedidoController extends Controller
                 'titulo_etapa' => $etapaInfo['titulo'],
                 'paso_actual' => $etapaInfo['paso'],
                 'fecha_estimada_entrega' => $envio?->fecha_estimada_entrega?->format('d/m/Y') ?? now()->addDays(3)->format('d/m/Y'),
-                'eventos_registrados' => $envio?->historial?->count() ?? 0,
+                'eventos_registrados' => $historialColeccion->count(),
                 'ultimo_evento' => $ultimoEvento?->descripcion,
+                'historial' => $historialColeccion->map(fn (HistorialEnvio $hito): array => [
+                    'id' => $hito->id,
+                    'estado' => $hito->estado,
+                    'ubicacion' => $hito->ubicacion,
+                    'descripcion' => $hito->descripcion,
+                    'fecha' => $hito->created_at?->format('d/m/Y H:i:s') ?? now()->format('d/m/Y H:i:s'),
+                ])->values()->all(),
             ],
+            'segundos_transcurridos' => $segundosTranscurridos,
             'consultado_en' => now()->format('H:i:s'),
         ]);
     }

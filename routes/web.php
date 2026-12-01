@@ -331,9 +331,13 @@ Route::match(['patch', 'post'], '/pedidos/{pedido}/cancelar', [PedidoController:
 // 5. Endpoints JSON Protegidos para Actualización Dinámica vía fetch()
 // =========================================================================
 Route::prefix('api')->middleware('auth')->group(function (): void {
+    Route::get('/pedidos/{pedido}/seguimiento-json', [PedidoController::class, 'estadoJson'])
+        ->name('api.pedidos.seguimiento-json');
     Route::get('/pedidos/{pedido}/estado', [PedidoController::class, 'estadoJson'])
         ->name('api.pedidos.estado');
 
+    Route::get('/inventario/stock-sucursal', [InventarioController::class, 'resumenSucursalJson'])
+        ->name('api.inventario.stock-sucursal');
     Route::get('/inventario/resumen-sucursal', [InventarioController::class, 'resumenSucursalJson'])
         ->name('api.inventario.resumen-sucursal');
 });
