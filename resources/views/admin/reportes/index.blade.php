@@ -2,25 +2,25 @@
     <div class="space-y-6">
 
         {{-- Encabezado Institucional y Botones de Exportación Directa --}}
-        <div class="flex flex-col lg:flex-row lg:items-end justify-between border-b border-purple-200/70 pb-5 gap-4">
+        <div class="flex flex-col lg:flex-row lg:items-end justify-between border-b border-purple-200/70 dark:border-purple-500/30 pb-5 gap-4">
             <div>
-                <p class="font-label-code text-[10px] uppercase tracking-[0.25em] text-secondary mb-1">Reportes de Tienda &amp; Control de Inventario</p>
+                <p class="font-label-code text-[10px] uppercase tracking-[0.25em] text-secondary mb-1">ARCHIVUM — Bibliotheca &amp; Discos · Inteligencia Operativa</p>
                 <h1 class="text-2xl font-bold text-on-surface font-quicksand">Módulo de Reportes &amp; Exportación (CSV y PDF)</h1>
                 <p class="text-xs text-on-surface-variant mt-1">
-                    Resúmenes calculados sobre el estado del catálogo, inventario disponible, certificados de autenticidad y ventas recientes.
+                    Tablero ejecutivo de KPIs y 5 reportes calculados en tiempo real: ventas, inventario por sede, movimientos, órdenes por proveedor y cancelaciones auditadas.
                 </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
-                {{-- Botón Importar Catálogo CSV --}}
-                <a href="{{ route('compras.productos') }}"
-                   id="btn-importar-csv"
-                   class="btn-glass-surface px-4 py-2.5 rounded-xl text-secondary text-xs font-label-md flex items-center gap-2 shadow-xs">
-                    <span class="material-symbols-outlined text-[18px]">upload_file</span>
-                    <span>Importar Catálogo (CSV)</span>
+                {{-- Botón Exportar Ventas CSV --}}
+                <a href="{{ route('admin.reportes.ventas.csv', array_filter(['sucursal_id' => $sucursalSeleccionada, 'fecha_inicio' => $fechaInicio ?? null, 'fecha_fin' => $fechaFin ?? null])) }}"
+                   id="btn-exportar-ventas-csv"
+                   class="btn-glass-surface px-4 py-2.5 rounded-xl text-emerald-700 dark:text-emerald-300 text-xs font-label-md flex items-center gap-2 shadow-xs">
+                    <span class="material-symbols-outlined text-[18px]">point_of_sale</span>
+                    <span>Exportar Ventas CSV (.csv)</span>
                 </a>
 
-                {{-- Botón Exportar CSV --}}
+                {{-- Botón Exportar Inventario CSV --}}
                 <a href="{{ route('admin.reportes.csv', array_filter(['sucursal_id' => $sucursalSeleccionada, 'tipo_catalogo' => $categoriaSeleccionada])) }}"
                    id="btn-exportar-csv"
                    class="btn-glass-surface px-4 py-2.5 rounded-xl text-primary text-xs font-label-md flex items-center gap-2 shadow-xs">
@@ -46,45 +46,55 @@
             </div>
         </div>
 
-        {{-- Barra de Filtros Dinámicos por Sucursal y Categoría --}}
-        <form method="GET" action="{{ route('admin.reportes') }}" class="bg-surface-container-lowest p-4 rounded-2xl border border-purple-200/70 flex flex-wrap items-end gap-4 shadow-2xs">
-            <div class="flex-1 min-w-[220px]">
+        {{-- Barra de Filtros Dinámicos por Sucursal, Categoría y Periodo --}}
+        <form method="GET" action="{{ route('admin.reportes') }}" class="bg-surface-container-lowest dark:bg-[#1a1329] p-4 rounded-2xl border border-purple-200/70 dark:border-purple-800/40 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 items-end gap-3 shadow-2xs">
+            <div>
                 <label for="sucursal_id" class="block font-label-code text-[10px] uppercase tracking-widest text-secondary mb-1">Sucursal</label>
-                <select id="sucursal_id" name="sucursal_id" class="w-full px-3.5 py-2 rounded-xl border border-purple-200 text-sm bg-white">
-                    <option value="">Todas las Sucursales Activas</option>
+                <select id="sucursal_id" name="sucursal_id" class="w-full px-3.5 py-2 rounded-xl border border-purple-200 dark:border-purple-800/60 text-sm bg-white dark:bg-[#1f1a2e] text-on-surface">
+                    <option value="all" @selected($sucursalSeleccionada === null)>Todas las Sucursales Activas</option>
                     @foreach($sucursales as $sucursal)
                         <option value="{{ $sucursal->id }}" @selected($sucursalSeleccionada === $sucursal->id)>
-                            {{ $sucursal->nombre }} ({{ $sucursal->ciudad }})
+                            {{ $sucursal->nombre }}
                         </option>
                     @endforeach
                 </select>
             </div>
 
-            <div class="flex-1 min-w-[220px]">
+            <div>
                 <label for="tipo_catalogo" class="block font-label-code text-[10px] uppercase tracking-widest text-secondary mb-1">Categoría</label>
-                <select id="tipo_catalogo" name="tipo_catalogo" class="w-full px-3.5 py-2 rounded-xl border border-purple-200 text-sm bg-white">
-                    <option value="">Catálogo Completo (Todas las Categorías)</option>
+                <select id="tipo_catalogo" name="tipo_catalogo" class="w-full px-3.5 py-2 rounded-xl border border-purple-200 dark:border-purple-800/60 text-sm bg-white dark:bg-[#1f1a2e] text-on-surface">
+                    <option value="">Catálogo Completo</option>
                     <option value="libro" @selected($categoriaSeleccionada === 'libro')>Libros &amp; Ediciones Especiales</option>
                     <option value="disco" @selected($categoriaSeleccionada === 'disco')>Discos &amp; Vinilos</option>
                     <option value="coleccionable" @selected($categoriaSeleccionada === 'coleccionable')>Coleccionables</option>
                 </select>
             </div>
 
+            <div>
+                <label for="fecha_inicio" class="block font-label-code text-[10px] uppercase tracking-widest text-secondary mb-1">Fecha Inicio</label>
+                <input type="date" id="fecha_inicio" name="fecha_inicio" value="{{ $fechaInicio ?? '' }}" class="w-full px-3 py-2 rounded-xl border border-purple-200 dark:border-purple-800/60 text-sm bg-white dark:bg-[#1f1a2e] text-on-surface" />
+            </div>
+
+            <div>
+                <label for="fecha_fin" class="block font-label-code text-[10px] uppercase tracking-widest text-secondary mb-1">Fecha Fin</label>
+                <input type="date" id="fecha_fin" name="fecha_fin" value="{{ $fechaFin ?? '' }}" class="w-full px-3 py-2 rounded-xl border border-purple-200 dark:border-purple-800/60 text-sm bg-white dark:bg-[#1f1a2e] text-on-surface" />
+            </div>
+
             <div class="flex items-center gap-2">
-                <button type="submit" class="btn-glass-purple px-5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider cursor-pointer">
+                <button type="submit" class="btn-glass-purple px-5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider cursor-pointer flex-1">
                     Aplicar Filtro
                 </button>
-                @if($sucursalSeleccionada !== null || $categoriaSeleccionada !== null)
-                    <a href="{{ route('admin.reportes') }}" class="btn-glass-surface px-4 py-2 rounded-xl text-xs font-label-code uppercase tracking-wider">
+                @if($sucursalSeleccionada !== null || $categoriaSeleccionada !== null || !empty($fechaInicio) || !empty($fechaFin))
+                    <a href="{{ route('admin.reportes', ['sucursal_id' => 'all']) }}" class="btn-glass-surface px-4 py-2 rounded-xl text-xs font-label-code uppercase tracking-wider">
                         Limpiar
                     </a>
                 @endif
             </div>
         </form>
 
-        {{-- 1. KPIs Ejecutivos Calculados del Estado del Catálogo --}}
+        {{-- TABLERO RESUMEN EJECUTIVO (KPIs) --}}
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-surface-container-lowest rounded-2xl border border-purple-200/70 p-5 shadow-2xs">
+            <div class="bg-surface-container-lowest dark:bg-[#1a1329] rounded-2xl border border-purple-200/70 dark:border-purple-800/40 p-5 shadow-2xs">
                 <span class="font-label-code text-[10px] uppercase tracking-widest text-secondary block mb-1.5">Valor Total del Catálogo</span>
                 <span class="text-2xl font-bold text-on-surface font-quicksand">
                     ${{ number_format($resumen['valor_total_acervo'], 2) }} <span class="text-xs font-normal text-outline">MXN</span>
@@ -95,19 +105,19 @@
                 </div>
             </div>
 
-            <div class="bg-surface-container-lowest rounded-2xl border border-purple-200/70 p-5 shadow-2xs">
-                <span class="font-label-code text-[10px] uppercase tracking-widest text-secondary block mb-1.5">Productos Disponibles en Inventario</span>
+            <div class="bg-surface-container-lowest dark:bg-[#1a1329] rounded-2xl border border-purple-200/70 dark:border-purple-800/40 p-5 shadow-2xs">
+                <span class="font-label-code text-[10px] uppercase tracking-widest text-secondary block mb-1.5">Inventario Disponible</span>
                 <span class="text-2xl font-bold text-on-surface font-quicksand">
                     {{ number_format($resumen['total_unidades_boveda']) }} <span class="text-xs font-normal text-outline">unidades</span>
                 </span>
                 <div class="mt-2.5 flex items-center justify-between text-xs font-label-code text-on-surface-variant">
                     <span>{{ $resumen['total_skus'] }} SKUs registrados</span>
-                    <span class="text-amber-700 font-semibold">{{ $resumen['reservas_activas'] }} en carrito</span>
+                    <span class="text-amber-700 dark:text-amber-300 font-semibold">{{ $resumen['reservas_activas'] }} en carrito</span>
                 </div>
             </div>
 
-            <div class="bg-surface-container-lowest rounded-2xl border border-purple-200/70 p-5 shadow-2xs">
-                <span class="font-label-code text-[10px] uppercase tracking-widest text-secondary block mb-1.5">Certificados de Autenticidad</span>
+            <div class="bg-surface-container-lowest dark:bg-[#1a1329] rounded-2xl border border-purple-200/70 dark:border-purple-800/40 p-5 shadow-2xs">
+                <span class="font-label-code text-[10px] uppercase tracking-widest text-secondary block mb-1.5">Piezas Únicas &amp; Certificados COA</span>
                 <span class="text-2xl font-bold text-on-surface font-quicksand">
                     {{ number_format($rotacionPiezas['total_piezas']) }} <span class="text-xs font-normal text-outline">series</span>
                 </span>
@@ -117,108 +127,144 @@
                 </div>
             </div>
 
-            <div class="bg-surface-container-lowest rounded-2xl border border-purple-200/70 p-5 shadow-2xs">
-                <span class="font-label-code text-[10px] uppercase tracking-widest text-secondary block mb-1.5">Transacciones &amp; Alertas</span>
+            <div class="bg-surface-container-lowest dark:bg-[#1a1329] rounded-2xl border border-purple-200/70 dark:border-purple-800/40 p-5 shadow-2xs">
+                <span class="font-label-code text-[10px] uppercase tracking-widest text-secondary block mb-1.5">Ventas Netas (Sin Cancelados)</span>
                 <span class="text-2xl font-bold text-on-surface font-quicksand">
-                    ${{ number_format($resumen['ingresos_acumulados'], 2) }}
+                    ${{ number_format($reporteVentas['totales']['ingresos_totales'] ?? $resumen['ingresos_acumulados'], 2) }} <span class="text-xs font-normal text-outline">MXN</span>
                 </span>
                 <div class="mt-2.5 flex items-center justify-between text-xs font-label-code">
-                    <span class="text-emerald-700 font-semibold">{{ $resumen['total_pedidos_confirmados'] }} órdenes confirmadas</span>
-                    <span class="{{ $resumen['skus_agotados'] > 0 ? 'text-red-600 font-bold' : 'text-outline' }}">
-                        {{ $resumen['skus_agotados'] }} agotados
-                    </span>
+                    <span class="text-emerald-700 dark:text-emerald-400 font-semibold">{{ $reporteVentas['totales']['total_pedidos'] ?? 0 }} pedidos válidos</span>
+                    <span class="text-rose-600 dark:text-rose-400 font-semibold">{{ ($reporteCancelados ?? collect())->count() }} cancelados</span>
                 </div>
             </div>
         </div>
 
-        {{-- 2. Desglose por Categoría y Valoración por Sucursal --}}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {{-- Estado del Catálogo por Categoría --}}
-            <div class="bg-surface-container-lowest rounded-2xl border border-purple-200/70 p-5 shadow-2xs space-y-3">
-                <div class="flex items-center justify-between border-b border-purple-100 pb-3">
-                    <div>
-                        <p class="font-label-code text-[10px] uppercase tracking-widest text-secondary">Distribución por Categoría</p>
-                        <h2 class="text-lg font-bold text-on-surface font-quicksand">Estado del Catálogo por Categoría</h2>
-                    </div>
-                    <span class="material-symbols-outlined text-secondary">category</span>
-                </div>
-
-                <div class="divide-y divide-purple-100">
-                    @foreach($resumen['desglose_categorias'] as $clave => $cat)
-                        <div class="py-3 flex items-center justify-between">
-                            <div>
-                                <p class="font-semibold text-sm text-on-surface">{{ $cat['etiqueta'] }}</p>
-                                <p class="font-label-code text-[11px] text-on-surface-variant">
-                                    {{ $cat['skus'] }} SKUs registrados &middot; {{ $cat['unidades'] }} unidades disponibles
-                                </p>
-                            </div>
-                            <div class="text-right">
-                                <p class="text-sm font-bold text-on-surface font-label-code">${{ number_format($cat['valor_tasado'], 2) }} MXN</p>
-                                <a href="{{ route('admin.reportes.csv', ['tipo_catalogo' => $clave]) }}" class="font-label-code text-[10px] uppercase tracking-widest text-primary hover:underline">
-                                    Exportar CSV categoría →
-                                </a>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-
-            {{-- Valor de Inventario por Sucursal --}}
-            <div class="bg-surface-container-lowest rounded-2xl border border-purple-200/70 p-5 shadow-2xs space-y-3">
-                <div class="flex items-center justify-between border-b border-purple-100 pb-3">
-                    <div>
-                        <p class="font-label-code text-[10px] uppercase tracking-widest text-secondary">Sucursales Físicas</p>
-                        <h2 class="text-lg font-bold text-on-surface font-quicksand">Valor de Inventario por Sucursal</h2>
-                    </div>
-                    <span class="material-symbols-outlined text-secondary">account_balance</span>
-                </div>
-
-                <div class="divide-y divide-purple-100">
-                    @forelse($valoracionSucursales as $suc)
-                        <div class="py-3 flex items-center justify-between">
-                            <div>
-                                <p class="font-semibold text-sm text-on-surface">{{ $suc['sucursal_nombre'] }}</p>
-                                <p class="font-label-code text-[11px] text-on-surface-variant">
-                                    {{ $suc['total_skus'] }} SKUs asignados &middot; {{ $suc['total_unidades'] }} unidades físicas
-                                </p>
-                            </div>
-                            <div class="text-right">
-                                <p class="text-sm font-bold text-on-surface font-label-code">${{ number_format($suc['valor_total_inventario'], 2) }} MXN</p>
-                                <a href="{{ route('admin.reportes.pdf', ['sucursal_id' => $suc['sucursal_id']]) }}" class="font-label-code text-[10px] uppercase tracking-widest text-primary hover:underline">
-                                    Emitir PDF de sede →
-                                </a>
-                            </div>
-                        </div>
-                    @empty
-                        <p class="py-6 text-xs font-label-code text-on-surface-variant">No hay sucursales activas registradas para el filtro actual.</p>
-                    @endforelse
-                </div>
-            </div>
-        </div>
-
-        {{-- 3. Desglose Completo del Inventario Actual --}}
-        <div class="bg-surface-container-lowest rounded-2xl border border-purple-200/70 overflow-hidden shadow-xs">
-            <div class="px-5 py-4 bg-surface-container-low border-b border-purple-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {{-- ================================================================= --}}
+        {{-- REPORTE 1: VENTAS POR PERIODO Y SUCURSAL (EXCLUYENDO CANCELADOS) --}}
+        {{-- ================================================================= --}}
+        <div class="bg-surface-container-lowest dark:bg-[#1a1329] rounded-2xl border border-purple-200/70 dark:border-purple-800/40 overflow-hidden shadow-xs">
+            <div class="px-5 py-4 bg-surface-container-low dark:bg-[#201930] border-b border-purple-200/60 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <p class="font-label-code text-[10px] uppercase tracking-widest text-secondary">Catálogo Unificado &amp; Certificados de Autenticidad</p>
-                    <h2 class="text-lg font-bold text-on-surface font-quicksand">Inventario Actual de Productos Disponibles ({{ $filasInventario->count() }} registros)</h2>
+                    <p class="font-label-code text-[10px] uppercase tracking-widest text-primary font-bold">Reporte 01 · Ingresos Operativos Consolidados</p>
+                    <h2 class="text-lg font-bold text-on-surface font-quicksand">Ventas por Periodo y Sucursal (Excluyendo Cancelados)</h2>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 font-label-code text-[11px]">
-                    <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold">
-                        Disponibles: {{ $filasInventario->where('estado_stock', 'EN BOVEDA')->count() }}
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span class="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 text-xs font-label-code font-bold">
+                        Total Neto: ${{ number_format($reporteVentas['totales']['ingresos_totales'] ?? 0, 2) }} MXN ({{ $reporteVentas['totales']['unidades_vendidas'] ?? 0 }} uds.)
                     </span>
-                    <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold">
-                        Bajo Mínimo: {{ $filasInventario->where('estado_stock', 'BAJO MINIMO')->count() }}
-                    </span>
-                    <span class="px-2.5 py-1 rounded-full bg-red-100 text-red-700 font-semibold">
-                        Agotados: {{ $filasInventario->where('estado_stock', 'AGOTADO')->count() }}
-                    </span>
+                    <a href="{{ route('admin.reportes.ventas.csv', array_filter(['sucursal_id' => $sucursalSeleccionada, 'fecha_inicio' => $fechaInicio ?? null, 'fecha_fin' => $fechaFin ?? null])) }}"
+                       class="btn-glass-surface px-3.5 py-1.5 rounded-xl text-primary text-xs font-label-code font-bold flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px]">download</span>
+                        <span>CSV Ventas</span>
+                    </a>
                 </div>
             </div>
 
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
-                    <thead class="bg-surface-container-low border-b border-purple-200/60 text-xs uppercase font-label-code text-secondary">
+                    <thead class="bg-surface-container-low/70 dark:bg-[#201930]/70 border-b border-purple-200/60 dark:border-white/10 text-xs uppercase font-label-code text-secondary">
+                        <tr>
+                            <th class="py-3 px-4">Periodo (Mes)</th>
+                            <th class="py-3 px-4">Sucursal</th>
+                            <th class="py-3 px-4 text-right">Pedidos Válidos</th>
+                            <th class="py-3 px-4 text-right">Unidades Vendidas</th>
+                            <th class="py-3 px-4 text-right">Subtotal</th>
+                            <th class="py-3 px-4 text-right">Descuentos</th>
+                            <th class="py-3 px-4 text-right">Ventas Netas</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-purple-100 dark:divide-white/5">
+                        @forelse(($reporteVentas['por_periodo_sucursal'] ?? []) as $filaVenta)
+                            <tr class="hover:bg-surface-container-low/50 transition">
+                                <td class="py-3 px-4 font-label-code font-bold text-primary">{{ $filaVenta['periodo'] }}</td>
+                                <td class="py-3 px-4 font-semibold text-on-surface">{{ $filaVenta['sucursal_nombre'] }}</td>
+                                <td class="py-3 px-4 text-right font-tabular-data font-semibold">{{ $filaVenta['total_pedidos'] }}</td>
+                                <td class="py-3 px-4 text-right font-tabular-data">{{ $filaVenta['unidades_vendidas'] }}</td>
+                                <td class="py-3 px-4 text-right font-label-code text-xs">${{ number_format($filaVenta['subtotal'], 2) }}</td>
+                                <td class="py-3 px-4 text-right font-label-code text-xs text-amber-700 dark:text-amber-300">-${{ number_format($filaVenta['descuentos'], 2) }}</td>
+                                <td class="py-3 px-4 text-right font-label-code font-bold text-emerald-700 dark:text-emerald-400">${{ number_format($filaVenta['total_ventas'], 2) }} MXN</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="py-8 text-center text-on-surface-variant text-sm">
+                                    No se registran ventas confirmadas para el periodo o sucursal seleccionados.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {{-- ================================================================= --}}
+        {{-- REPORTE 2: INVENTARIO ACTUAL POR SUCURSAL (VOLUMEN Y PIEZAS ÚNICAS) --}}
+        {{-- ================================================================= --}}
+        <div class="bg-surface-container-lowest dark:bg-[#1a1329] rounded-2xl border border-purple-200/70 dark:border-purple-800/40 overflow-hidden shadow-xs space-y-4">
+            <div class="px-5 py-4 bg-surface-container-low dark:bg-[#201930] border-b border-purple-200/60 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <p class="font-label-code text-[10px] uppercase tracking-widest text-primary font-bold">Reporte 02 · Existencias en Bóveda y Certificados COA</p>
+                    <h2 class="text-lg font-bold text-on-surface font-quicksand">Inventario Actual por Sucursal (Volumen y Piezas Únicas)</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-label-code font-semibold">
+                        Disponibles: {{ $filasInventario->where('estado_stock', 'EN BOVEDA')->count() }}
+                    </span>
+                    <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-label-code font-semibold">
+                        Bajo Mínimo: {{ $filasInventario->where('estado_stock', 'BAJO MINIMO')->count() }}
+                    </span>
+                    <span class="px-2.5 py-1 rounded-full bg-red-100 text-red-700 text-xs font-label-code font-semibold">
+                        Agotados: {{ $filasInventario->where('estado_stock', 'AGOTADO')->count() }}
+                    </span>
+                    <a href="{{ route('admin.reportes.csv', array_filter(['sucursal_id' => $sucursalSeleccionada, 'tipo_catalogo' => $categoriaSeleccionada])) }}"
+                       class="btn-glass-surface px-3.5 py-1.5 rounded-xl text-primary text-xs font-label-code font-bold flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[16px]">download</span>
+                        <span>CSV Inventario</span>
+                    </a>
+                </div>
+            </div>
+
+            {{-- Resumen Agrupado por Sucursal (Volumen vs Piezas Únicas) --}}
+            <div class="px-5">
+                <div class="overflow-x-auto rounded-xl border border-purple-100 dark:border-purple-800/40">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-surface-container-low/60 dark:bg-[#201930]/60 border-b border-purple-100 dark:border-white/10 text-xs uppercase font-label-code text-secondary">
+                            <tr>
+                                <th class="py-2.5 px-4">Sucursal / Bóveda</th>
+                                <th class="py-2.5 px-4 text-right">SKUs Asignados</th>
+                                <th class="py-2.5 px-4 text-right">Stock por Volumen</th>
+                                <th class="py-2.5 px-4 text-right">Piezas Únicas (1/1 COA)</th>
+                                <th class="py-2.5 px-4 text-right">Unidades Totales</th>
+                                <th class="py-2.5 px-4 text-right">Valor Tasado</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-purple-100 dark:divide-white/5">
+                            @forelse($valoracionSucursales as $suc)
+                                <tr class="hover:bg-surface-container-low/40 transition">
+                                    <td class="py-2.5 px-4 font-bold text-on-surface">{{ $suc['sucursal_nombre'] }}</td>
+                                    <td class="py-2.5 px-4 text-right font-tabular-data">{{ $suc['total_skus'] }}</td>
+                                    <td class="py-2.5 px-4 text-right font-tabular-data font-semibold">{{ $suc['unidades_volumen'] ?? $suc['total_unidades'] }} uds.</td>
+                                    <td class="py-2.5 px-4 text-right font-label-code text-xs text-primary font-bold">
+                                        {{ $suc['piezas_unicas_disponibles'] ?? 0 }} disp. / {{ $suc['piezas_unicas_total'] ?? 0 }} series
+                                    </td>
+                                    <td class="py-2.5 px-4 text-right font-tabular-data font-bold">{{ $suc['total_unidades'] }}</td>
+                                    <td class="py-2.5 px-4 text-right font-label-code font-bold text-on-surface">${{ number_format($suc['valor_total_inventario'], 2) }} MXN</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="py-6 text-center text-on-surface-variant text-xs">
+                                        No hay sucursales activas registradas para el filtro actual.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {{-- Detalle de SKUs y Certificados por Sucursal --}}
+            <div class="overflow-x-auto border-t border-purple-100 dark:border-purple-800/40">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-surface-container-low dark:bg-[#201930] border-b border-purple-200/60 dark:border-white/10 text-xs uppercase font-label-code text-secondary">
                         <tr>
                             <th class="py-3 px-4">SKU</th>
                             <th class="py-3 px-4">Producto</th>
@@ -231,7 +277,7 @@
                             <th class="py-3 px-4 text-center">Estatus</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-purple-100">
+                    <tbody class="divide-y divide-purple-100 dark:divide-white/5">
                         @forelse($filasInventario as $fila)
                             <tr class="hover:bg-surface-container-low/50 transition">
                                 <td class="py-3 px-4 font-label-code font-bold text-primary">{{ $fila['sku'] }}</td>
@@ -273,61 +319,185 @@
             </div>
         </div>
 
-        {{-- 4. Transacciones y Pedidos Recientes --}}
-        <div class="bg-surface-container-lowest rounded-2xl border border-purple-200/70 overflow-hidden shadow-xs">
-            <div class="px-5 py-4 bg-surface-container-low border-b border-purple-200/60 flex items-center justify-between">
+        {{-- ================================================================= --}}
+        {{-- REPORTE 3: HISTORIAL DE MOVIMIENTOS DE INVENTARIO                 --}}
+        {{-- ================================================================= --}}
+        <div class="bg-surface-container-lowest dark:bg-[#1a1329] rounded-2xl border border-purple-200/70 dark:border-purple-800/40 overflow-hidden shadow-xs">
+            <div class="px-5 py-4 bg-surface-container-low dark:bg-[#201930] border-b border-purple-200/60 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <p class="font-label-code text-[10px] uppercase tracking-widest text-secondary">Actividad de Clientes</p>
-                    <h2 class="text-lg font-bold text-on-surface font-quicksand">Transacciones y Pedidos Recientes</h2>
+                    <p class="font-label-code text-[10px] uppercase tracking-widest text-primary font-bold">Reporte 03 · Kardex Auditado de Almacén</p>
+                    <h2 class="text-lg font-bold text-on-surface font-quicksand">Historial de Movimientos de Inventario (Entradas, Salidas y Reintegros por Cancelación)</h2>
                 </div>
-                <span class="material-symbols-outlined text-secondary">receipt_long</span>
+                <div class="flex flex-wrap items-center gap-2 font-label-code text-[11px]">
+                    <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold">
+                        Entradas: {{ $reporteMovimientos['resumen']['total_entradas'] ?? 0 }} (+{{ $reporteMovimientos['resumen']['unidades_entradas'] ?? 0 }} uds.)
+                    </span>
+                    <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-semibold">
+                        Salidas: {{ $reporteMovimientos['resumen']['total_salidas'] ?? 0 }} (-{{ $reporteMovimientos['resumen']['unidades_salidas'] ?? 0 }} uds.)
+                    </span>
+                    <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 font-semibold">
+                        Reintegros Cancelación: {{ $reporteMovimientos['resumen']['total_reintegros_cancelacion'] ?? 0 }} (+{{ $reporteMovimientos['resumen']['unidades_reintegradas'] ?? 0 }} uds.)
+                    </span>
+                </div>
             </div>
 
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
-                    <thead class="bg-surface-container-low border-b border-purple-200/60 text-xs uppercase font-label-code text-secondary">
+                    <thead class="bg-surface-container-low/70 dark:bg-[#201930]/70 border-b border-purple-200/60 dark:border-white/10 text-xs uppercase font-label-code text-secondary">
                         <tr>
-                            <th class="py-3 px-4">Folio</th>
-                            <th class="py-3 px-4">Cliente</th>
-                            <th class="py-3 px-4">Productos Comprados</th>
-                            <th class="py-3 px-4">Estatus Pedido</th>
-                            <th class="py-3 px-4">Guía / Envío</th>
-                            <th class="py-3 px-4 text-right">Monto Total</th>
-                            <th class="py-3 px-4 text-right">Fecha</th>
+                            <th class="py-3 px-4">Fecha</th>
+                            <th class="py-3 px-4">Tipo de Movimiento</th>
+                            <th class="py-3 px-4">SKU / Producto</th>
+                            <th class="py-3 px-4">Sucursal</th>
+                            <th class="py-3 px-4 text-right">Cantidad</th>
+                            <th class="py-3 px-4">Motivo / Referencia</th>
+                            <th class="py-3 px-4">Responsable</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-purple-100">
-                        @forelse($transaccionesRecientes as $pedido)
+                    <tbody class="divide-y divide-purple-100 dark:divide-white/5">
+                        @forelse(($reporteMovimientos['movimientos'] ?? []) as $mov)
                             @php
-                                $envio = $pedido->envios->first();
+                                $badgeMov = match ($mov['categoria_movimiento']) {
+                                    'reintegro_cancelacion' => 'bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300',
+                                    'entrada' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300',
+                                    'salida' => 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300',
+                                    default => 'bg-purple-100 text-purple-800 dark:bg-purple-950/50 dark:text-purple-300',
+                                };
+                                $signoCant = $mov['categoria_movimiento'] === 'salida' ? '-' : '+';
                             @endphp
                             <tr class="hover:bg-surface-container-low/50 transition">
-                                <td class="py-3 px-4 font-label-code font-bold text-primary">{{ $pedido->folio }}</td>
-                                <td class="py-3 px-4 text-on-surface">
-                                    {{ $pedido->cliente?->nombre_completo ?? $pedido->cliente?->usuario?->name ?? 'Cliente Registrado' }}
-                                </td>
-                                <td class="py-3 px-4 text-xs text-on-surface-variant">
-                                    {{ $pedido->detalles->sum('cantidad') }} unidad(es)
-                                </td>
+                                <td class="py-3 px-4 font-label-code text-xs text-on-surface-variant whitespace-nowrap">{{ $mov['fecha'] }}</td>
                                 <td class="py-3 px-4">
-                                    <span class="px-2.5 py-1 rounded-full bg-purple-100 text-primary text-xs font-label-code uppercase">
-                                        {{ strtoupper($pedido->estatus) }}
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-label-code font-bold {{ $badgeMov }}">
+                                        {{ $mov['etiqueta_movimiento'] }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-4 font-label-code text-xs text-on-surface-variant">
-                                    {{ $envio?->numero_guia ?? 'En preparación' }}
+                                <td class="py-3 px-4">
+                                    <span class="font-label-code font-bold text-primary text-xs">{{ $mov['sku'] }}</span>
+                                    <div class="text-xs font-semibold text-on-surface">{{ $mov['producto'] }}</div>
                                 </td>
-                                <td class="py-3 px-4 text-right font-label-code font-bold text-on-surface">
-                                    ${{ number_format((float) $pedido->total, 2) }} MXN
+                                <td class="py-3 px-4 text-xs text-on-surface-variant">{{ $mov['sucursal'] }}</td>
+                                <td class="py-3 px-4 text-right font-tabular-data font-bold {{ $mov['categoria_movimiento'] === 'salida' ? 'text-rose-600' : 'text-emerald-700' }}">
+                                    {{ $signoCant }}{{ abs((int) $mov['cantidad']) }}
                                 </td>
-                                <td class="py-3 px-4 text-right font-label-code text-xs text-on-surface-variant">
-                                    {{ $pedido->created_at?->format('d/m/Y H:i') ?? 'Reciente' }}
-                                </td>
+                                <td class="py-3 px-4 text-xs text-on-surface-variant max-w-xs">{{ $mov['motivo'] }}</td>
+                                <td class="py-3 px-4 text-xs font-semibold text-on-surface">{{ $mov['responsable'] }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="py-6 text-center text-on-surface-variant">
-                                    Aún no se han registrado ventas en la tienda.
+                                <td colspan="7" class="py-8 text-center text-on-surface-variant text-sm">
+                                    No se registran movimientos de inventario para los filtros seleccionados.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {{-- ================================================================= --}}
+        {{-- REPORTE 4: ÓRDENES DE COMPRA POR PROVEEDOR                        --}}
+        {{-- ================================================================= --}}
+        <div class="bg-surface-container-lowest dark:bg-[#1a1329] rounded-2xl border border-purple-200/70 dark:border-purple-800/40 overflow-hidden shadow-xs">
+            <div class="px-5 py-4 bg-surface-container-low dark:bg-[#201930] border-b border-purple-200/60 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <p class="font-label-code text-[10px] uppercase tracking-widest text-primary font-bold">Reporte 04 · Abastecimiento y Casas Editoriales</p>
+                    <h2 class="text-lg font-bold text-on-surface font-quicksand">Órdenes de Compra y Recepciones por Proveedor</h2>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-purple-100 dark:bg-purple-950/50 text-primary text-xs font-label-code font-bold">
+                    {{ $reporteOrdenesProveedor['total_ordenes'] ?? 0 }} recepciones &middot; {{ $reporteOrdenesProveedor['total_unidades'] ?? 0 }} unidades abastecidas
+                </span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-surface-container-low/70 dark:bg-[#201930]/70 border-b border-purple-200/60 dark:border-white/10 text-xs uppercase font-label-code text-secondary">
+                        <tr>
+                            <th class="py-3 px-4">Proveedor / Casa Editorial</th>
+                            <th class="py-3 px-4">RFC</th>
+                            <th class="py-3 px-4 text-center">Estado</th>
+                            <th class="py-3 px-4 text-right">Órdenes / Recepciones</th>
+                            <th class="py-3 px-4 text-right">Unidades Recibidas</th>
+                            <th class="py-3 px-4">Sucursales Abastecidas</th>
+                            <th class="py-3 px-4 text-right">Valor Abastecido</th>
+                            <th class="py-3 px-4 text-right">Última Recepción</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-purple-100 dark:divide-white/5">
+                        @forelse(($reporteOrdenesProveedor['por_proveedor'] ?? []) as $provRep)
+                            <tr class="hover:bg-surface-container-low/50 transition">
+                                <td class="py-3 px-4 font-bold text-on-surface">{{ $provRep['proveedor_nombre'] }}</td>
+                                <td class="py-3 px-4 font-label-code text-xs text-primary">{{ $provRep['rfc'] }}</td>
+                                <td class="py-3 px-4 text-center">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-label-code font-bold {{ $provRep['activo'] ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
+                                        {{ $provRep['activo'] ? 'ACTIVO' : 'INACTIVO' }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4 text-right font-tabular-data font-bold">{{ $provRep['total_ordenes'] }}</td>
+                                <td class="py-3 px-4 text-right font-tabular-data font-semibold text-emerald-700">+{{ $provRep['unidades_recibidas'] }}</td>
+                                <td class="py-3 px-4 text-xs text-on-surface-variant">{{ $provRep['sucursales'] }}</td>
+                                <td class="py-3 px-4 text-right font-label-code font-bold">${{ number_format($provRep['monto_estimado'], 2) }} MXN</td>
+                                <td class="py-3 px-4 text-right font-label-code text-xs text-on-surface-variant">{{ $provRep['ultima_recepcion'] }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="8" class="py-8 text-center text-on-surface-variant text-sm">
+                                    No se encontraron órdenes de compra o proveedores registrados.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {{-- ================================================================= --}}
+        {{-- REPORTE 5: PEDIDOS CANCELADOS CON MOTIVO Y USUARIO RESPONSABLE    --}}
+        {{-- ================================================================= --}}
+        <div class="bg-surface-container-lowest dark:bg-[#1a1329] rounded-2xl border border-purple-200/70 dark:border-purple-800/40 overflow-hidden shadow-xs">
+            <div class="px-5 py-4 bg-surface-container-low dark:bg-[#201930] border-b border-purple-200/60 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <p class="font-label-code text-[10px] uppercase tracking-widest text-rose-600 dark:text-rose-400 font-bold">Reporte 05 · Auditoría de Cancelaciones y Reintegros</p>
+                    <h2 class="text-lg font-bold text-on-surface font-quicksand">Pedidos Cancelados con Motivo y Usuario Responsable</h2>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-xs font-label-code font-bold">
+                    {{ ($reporteCancelados ?? collect())->count() }} pedido(s) cancelado(s)
+                </span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-surface-container-low/70 dark:bg-[#201930]/70 border-b border-purple-200/60 dark:border-white/10 text-xs uppercase font-label-code text-secondary">
+                        <tr>
+                            <th class="py-3 px-4">Folio</th>
+                            <th class="py-3 px-4">Cliente</th>
+                            <th class="py-3 px-4">Sucursal</th>
+                            <th class="py-3 px-4">Motivo de Cancelación</th>
+                            <th class="py-3 px-4">Usuario Responsable</th>
+                            <th class="py-3 px-4 text-right">Monto Reintegrado</th>
+                            <th class="py-3 px-4 text-right">Fecha Cancelación</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-purple-100 dark:divide-white/5">
+                        @forelse(($reporteCancelados ?? collect()) as $canc)
+                            <tr class="hover:bg-surface-container-low/50 transition">
+                                <td class="py-3 px-4 font-label-code font-bold text-rose-600 dark:text-rose-400">{{ $canc['folio'] }}</td>
+                                <td class="py-3 px-4 font-semibold text-on-surface">{{ $canc['cliente'] }}</td>
+                                <td class="py-3 px-4 text-xs text-on-surface-variant">{{ $canc['sucursal'] }}</td>
+                                <td class="py-3 px-4 text-xs text-on-surface-variant max-w-xs">{{ $canc['motivo'] }}</td>
+                                <td class="py-3 px-4 text-xs">
+                                    <span class="font-bold text-on-surface">{{ $canc['usuario_responsable'] }}</span>
+                                    <span class="ml-1 px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/50 text-primary text-[10px] font-label-code font-bold">
+                                        {{ $canc['rol_responsable'] }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4 text-right font-label-code font-bold text-on-surface">${{ number_format($canc['total'], 2) }} MXN</td>
+                                <td class="py-3 px-4 text-right font-label-code text-xs text-on-surface-variant">{{ $canc['fecha_cancelacion'] }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="py-8 text-center text-on-surface-variant text-sm">
+                                    No existen pedidos cancelados para los criterios seleccionados.
                                 </td>
                             </tr>
                         @endforelse

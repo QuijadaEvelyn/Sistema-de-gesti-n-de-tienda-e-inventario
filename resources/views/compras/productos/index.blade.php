@@ -371,18 +371,23 @@
             {{-- Encabezado con Animación Bento --}}
         <div class="bento-reveal bento-delay-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <h3 class="text-sm font-bold uppercase font-label-code text-on-surface">Catálogo Maestro Registrado</h3>
-                <form method="GET" action="{{ route('compras.productos') }}" class="flex items-center gap-2 max-w-sm w-full">
+                <form method="GET" action="{{ route('compras.productos') }}" class="flex flex-wrap items-center gap-2 max-w-lg w-full justify-end">
                     <input
                         type="search"
                         name="buscar"
                         value="{{ request('buscar') }}"
-                        placeholder="Buscar por nombre..."
-                        class="w-full px-3 py-1.5 rounded-xl border border-purple-200 dark:border-purple-800/60 text-xs bg-white dark:bg-[#1f1a2e] text-on-surface"
+                        placeholder="Buscar por nombre o SKU..."
+                        class="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl border border-purple-200 dark:border-purple-800/60 text-xs bg-white dark:bg-[#1f1a2e] text-on-surface"
                     />
+                    <select name="estado" onchange="this.form.submit()" class="px-3 py-1.5 rounded-xl border border-purple-200 dark:border-purple-800/60 text-xs bg-white dark:bg-[#1f1a2e] text-on-surface">
+                        <option value="">Todos</option>
+                        <option value="activos" @selected(request('estado') === 'activos')>Activos</option>
+                        <option value="inactivos" @selected(request('estado') === 'inactivos')>Dados de Baja</option>
+                    </select>
                     <button type="submit" class="btn-glass-purple px-3 py-1.5 rounded-xl text-xs font-bold">
                         Buscar
                     </button>
-                    @if (request('buscar'))
+                    @if (request('buscar') || request('estado'))
                         <a href="{{ route('compras.productos') }}" class="text-xs text-outline hover:text-primary">Limpiar</a>
                     @endif
                 </form>

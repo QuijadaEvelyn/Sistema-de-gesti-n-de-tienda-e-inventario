@@ -10,6 +10,7 @@ use App\Http\Middleware\IsolateTabSession;
 use App\Models\Bitacora;
 use App\Models\Producto;
 use App\Models\Usuario;
+use Illuminate\Auth\Events\Lockout;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,10 @@ use Illuminate\View\View;
 
 class LoginController extends Controller
 {
+    protected const MAX_LOGIN_ATTEMPTS = 5;
+
+    protected const LOCKOUT_SECONDS = 60;
+
     /**
      * Muestra el formulario de inicio de sesión unificado dentro del Drawer Lateral sobre la tienda pública.
      */
@@ -86,12 +91,18 @@ class LoginController extends Controller
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
             'remember' => ['nullable', 'boolean'],
+        ], [
+            'email.required' => 'Por favor, ingresa tu correo electrónico.',
+            'email.email' => 'Por favor, ingresa una dirección de correo electrónico válida.',
+            'password.required' => 'Por favor, ingresa tu contraseña.',
         ]);
 
         $throttleKey = $this->throttleKey($request);
 
-        // 1. Verificación de Rate Limiting (máximo 5 intentos antes del bloqueo)
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+        // 1. Verificación de Rate Limiting (máximo 5 intentos antes del bloqueo temporal de 60 segundos)
+        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_LOGIN_ATTEMPTS)) {
+            event(new Lockout($request));
+
             $seconds = RateLimiter::availableIn($throttleKey);
 
             Bitacora::create([
@@ -108,15 +119,8 @@ class LoginController extends Controller
                 'created_at' => now(),
             ]);
 
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => "Demasiados intentos de acceso. Por favor, reintenta en {$seconds} segundos.",
-                ], 429);
-            }
-
             throw ValidationException::withMessages([
-                'email' => "Demasiados intentos de acceso fallidos. Por favor, reintenta en {$seconds} segundos.",
+                'email' => "Demasiados intentos de inicio de sesión. Por favor, intenta de nuevo en {$seconds} segundos.",
             ]);
         }
 
@@ -124,7 +128,7 @@ class LoginController extends Controller
 
         // 2. Intento de autenticación
         if (! Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password']], $remember)) {
-            RateLimiter::hit($throttleKey, 60);
+            RateLimiter::hit($throttleKey, self::LOCKOUT_SECONDS);
 
             Bitacora::create([
                 'usuario_id' => null,
@@ -157,7 +161,7 @@ class LoginController extends Controller
         // 3. Verificación de estado de la cuenta
         if (! $user->activo) {
             Auth::logout();
-            RateLimiter::hit($throttleKey, 60);
+            RateLimiter::hit($throttleKey, self::LOCKOUT_SECONDS);
 
             Bitacora::create([
                 'usuario_id' => $user->id,
@@ -394,6 +398,6 @@ class LoginController extends Controller
      */
     protected function throttleKey(Request $request): string
     {
-        return Str::transliterate(Str::lower((string) $request->input('email', '')).'|'.$request->ip());
+        return Str::transliterate(Str::lower(trim((string) $request->input('email', ''))).'|'.$request->ip());
     }
 }

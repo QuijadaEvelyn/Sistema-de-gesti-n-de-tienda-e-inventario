@@ -21,14 +21,20 @@ class ReporteController extends Controller
     ) {}
 
     /**
-     * Muestra el centro de reportes calculados del acervo, inventario en bóveda,
-     * lotes certificados y transacciones recientes con opciones de exportación CSV y PDF.
+     * Muestra el tablero resumen (KPIs) y los 5 reportes calculados con datos reales:
+     * 1) Ventas por periodo y sucursal (excluyendo cancelados),
+     * 2) Inventario actual por sucursal (volumen y piezas únicas),
+     * 3) Historial de movimientos de inventario (entradas, salidas y reintegros por cancelación),
+     * 4) Órdenes de compra por proveedor,
+     * 5) Pedidos cancelados con motivo y usuario responsable.
      */
     public function index(Request $request): View
     {
         $sucursalActiva = $this->sucursalContextoService->resolverSucursalAdmin($request, $request->user());
         $sucursalId = $sucursalActiva?->id;
         $tipoCatalogo = $request->filled('tipo_catalogo') ? (string) $request->input('tipo_catalogo') : null;
+        $fechaInicio = $request->filled('fecha_inicio') ? $request->string('fecha_inicio')->trim()->toString() : null;
+        $fechaFin = $request->filled('fecha_fin') ? $request->string('fecha_fin')->trim()->toString() : null;
 
         $sucursales = Sucursal::query()->where('activa', true)->orderBy('nombre')->get();
         $resumen = $this->reporteInventarioService->resumenEstadoAcervo($sucursalId, $tipoCatalogo);
@@ -38,30 +44,71 @@ class ReporteController extends Controller
         $filasInventario = $this->reporteInventarioService->obtenerFilasExportacion($sucursalId, $tipoCatalogo);
         $transaccionesRecientes = $this->reporteInventarioService->transaccionesRecientes(10);
 
+        $reporteVentas = $this->reporteInventarioService->ventasPorPeriodoYSucursal($sucursalId, $fechaInicio, $fechaFin);
+        $reporteMovimientos = $this->reporteInventarioService->historialMovimientosInventario($sucursalId, $fechaInicio, $fechaFin, 40);
+        $reporteOrdenesProveedor = $this->reporteInventarioService->ordenesCompraPorProveedor($sucursalId, $fechaInicio, $fechaFin);
+        $reporteCancelados = $this->reporteInventarioService->pedidosCanceladosConResponsable($sucursalId, $fechaInicio, $fechaFin);
+
         return view('admin.reportes.index', [
             'sucursales' => $sucursales,
             'sucursalActiva' => $sucursalActiva,
             'sucursalSeleccionada' => $sucursalId,
             'categoriaSeleccionada' => $tipoCatalogo,
+            'fechaInicio' => $fechaInicio,
+            'fechaFin' => $fechaFin,
             'resumen' => $resumen,
             'valoracionSucursales' => $valoracionSucursales,
             'rotacionPiezas' => $rotacionPiezas,
             'alertasStockBajo' => $alertasStockBajo,
             'filasInventario' => $filasInventario,
             'transaccionesRecientes' => $transaccionesRecientes,
+            'reporteVentas' => $reporteVentas,
+            'reporteMovimientos' => $reporteMovimientos,
+            'reporteOrdenesProveedor' => $reporteOrdenesProveedor,
+            'reporteCancelados' => $reporteCancelados,
         ]);
     }
 
     /**
-     * Exporta los datos del catálogo e inventario actual en formato .csv descargable.
+     * Exporta los datos del catálogo e inventario actual (o ventas si tipo_reporte=ventas) en formato .csv (StreamedResponse).
      */
     public function exportarCsv(Request $request): StreamedResponse
     {
-        $sucursalId = $request->filled('sucursal_id') ? (int) $request->input('sucursal_id') : null;
+        if ($request->string('tipo_reporte')->lower()->trim()->toString() === 'ventas') {
+            return $this->exportarVentasCsv($request);
+        }
+
+        $sucursalParam = $request->input('sucursal_id');
+        $sucursalId = ($sucursalParam !== null && $sucursalParam !== '' && $sucursalParam !== 'all')
+            ? (int) $sucursalParam
+            : null;
         $tipoCatalogo = $request->filled('tipo_catalogo') ? (string) $request->input('tipo_catalogo') : null;
 
         $contenidoCsv = $this->reporteInventarioService->generarCsvInventario($sucursalId, $tipoCatalogo);
         $nombreArchivo = 'archivum-inventario-boveda-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(function () use ($contenidoCsv): void {
+            echo $contenidoCsv;
+        }, $nombreArchivo, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+        ]);
+    }
+
+    /**
+     * Exporta el reporte de ventas por periodo y sucursal (excluyendo cancelados) en formato .csv (StreamedResponse).
+     */
+    public function exportarVentasCsv(Request $request): StreamedResponse
+    {
+        $sucursalParam = $request->input('sucursal_id');
+        $sucursalId = ($sucursalParam !== null && $sucursalParam !== '' && $sucursalParam !== 'all')
+            ? (int) $sucursalParam
+            : null;
+        $fechaInicio = $request->filled('fecha_inicio') ? $request->string('fecha_inicio')->trim()->toString() : null;
+        $fechaFin = $request->filled('fecha_fin') ? $request->string('fecha_fin')->trim()->toString() : null;
+
+        $contenidoCsv = $this->reporteInventarioService->generarCsvVentas($sucursalId, $fechaInicio, $fechaFin);
+        $nombreArchivo = 'archivum-ventas-periodo-sucursal-'.now()->format('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($contenidoCsv): void {
             echo $contenidoCsv;

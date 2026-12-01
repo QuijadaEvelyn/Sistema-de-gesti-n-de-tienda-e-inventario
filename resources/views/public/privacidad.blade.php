@@ -1,4 +1,4 @@
-<x-layouts.public title="ARCHIVUM · Aviso de Privacidad Integral">
+<x-layouts.public title="ARCHIVUM — Bibliotheca & Discos · Aviso de Privacidad Integral">
     <div class="max-w-4xl mx-auto space-y-10 mb-20 pt-4">
 
         {{-- Encabezado Institucional --}}
@@ -6,17 +6,17 @@
             <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-label-code uppercase tracking-wider">
                     <span class="material-symbols-outlined text-[16px]">policy</span>
-                    Documento Legal Institucional
+                    ARCHIVUM — Bibliotheca &amp; Discos · Documento Legal
                 </span>
                 <span class="text-xs text-outline font-label-code">
                     Última actualización: Noviembre 2026 · Conforme a la LFPDPPP
                 </span>
             </div>
             <h1 class="text-3xl sm:text-4xl font-bold font-quicksand text-on-surface">
-                Aviso de Privacidad Integral
+                Aviso de Privacidad Integral — ARCHIVUM — Bibliotheca &amp; Discos
             </h1>
             <p class="text-sm sm:text-base text-on-surface-variant leading-relaxed">
-                En cumplimiento con la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP) y su Reglamento, <strong class="text-on-surface">ARCHIVUM S.A. de C.V.</strong> establece los términos del tratamiento, custodia y resguardo de la información personal de nuestros coleccionistas, visitantes y depositantes.
+                En cumplimiento con la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP) y su Reglamento, <strong class="text-on-surface">ARCHIVUM — Bibliotheca &amp; Discos</strong> (<strong class="text-on-surface">ARCHIVUM S.A. de C.V.</strong>) establece los términos del tratamiento, custodia y resguardo de la información personal de nuestros coleccionistas, visitantes, clientes y depositantes.
             </p>
         </header>
 
@@ -32,7 +32,7 @@
                     <h2 class="text-lg font-bold font-quicksand text-on-surface">Identidad y Domicilio del Responsable</h2>
                 </div>
                 <p>
-                    <strong class="text-on-surface">ARCHIVUM S.A. de C.V.</strong>, con domicilio legal en <strong class="text-on-surface">Av. Juárez 42, Centro Histórico, Alcaldía Cuauhtémoc, C.P. 06010, Ciudad de México</strong>, es el responsable legítimo del uso y protección de sus datos personales, operando bajo los más estrictos estándares de confidencialidad, debida diligencia notarial y secrecía curatorial.
+                    <strong class="text-on-surface">ARCHIVUM — Bibliotheca &amp; Discos (ARCHIVUM S.A. de C.V.)</strong>, con domicilio legal en <strong class="text-on-surface">Av. Juárez 42, Centro Histórico, Alcaldía Cuauhtémoc, C.P. 06010, Ciudad de México</strong>, es el responsable legítimo del uso y protección de sus datos personales, operando bajo los más estrictos estándares de confidencialidad, debida diligencia notarial y secrecía curatorial.
                 </p>
             </section>
 

@@ -77,7 +77,7 @@
 
         <form method="GET" action="{{ route('admin.inventario') }}" class="bg-surface-container-lowest p-4 rounded-2xl border border-purple-200/70 flex flex-wrap items-center gap-3">
             <input type="text" name="buscar" value="{{ request('buscar') }}" placeholder="Buscar SKU o producto..." class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-purple-200 text-sm" />
-            <select name="sucursal_id" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl border border-purple-200 text-sm bg-white">
+            <select id="inventario-sucursal-selector" name="sucursal_id" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl border border-purple-200 text-sm bg-white">
                 @if ($puedeVerGlobal ?? true)
                     <option value="all" @selected(($sucursalActiva ?? null) === null)>Todas las sucursales</option>
                 @endif
@@ -90,7 +90,36 @@
                 <span>Solo stock crítico</span>
             </label>
             <button type="submit" class="px-4 py-2 rounded-xl bg-purple-500 hover:bg-purple-600 dark:bg-purple-600 dark:hover:bg-purple-500 text-white text-xs font-bold uppercase tracking-wider transition shadow-sm cursor-pointer">Filtrar</button>
+            <button
+                type="button"
+                id="btn-resumen-sucursal-json"
+                data-endpoint="{{ route('api.inventario.resumen-sucursal') }}"
+                class="btn-glass-surface px-3.5 py-2 rounded-xl text-primary text-xs font-label-code font-bold uppercase tracking-wider flex items-center gap-1.5 cursor-pointer"
+            >
+                <span class="material-symbols-outlined text-[16px]">sync</span>
+                <span id="btn-resumen-sucursal-texto">Sincronizar Resumen (JSON)</span>
+            </button>
         </form>
+
+        {{-- Tarjeta Dinámica de Resumen de Inventario Conectada vía fetch() a /api/inventario/resumen-sucursal --}}
+        <div id="panel-resumen-inventario-json" class="bg-surface-container-lowest dark:bg-[#1a1329] p-4 rounded-2xl border border-purple-200/70 dark:border-purple-800/40 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs shadow-2xs">
+            <div>
+                <span class="font-label-code text-[10px] uppercase text-secondary block">Sede Consultada</span>
+                <strong id="json-inv-sede" class="text-sm text-on-surface font-quicksand">{{ $sucursalActiva?->nombre ?? 'Todas las Sucursales (Vista Global)' }}</strong>
+            </div>
+            <div>
+                <span class="font-label-code text-[10px] uppercase text-secondary block">Unidades Disponibles</span>
+                <strong id="json-inv-unidades" class="text-sm text-emerald-700 dark:text-emerald-400 font-tabular-data">{{ number_format($totalUnidades) }} uds.</strong>
+            </div>
+            <div>
+                <span class="font-label-code text-[10px] uppercase text-secondary block">Alertas Stock Mínimo</span>
+                <strong id="json-inv-alertas" class="text-sm text-amber-700 dark:text-amber-300 font-tabular-data">{{ $alertasStock }} alerta(s)</strong>
+            </div>
+            <div>
+                <span class="font-label-code text-[10px] uppercase text-secondary block">Última Sincronización API</span>
+                <strong id="json-inv-hora" class="text-sm text-primary font-label-code">Vista inicial</strong>
+            </div>
+        </div>
 
         <div class="bg-surface-container-lowest rounded-2xl border border-purple-200/70 overflow-hidden shadow-xs">
             <table class="w-full text-left text-sm">
@@ -318,6 +347,72 @@
             const modal = document.getElementById('modal_editar_precio_inventario');
             if (modal) modal.classList.add('hidden');
         }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const btnSyncInv = document.getElementById('btn-resumen-sucursal-json');
+            const lblSyncInv = document.getElementById('btn-resumen-sucursal-texto');
+            const selectorSede = document.getElementById('inventario-sucursal-selector');
+
+            if (!btnSyncInv) return;
+
+            btnSyncInv.addEventListener('click', async function () {
+                const baseEndpoint = btnSyncInv.getAttribute('data-endpoint');
+                if (!baseEndpoint) return;
+
+                const sucursalVal = selectorSede ? selectorSede.value : 'all';
+                const url = new URL(baseEndpoint, window.location.origin);
+                if (sucursalVal) {
+                    url.searchParams.set('sucursal_id', sucursalVal);
+                }
+
+                btnSyncInv.disabled = true;
+                if (lblSyncInv) lblSyncInv.textContent = 'Sincronizando...';
+
+                try {
+                    const tabToken = sessionStorage.getItem('archivum_tab_token')
+                        || sessionStorage.getItem('tab_session_id')
+                        || '';
+
+                    const response = await fetch(url.toString(), {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-Tab-Token': tabToken,
+                            'X-Tab-Session-Id': tabToken
+                        }
+                    });
+
+                    const data = await response.json();
+                    if (!response.ok || data.status !== 'success') {
+                        throw new Error(data.message || 'No se pudo consultar el resumen de sucursal.');
+                    }
+
+                    const elSede = document.getElementById('json-inv-sede');
+                    const elUnidades = document.getElementById('json-inv-unidades');
+                    const elAlertas = document.getElementById('json-inv-alertas');
+                    const elHora = document.getElementById('json-inv-hora');
+
+                    if (elSede && data.sucursal?.nombre) elSede.textContent = data.sucursal.nombre;
+                    if (elUnidades && data.metricas) {
+                        elUnidades.textContent = `${Number(data.metricas.total_unidades).toLocaleString('es-MX')} uds. (${data.metricas.piezas_unicas_disponibles} COA 1/1)`;
+                    }
+                    if (elAlertas && data.metricas) {
+                        elAlertas.textContent = `${data.metricas.alertas_stock_bajo} alerta(s) · $${Number(data.metricas.valor_total_acervo).toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
+                    }
+                    if (elHora && data.consultado_en) {
+                        elHora.textContent = `Actualizado ${data.consultado_en}`;
+                    }
+                } catch (error) {
+                    const elHora = document.getElementById('json-inv-hora');
+                    if (elHora) elHora.textContent = error.message || 'Error al sincronizar';
+                } finally {
+                    btnSyncInv.disabled = false;
+                    if (lblSyncInv) lblSyncInv.textContent = 'Sincronizar Resumen (JSON)';
+                }
+            });
+        });
     </script>
 </x-layouts.admin>
 

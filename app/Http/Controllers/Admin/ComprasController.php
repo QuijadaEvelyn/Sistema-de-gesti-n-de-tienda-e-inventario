@@ -37,12 +37,22 @@ class ComprasController extends Controller
      */
     public function productos(Request $request): View
     {
+        $estado = $request->string('estado')->lower()->trim()->toString();
+
         $productos = Producto::query()
             ->with(['catalogo', 'variantesSku'])
             ->withCount('variantesSku')
-            ->when($request->filled('buscar'), fn (Builder $q) => $q->where('nombre', 'like', '%'.$request->string('buscar')->trim().'%'))
+            ->when($estado === 'activos', fn (Builder $q) => $q->where('activo', true))
+            ->when($estado === 'inactivos' || $estado === 'baja', fn (Builder $q) => $q->where('activo', false))
+            ->when($request->filled('buscar'), function (Builder $q) use ($request): void {
+                $termino = '%'.$request->string('buscar')->trim().'%';
+                $q->where(function (Builder $sub) use ($termino): void {
+                    $sub->where('nombre', 'like', $termino)
+                        ->orWhereHas('variantesSku', fn (Builder $sku) => $sku->where('sku', 'like', $termino));
+                });
+            })
             ->latest()
-            ->paginate(20)
+            ->paginate(10)
             ->withQueryString();
 
         $sucursales = Schema::hasTable('sucursales')
@@ -642,7 +652,7 @@ class ComprasController extends Controller
                 }
             })
             ->orderBy('nombre')
-            ->paginate(15)
+            ->paginate(10)
             ->withQueryString();
 
         $vista = view()->exists('compras.proveedores')

@@ -87,18 +87,22 @@
         </main>
 
         <!-- Micro-Pie de Página Administrativo -->
-        <footer class="px-space-lg py-4 border-t border-purple-200/50 bg-surface-container-lowest/70 text-xs font-label-code text-on-surface-variant flex items-center justify-between">
+        <footer class="px-space-lg py-4 border-t border-purple-200/50 dark:border-purple-500/30 bg-surface-container-lowest/70 dark:bg-[#140d20]/80 text-xs font-label-code text-on-surface-variant flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2">
                 <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-                <span>Base de Datos de Colecciones: Sincronizada con Almacén Central</span>
+                <span>ARCHIVUM — Bibliotheca &amp; Discos · Sincronizado con Almacén Central</span>
             </div>
-            <div class="flex items-center gap-4">
+            <div class="flex flex-wrap items-center gap-4">
                 <a href="{{ route('admin.terminal') }}" class="hover:text-primary font-semibold transition">
                     TERMINAL ARCHIVO v4.8.2-PROD
                 </a>
                 <span>&middot;</span>
                 <a href="{{ route('public.home') }}" class="hover:text-primary transition">
                     Ver Tienda Pública
+                </a>
+                <span>&middot;</span>
+                <a href="{{ route('public.privacidad') }}" class="hover:text-primary font-semibold transition">
+                    Aviso de Privacidad
                 </a>
             </div>
         </footer>

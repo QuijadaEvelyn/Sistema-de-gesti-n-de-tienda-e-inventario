@@ -4,23 +4,45 @@
         $estadoActualEnvio = $envio?->estado_actual ?? 'en_preparacion';
         $pasoActual = $etapasRastreo[$estadoActualEnvio]['paso'] ?? 1;
         $detalleTarjeta = $pago?->detalles?->first();
+        $esCancelado = $pedido->estatus === 'cancelado';
+        $puedeCancelarUsuario = auth()->check()
+            && $pedido->puedeCancelarse()
+            && (
+                (int) ($pedido->cliente?->usuario_id) === (int) auth()->id()
+                || auth()->user()->esAdmin()
+                || auth()->user()->esVentas()
+            );
     @endphp
 
-    <!-- Modal / Banner Destacado de Confirmación de Pago Exitoso -->
-    <section class="rounded-2xl bg-gradient-to-r from-emerald-900 to-teal-950 text-white p-6 sm:p-8 mb-8 shadow-lg border border-emerald-500/40">
+    @if (session('status'))
+        <div class="mb-6 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-medium flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px] text-emerald-600 dark:text-emerald-400">check_circle</span>
+            <span>{{ session('status') }}</span>
+        </div>
+    @endif
+
+    @if (session('error'))
+        <div class="mb-6 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-medium flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px] text-rose-600 dark:text-rose-400">error</span>
+            <span>{{ session('error') }}</span>
+        </div>
+    @endif
+
+    <!-- Modal / Banner Destacado de Confirmación de Pago Exitoso o Pedido Cancelado -->
+    <section class="rounded-2xl {{ $esCancelado ? 'bg-gradient-to-r from-rose-950 to-slate-950 border-rose-500/40' : 'bg-gradient-to-r from-emerald-900 to-teal-950 border-emerald-500/40' }} text-white p-6 sm:p-8 mb-8 shadow-lg border">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div class="flex items-start gap-4">
-                <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
-                    <span class="material-symbols-outlined text-emerald-300 text-[34px]">check_circle</span>
+                <div class="w-14 h-14 rounded-2xl {{ $esCancelado ? 'bg-rose-500/20 border-rose-400/40' : 'bg-emerald-500/20 border-emerald-400/40' }} border flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined {{ $esCancelado ? 'text-rose-300' : 'text-emerald-300' }} text-[34px]">{{ $esCancelado ? 'cancel' : 'check_circle' }}</span>
                 </div>
                 <div class="space-y-1">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 text-[11px] font-label-code uppercase tracking-wider">
-                        Transacción Aprobada · Proceso de Pago Seguro ARCHIVUM
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full {{ $esCancelado ? 'bg-rose-500/30 text-rose-200' : 'bg-emerald-400/20 text-emerald-200' }} text-[11px] font-label-code uppercase tracking-wider">
+                        {{ $esCancelado ? 'Pedido Cancelado · Inventario Reintegrado' : 'Transacción Aprobada · Proceso de Pago Seguro ARCHIVUM' }}
                     </span>
                     <h1 class="text-2xl sm:text-3xl font-bold font-quicksand">
-                        ¡Pago Exitoso! Tu Pedido está en Preparación
+                        {{ $esCancelado ? 'Pedido Cancelado' : '¡Pago Exitoso! Tu Pedido está en Preparación' }}
                     </h1>
-                    <p class="text-xs sm:text-sm text-emerald-100/90">
+                    <p class="text-xs sm:text-sm {{ $esCancelado ? 'text-rose-100/90' : 'text-emerald-100/90' }}">
                         Folio de Pedido: <strong class="font-label-code">{{ $pedido->folio }}</strong>
                         &middot; Guía de Envío: <strong class="font-label-code">{{ $envio?->numero_guia ?? 'GUA-PENDIENTE' }}</strong>
                         @if ($detalleTarjeta)
@@ -43,35 +65,70 @@
     </section>
 
     <!-- Simulación Interactiva de Seguimiento de Paquete -->
-    <section class="bg-white rounded-2xl border border-purple-200/80 p-6 sm:p-8 shadow-xs mb-8 space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-purple-100 pb-4">
+    <section class="bg-white dark:bg-[#171024] rounded-2xl border border-purple-200/80 dark:border-purple-800/60 p-6 sm:p-8 shadow-xs mb-8 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-purple-100 dark:border-purple-800/60 pb-4">
             <div>
                 <span class="text-[11px] font-label-code uppercase tracking-wider text-primary font-bold">
                     Seguimiento de Paquete en Tiempo Real
                 </span>
                 <h2 class="text-xl font-bold text-on-surface font-quicksand">
-                    Estado del Envío: {{ $etapasRastreo[$estadoActualEnvio]['titulo'] ?? 'Preparando Pedido' }}
+                    Estado del Envío: <span id="envio-estado-titulo">{{ $esCancelado ? 'Pedido Cancelado' : ($etapasRastreo[$estadoActualEnvio]['titulo'] ?? 'Preparando Pedido') }}</span>
                 </h2>
                 <p class="text-xs text-on-surface-variant">
-                    Transportista: {{ $envio?->paqueteria ?? 'Custodia Climatizada ARCHIVUM' }} &middot; Entrega estimada: {{ $envio?->fecha_estimada_entrega?->format('d/m/Y') ?? now()->addDays(3)->format('d/m/Y') }}
+                    Transportista: <span id="envio-paqueteria-texto">{{ $envio?->paqueteria ?? 'Custodia Climatizada ARCHIVUM' }}</span>
+                    &middot; Guía: <strong id="envio-guia-codigo" class="font-label-code">{{ $envio?->numero_guia ?? 'GUA-PENDIENTE' }}</strong>
+                    &middot; Entrega estimada: <span id="envio-fecha-estimada">{{ $envio?->fecha_estimada_entrega?->format('d/m/Y') ?? now()->addDays(3)->format('d/m/Y') }}</span>
                 </p>
+                <p id="pedido-json-status-feedback" class="hidden text-[11px] font-label-code text-emerald-700 dark:text-emerald-400 mt-1"></p>
             </div>
 
-            <!-- Controles de Simulación Interactiva de Etapas -->
+            <!-- Controles de Simulación Interactiva de Etapas, Consulta JSON y Cancelación -->
             <div class="flex flex-wrap items-center gap-2">
-                @if ($estadoActualEnvio !== 'entregado')
-                    <form method="POST" action="{{ route('checkout.simular-envio', $pedido) }}">
-                        @csrf
-                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-primary-container hover:bg-primary text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-xs transition">
-                            <span class="material-symbols-outlined text-[16px]">fast_forward</span>
-                            <span>Simular Siguiente Etapa de Envío</span>
-                        </button>
-                    </form>
-                @else
-                    <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
-                        <span class="material-symbols-outlined text-[16px]">verified</span>
-                        <span>Entrega Completada</span>
+                @auth
+                    <button
+                        type="button"
+                        id="btn-sincronizar-pedido-json"
+                        data-endpoint="{{ route('api.pedidos.estado', $pedido) }}"
+                        class="px-3.5 py-2.5 rounded-xl border border-purple-200 dark:border-purple-700 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/40 dark:hover:bg-purple-900/60 text-primary dark:text-purple-200 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+                    >
+                        <span class="material-symbols-outlined text-[16px]">sync</span>
+                        <span id="btn-sincronizar-pedido-texto">Actualizar Estado (JSON)</span>
+                    </button>
+                @endauth
+                @if ($esCancelado)
+                    <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-700 text-xs font-bold uppercase tracking-wider">
+                        <span class="material-symbols-outlined text-[16px]">cancel</span>
+                        <span>Pedido Cancelado</span>
                     </span>
+                @else
+                    @if ($puedeCancelarUsuario)
+                        <form method="POST"
+                              action="{{ route('pedidos.cancelar', $pedido) }}"
+                              onsubmit="return confirm('¿Estás seguro de que deseas cancelar el pedido {{ $pedido->folio }}? Esta acción liberará los artículos reservados.');">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit"
+                                    class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+                                <span class="material-symbols-outlined text-[16px]">cancel</span>
+                                <span>Cancelar Pedido</span>
+                            </button>
+                        </form>
+                    @endif
+
+                    @if ($estadoActualEnvio !== 'entregado')
+                        <form method="POST" action="{{ route('checkout.simular-envio', $pedido) }}">
+                            @csrf
+                            <button type="submit" class="px-4 py-2.5 rounded-xl bg-primary-container hover:bg-primary text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+                                <span class="material-symbols-outlined text-[16px]">fast_forward</span>
+                                <span>Simular Siguiente Etapa de Envío</span>
+                            </button>
+                        </form>
+                    @else
+                        <span class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+                            <span class="material-symbols-outlined text-[16px]">verified</span>
+                            <span>Entrega Completada</span>
+                        </span>
+                    @endif
                 @endif
             </div>
         </div>
@@ -304,6 +361,70 @@
             </form>
         @endif
     </section>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const syncBtn = document.getElementById('btn-sincronizar-pedido-json');
+            const syncText = document.getElementById('btn-sincronizar-pedido-texto');
+            const feedback = document.getElementById('pedido-json-status-feedback');
+
+            if (!syncBtn) return;
+
+            syncBtn.addEventListener('click', async function () {
+                const endpoint = syncBtn.getAttribute('data-endpoint');
+                if (!endpoint) return;
+
+                syncBtn.disabled = true;
+                if (syncText) syncText.textContent = 'Consultando...';
+
+                try {
+                    const tabToken = sessionStorage.getItem('archivum_tab_token')
+                        || sessionStorage.getItem('tab_session_id')
+                        || '';
+
+                    const response = await fetch(endpoint, {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-Tab-Token': tabToken,
+                            'X-Tab-Session-Id': tabToken
+                        }
+                    });
+
+                    const payload = await response.json();
+
+                    if (!response.ok || payload.status !== 'success') {
+                        throw new Error(payload.message || 'No fue posible consultar el estado del pedido.');
+                    }
+
+                    const tituloEl = document.getElementById('envio-estado-titulo');
+                    const guiaEl = document.getElementById('envio-guia-codigo');
+                    const paqEl = document.getElementById('envio-paqueteria-texto');
+                    const fechaEl = document.getElementById('envio-fecha-estimada');
+
+                    if (tituloEl && payload.envio?.titulo_etapa) tituloEl.textContent = payload.envio.titulo_etapa;
+                    if (guiaEl && payload.envio?.numero_guia) guiaEl.textContent = payload.envio.numero_guia;
+                    if (paqEl && payload.envio?.paqueteria) paqEl.textContent = payload.envio.paqueteria;
+                    if (fechaEl && payload.envio?.fecha_estimada_entrega) fechaEl.textContent = payload.envio.fecha_estimada_entrega;
+
+                    if (feedback) {
+                        feedback.textContent = `Sincronizado en vivo (${payload.consultado_en}) · Estatus pedido: ${String(payload.pedido?.estatus || '').toUpperCase()} · Eventos: ${payload.envio?.eventos_registrados ?? 0}`;
+                        feedback.classList.remove('hidden');
+                    }
+                } catch (err) {
+                    if (feedback) {
+                        feedback.textContent = err.message || 'Error de conexión al sincronizar el pedido.';
+                        feedback.classList.remove('hidden');
+                    }
+                } finally {
+                    syncBtn.disabled = false;
+                    if (syncText) syncText.textContent = 'Actualizar Estado (JSON)';
+                }
+            });
+        });
+    </script>
 
 </x-layouts.public>
 

@@ -62,9 +62,14 @@
     </div>
 
     <!-- Pie de Seguridad -->
-    <div class="max-w-md w-full mx-auto text-center text-xs text-outline font-label-code space-y-1">
-        <p>&copy; {{ date('Y') }} ARCHIVUM · Conexión Segura Cifrada SSL / TLS 1.3</p>
-    </div>
+    <footer class="max-w-md w-full mx-auto text-center text-xs text-outline font-label-code space-y-1.5">
+        <p>&copy; {{ date('Y') }} ARCHIVUM — Bibliotheca &amp; Discos · Conexión Segura Cifrada SSL / TLS 1.3</p>
+        <p>
+            <a href="{{ route('public.privacidad') }}" class="text-primary hover:underline font-semibold">Aviso de Privacidad</a>
+            &middot;
+            <a href="{{ route('public.contacto') }}" class="hover:text-primary transition">Contacto &amp; Horarios</a>
+        </p>
+    </footer>
 
 </body>
 </html>

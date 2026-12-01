@@ -179,8 +179,10 @@
                             <tr>
                                 <td colspan="7" class="py-12 text-center text-outline dark:text-purple-300/60 text-xs space-y-2">
                                     <span class="material-symbols-outlined text-outline dark:text-purple-300/40 text-[36px] block">business_center</span>
-                                    <p class="font-medium text-sm text-on-surface dark:text-white">No se encontraron proveedores registrados.</p>
-                                    <p class="text-xs">Utilice el botón "Registrar Proveedor" para incorporar una nueva casa editorial o distribuidor.</p>
+                                    <p class="font-medium text-sm text-on-surface dark:text-white">
+                                        {{ request()->filled('buscar') || request()->filled('estado') ? 'No se encontraron proveedores con los criterios de búsqueda o filtro seleccionados.' : 'No se encontraron proveedores registrados.' }}
+                                    </p>
+                                    <p class="text-xs">Utilice el botón "Registrar Proveedor" o ajuste los filtros para consultar otras casas editoriales o distribuidores.</p>
                                 </td>
                             </tr>
                         @endforelse

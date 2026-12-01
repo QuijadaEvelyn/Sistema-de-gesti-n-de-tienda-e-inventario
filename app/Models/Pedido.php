@@ -97,4 +97,31 @@ class Pedido extends Model
     {
         return $this->hasMany(Envio::class, 'pedido_id');
     }
+
+    /**
+     * Determina si el pedido puede cancelarse según su estatus y etapa de envío:
+     * permitido mientras no esté en 'en_camino', 'entregado' ni 'cancelado'.
+     */
+    public function puedeCancelarse(): bool
+    {
+        if (in_array($this->estatus, ['entregado', 'cancelado'], true)) {
+            return false;
+        }
+
+        $envio = $this->relationLoaded('envios')
+            ? $this->envios->first()
+            : $this->envios()->first();
+
+        if ($envio) {
+            if ($envio->estatus === 'entregado') {
+                return false;
+            }
+
+            if (in_array($envio->estado_actual, ['en_camino', 'entregado'], true)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
 }

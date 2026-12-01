@@ -18,6 +18,20 @@
         </div>
     </div>
 
+    @if (session('status'))
+        <div class="mb-6 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-medium flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px] text-emerald-600 dark:text-emerald-400">check_circle</span>
+            <span>{{ session('status') }}</span>
+        </div>
+    @endif
+
+    @if (session('error'))
+        <div class="mb-6 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-medium flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px] text-rose-600 dark:text-rose-400">error</span>
+            <span>{{ session('error') }}</span>
+        </div>
+    @endif
+
     @if ($errors->any())
         <div class="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
             <ul class="list-disc list-inside space-y-1">
@@ -160,11 +174,26 @@
                         <span class="font-label-code text-xs font-bold text-primary">FOLIO: {{ $pedido->folio }}</span>
                         <span class="text-xs text-outline ml-2">&middot; Guía: {{ $envio?->numero_guia ?? 'En asignación' }}</span>
                         <h2 class="text-base font-bold text-on-surface font-quicksand mt-0.5">
-                            Estado Actual: {{ $infoEtapa['titulo'] }}
+                            Estado Actual: {{ $pedido->estatus === 'cancelado' ? 'Pedido Cancelado' : $infoEtapa['titulo'] }}
                         </h2>
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-label-code font-bold uppercase {{ $pedido->estatus === 'cancelado' ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-700' : ($pedido->estatus === 'pendiente' ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800' : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800') }}">
+                            {{ $pedido->estatus === 'cancelado' ? 'Pedido Cancelado' : ucfirst($pedido->estatus) }}
+                        </span>
                         <span class="font-tabular-data font-bold text-base text-on-surface">${{ number_format((float) $pedido->total, 2) }} MXN</span>
+                        @if ($pedido->puedeCancelarse())
+                            <form method="POST"
+                                  action="{{ route('pedidos.cancelar', $pedido) }}"
+                                  onsubmit="return confirm('¿Estás seguro de que deseas cancelar el pedido {{ $pedido->folio }}? Esta acción liberará los artículos reservados.');">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit"
+                                        class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold uppercase tracking-wider transition cursor-pointer">
+                                    Cancelar Pedido
+                                </button>
+                            </form>
+                        @endif
                         <a href="{{ route('checkout.confirmacion', $pedido) }}" class="px-4 py-2 rounded-xl bg-primary-container hover:bg-primary text-white text-xs font-bold uppercase tracking-wider transition">
                             Rastrear Paquete &rarr;
                         </a>

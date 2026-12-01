@@ -413,7 +413,16 @@
                                     <td class="py-3 px-4 uppercase font-label-code text-xs font-bold">{{ $pedido->estatus }}</td>
                                     <td class="py-3 px-4 text-right font-tabular-data font-bold">${{ number_format((float) $pedido->total, 2) }}</td>
                                     <td class="py-3 px-4 text-right">
-                                        <a href="{{ route('ventas.pedidos.show', $pedido) }}" class="text-xs text-primary font-semibold hover:underline">Inspeccionar</a>
+                                        <div class="inline-flex items-center justify-end gap-2">
+                                            <a href="{{ route('ventas.pedidos.show', $pedido) }}" class="text-xs text-primary font-semibold hover:underline">Inspeccionar</a>
+                                            @if ($pedido->puedeCancelarse())
+                                                <button type="button"
+                                                        onclick="abrirModalCancelarPedido('{{ route('pedidos.cancelar', $pedido) }}', '{{ $pedido->folio }}')"
+                                                        class="px-2.5 py-1 rounded-lg border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-600 hover:text-white dark:hover:bg-rose-700 text-rose-700 dark:text-rose-300 text-[11px] font-bold uppercase tracking-wider transition cursor-pointer">
+                                                    Cancelar Pedido
+                                                </button>
+                                            @endif
+                                        </div>
                                     </td>
                                 </tr>
                             @empty
@@ -544,4 +553,78 @@
             </div>
         @endif
     </div>
+
+    <!-- Modal de Confirmación y Motivo para Cancelar Pedido (Ventas / Admin) -->
+    <div id="modal-cancelar-pedido"
+         class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="modal-cancelar-titulo">
+        <div class="relative w-full max-w-md rounded-2xl bg-white dark:bg-[#171024] border border-purple-200 dark:border-purple-800/70 shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 bg-surface-container-low dark:bg-[#1b132a] border-b border-purple-200/70 dark:border-purple-800/60 flex items-center justify-between">
+                <div>
+                    <h3 id="modal-cancelar-titulo" class="text-sm font-bold text-rose-700 dark:text-rose-300 font-quicksand">
+                        Cancelar Pedido <span id="modal-cancelar-folio" class="font-label-code"></span>
+                    </h3>
+                    <p class="text-[11px] text-on-surface-variant dark:text-purple-200/80">
+                        Se reintegrarán las existencias y se liberarán piezas únicas o reservas.
+                    </p>
+                </div>
+                <button type="button"
+                        onclick="cerrarModalCancelarPedido()"
+                        class="w-8 h-8 rounded-lg text-outline hover:bg-purple-100 dark:hover:bg-purple-900/50 flex items-center justify-center cursor-pointer"
+                        aria-label="Cerrar">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+            <form id="form-cancelar-pedido" method="POST" action="" class="p-5 space-y-4">
+                @csrf
+                @method('PATCH')
+                <div>
+                    <label for="input-motivo-cancelacion" class="block text-[11px] font-label-code uppercase font-bold text-secondary dark:text-purple-200 mb-1.5">
+                        Motivo de cancelación (opcional)
+                    </label>
+                    <textarea id="input-motivo-cancelacion"
+                              name="motivo"
+                              rows="3"
+                              maxlength="500"
+                              placeholder="Ej. Solicitud del cliente, comprobante inválido, falta de pago..."
+                              class="w-full px-3 py-2 rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#1b132a] text-xs text-on-surface dark:text-purple-100 focus:outline-none focus:ring-2 focus:ring-rose-500/30"></textarea>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-purple-100 dark:border-purple-800/60">
+                    <button type="button"
+                            onclick="cerrarModalCancelarPedido()"
+                            class="px-4 py-2 rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-[#1b132a] text-xs font-semibold text-on-surface dark:text-purple-100 hover:bg-purple-50 dark:hover:bg-purple-900/40 transition cursor-pointer">
+                        Volver
+                    </button>
+                    <button type="submit"
+                            class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold uppercase tracking-wider transition cursor-pointer">
+                        Confirmar Cancelación
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function abrirModalCancelarPedido(actionUrl, folio) {
+            const modal = document.getElementById('modal-cancelar-pedido');
+            const form = document.getElementById('form-cancelar-pedido');
+            const folioEl = document.getElementById('modal-cancelar-folio');
+            const motivoEl = document.getElementById('input-motivo-cancelacion');
+            if (!modal || !form) return;
+            form.action = actionUrl;
+            if (folioEl) folioEl.textContent = folio;
+            if (motivoEl) motivoEl.value = '';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function cerrarModalCancelarPedido() {
+            const modal = document.getElementById('modal-cancelar-pedido');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    </script>
 </x-layouts.admin>

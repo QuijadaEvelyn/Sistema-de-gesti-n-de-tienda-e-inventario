@@ -83,7 +83,7 @@ class ProductoController extends Controller
 
         $productos = $baseQuery
             ->latest('id')
-            ->paginate(15)
+            ->paginate(10)
             ->withQueryString();
 
         $catalogos = Schema::hasTable('catalogos')

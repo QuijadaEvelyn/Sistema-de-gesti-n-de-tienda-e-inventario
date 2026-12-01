@@ -4,24 +4,27 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\Bitacora;
 use App\Models\Existencia;
+use App\Models\MovimientoInventario;
 use App\Models\Pago;
 use App\Models\Pedido;
 use App\Models\PiezaUnica;
+use App\Models\Proveedor;
 use App\Models\ReservaStock;
 use App\Models\Sucursal;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Dompdf\Dompdf;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class ReporteInventarioService
 {
     /**
-     * Consulta la valoracion economica del inventario agrupada por sucursal.
-     * Calcula el valor de cada existencia considerando el precio de la variante o, en su defecto,
-     * el precio base del producto.
+     * Consulta el inventario actual y su valoracion economica agrupada por sucursal,
+     * desglosando volumen regular y piezas unicas certificadas.
      *
-     * @return array<int, array{sucursal_id: int, sucursal_nombre: string, total_skus: int, total_unidades: int, valor_total_inventario: float}>
+     * @return array<int, array{sucursal_id: int, sucursal_nombre: string, total_skus: int, unidades_volumen: int, piezas_unicas_total: int, piezas_unicas_disponibles: int, skus_bajo_minimo: int, total_unidades: int, valor_total_inventario: float}>
      */
     public function valoracionPorSucursal(?int $sucursalId = null): array
     {
@@ -34,7 +37,7 @@ class ReporteInventarioService
         $sucursales = $query->with([
             'existencias' => function ($q): void {
                 $q->whereHas('varianteSku.producto', fn ($p) => $p->whereNull('deleted_at')->where('activo', true))
-                    ->with('varianteSku.producto');
+                    ->with(['varianteSku.producto', 'piezasUnicas']);
             },
         ])->get();
 
@@ -42,6 +45,10 @@ class ReporteInventarioService
 
         foreach ($sucursales as $sucursal) {
             $totalSkus = 0;
+            $unidadesVolumen = 0;
+            $piezasUnicasTotal = 0;
+            $piezasUnicasDisponibles = 0;
+            $skusBajoMinimo = 0;
             $totalUnidades = 0;
             $valorTotal = 0.0;
 
@@ -54,16 +61,34 @@ class ReporteInventarioService
 
                 $precioUnitario = (float) ($producto->precio ?? $variante->precio ?? 0.0);
                 $unidades = (int) $existencia->cantidad;
+                $stockMinimo = (int) $existencia->stock_minimo;
+                $piezas = $existencia->piezasUnicas;
+                $esPiezaUnica = $piezas->isNotEmpty();
 
                 $totalSkus++;
                 $totalUnidades += $unidades;
                 $valorTotal += ($unidades * $precioUnitario);
+
+                if ($esPiezaUnica) {
+                    $piezasUnicasTotal += $piezas->count();
+                    $piezasUnicasDisponibles += $piezas->where('estado', 'disponible')->count();
+                } else {
+                    $unidadesVolumen += $unidades;
+                }
+
+                if ($stockMinimo > 0 && $unidades < $stockMinimo) {
+                    $skusBajoMinimo++;
+                }
             }
 
             $reporte[] = [
                 'sucursal_id' => $sucursal->id,
                 'sucursal_nombre' => $sucursal->nombre,
                 'total_skus' => $totalSkus,
+                'unidades_volumen' => $unidadesVolumen,
+                'piezas_unicas_total' => $piezasUnicasTotal,
+                'piezas_unicas_disponibles' => $piezasUnicasDisponibles,
+                'skus_bajo_minimo' => $skusBajoMinimo,
                 'total_unidades' => $totalUnidades,
                 'valor_total_inventario' => round($valorTotal, 2),
             ];
@@ -426,6 +451,580 @@ class ReporteInventarioService
         fclose($handle);
 
         return $contenido;
+    }
+
+    /**
+     * Reporte 1: Ventas agrupadas por periodo (YYYY-MM) y sucursal, excluyendo pedidos cancelados.
+     *
+     * @return array{
+     *     por_periodo_sucursal: list<array{
+     *         periodo: string,
+     *         sucursal_id: int|null,
+     *         sucursal_nombre: string,
+     *         total_pedidos: int,
+     *         unidades_vendidas: int,
+     *         subtotal: float,
+     *         descuentos: float,
+     *         total_ventas: float
+     *     }>,
+     *     pedidos: list<array{
+     *         folio: string,
+     *         cliente: string,
+     *         sucursal: string,
+     *         estatus: string,
+     *         unidades: int,
+     *         subtotal: float,
+     *         descuento: float,
+     *         total: float,
+     *         fecha: string
+     *     }>,
+     *     totales: array{
+     *         total_pedidos: int,
+     *         unidades_vendidas: int,
+     *         ingresos_totales: float
+     *     }
+     * }
+     */
+    public function ventasPorPeriodoYSucursal(?int $sucursalId = null, ?string $fechaInicio = null, ?string $fechaFin = null): array
+    {
+        $sucursalDefault = Sucursal::query()->where('activa', true)->orderBy('id')->first();
+
+        $pedidosQuery = Pedido::query()
+            ->where('estatus', '!=', 'cancelado')
+            ->with([
+                'cliente.usuario',
+                'detalles.varianteSku.producto',
+                'envios.sucursal',
+                'reservasStock.existencia.sucursal',
+            ])
+            ->when($fechaInicio !== null && $fechaInicio !== '', fn (Builder $q) => $q->whereDate('created_at', '>=', $fechaInicio))
+            ->when($fechaFin !== null && $fechaFin !== '', fn (Builder $q) => $q->whereDate('created_at', '<=', $fechaFin))
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+
+        $pedidosRaw = $pedidosQuery->get();
+
+        // Respaldo de sucursal vía movimientos_inventario cuando el pedido no tiene envío ni reserva asociada
+        $pedidoIds = $pedidosRaw->pluck('id')->all();
+        $movimientosPorPedido = ! empty($pedidoIds)
+            ? MovimientoInventario::query()
+                ->with('existencia.sucursal')
+                ->where('referencia_type', Pedido::class)
+                ->whereIn('referencia_id', $pedidoIds)
+                ->get()
+                ->groupBy('referencia_id')
+            : collect();
+
+        $agrupado = [];
+        $pedidosFiltrados = [];
+        $totalPedidos = 0;
+        $totalUnidades = 0;
+        $ingresosTotales = 0.0;
+
+        foreach ($pedidosRaw as $pedido) {
+            $sucursalPedido = $pedido->envios->first()?->sucursal
+                ?? $pedido->reservasStock->first()?->existencia?->sucursal
+                ?? $movimientosPorPedido->get($pedido->id)?->first()?->existencia?->sucursal
+                ?? $sucursalDefault;
+
+            $sucId = $sucursalPedido?->id;
+            $sucNombre = $sucursalPedido?->nombre ?? 'Tienda en Línea / Sede Central';
+
+            if ($sucursalId !== null && (int) $sucId !== $sucursalId) {
+                continue;
+            }
+
+            $periodo = $pedido->created_at?->format('Y-m') ?? now()->format('Y-m');
+            $claveGrupo = $periodo.'|'.($sucId ?? 0).'|'.$sucNombre;
+
+            $unidades = (int) $pedido->detalles->sum('cantidad');
+            $subtotal = round((float) $pedido->subtotal, 2);
+            $descuento = round((float) ($pedido->descuento ?? 0.0), 2);
+            $total = round((float) $pedido->total, 2);
+
+            if (! isset($agrupado[$claveGrupo])) {
+                $agrupado[$claveGrupo] = [
+                    'periodo' => $periodo,
+                    'sucursal_id' => $sucId,
+                    'sucursal_nombre' => $sucNombre,
+                    'total_pedidos' => 0,
+                    'unidades_vendidas' => 0,
+                    'subtotal' => 0.0,
+                    'descuentos' => 0.0,
+                    'total_ventas' => 0.0,
+                ];
+            }
+
+            $agrupado[$claveGrupo]['total_pedidos']++;
+            $agrupado[$claveGrupo]['unidades_vendidas'] += $unidades;
+            $agrupado[$claveGrupo]['subtotal'] = round($agrupado[$claveGrupo]['subtotal'] + $subtotal, 2);
+            $agrupado[$claveGrupo]['descuentos'] = round($agrupado[$claveGrupo]['descuentos'] + $descuento, 2);
+            $agrupado[$claveGrupo]['total_ventas'] = round($agrupado[$claveGrupo]['total_ventas'] + $total, 2);
+
+            $totalPedidos++;
+            $totalUnidades += $unidades;
+            $ingresosTotales = round($ingresosTotales + $total, 2);
+
+            $clienteNombre = trim(($pedido->cliente?->nombre ?? '').' '.($pedido->cliente?->apellidos ?? ''));
+            if ($clienteNombre === '') {
+                $clienteNombre = $pedido->cliente?->usuario?->nombre ?? 'Cliente Registrado';
+            }
+
+            $pedidosFiltrados[] = [
+                'folio' => (string) $pedido->folio,
+                'cliente' => $clienteNombre,
+                'sucursal' => $sucNombre,
+                'estatus' => (string) $pedido->estatus,
+                'unidades' => $unidades,
+                'subtotal' => $subtotal,
+                'descuento' => $descuento,
+                'total' => $total,
+                'fecha' => $pedido->created_at?->format('d/m/Y H:i') ?? 'Reciente',
+            ];
+        }
+
+        return [
+            'por_periodo_sucursal' => array_values($agrupado),
+            'pedidos' => $pedidosFiltrados,
+            'totales' => [
+                'total_pedidos' => $totalPedidos,
+                'unidades_vendidas' => $totalUnidades,
+                'ingresos_totales' => $ingresosTotales,
+            ],
+        ];
+    }
+
+    /**
+     * Genera el contenido CSV (UTF-8 con BOM) del reporte de ventas por periodo y sucursal (excluyendo cancelados).
+     */
+    public function generarCsvVentas(?int $sucursalId = null, ?string $fechaInicio = null, ?string $fechaFin = null): string
+    {
+        $reporteVentas = $this->ventasPorPeriodoYSucursal($sucursalId, $fechaInicio, $fechaFin);
+
+        $handle = fopen('php://temp', 'r+');
+        if ($handle === false) {
+            return '';
+        }
+
+        fwrite($handle, "\xEF\xBB\xBF");
+
+        fputcsv($handle, [
+            'Periodo (YYYY-MM)',
+            'Sucursal',
+            'Pedidos Activos / Pagados',
+            'Unidades Vendidas',
+            'Subtotal (MXN)',
+            'Descuentos (MXN)',
+            'Ventas Netas (MXN)',
+        ]);
+
+        foreach ($reporteVentas['por_periodo_sucursal'] as $grupo) {
+            fputcsv($handle, [
+                $grupo['periodo'],
+                $grupo['sucursal_nombre'],
+                $grupo['total_pedidos'],
+                $grupo['unidades_vendidas'],
+                number_format($grupo['subtotal'], 2, '.', ''),
+                number_format($grupo['descuentos'], 2, '.', ''),
+                number_format($grupo['total_ventas'], 2, '.', ''),
+            ]);
+        }
+
+        fputcsv($handle, []);
+        fputcsv($handle, [
+            'DETALLE DE PEDIDOS (EXCLUYENDO CANCELADOS)',
+            'Cliente',
+            'Sucursal',
+            'Estatus',
+            'Unidades',
+            'Fecha',
+            'Total (MXN)',
+        ]);
+
+        foreach ($reporteVentas['pedidos'] as $ped) {
+            fputcsv($handle, [
+                $ped['folio'],
+                $ped['cliente'],
+                $ped['sucursal'],
+                strtoupper($ped['estatus']),
+                $ped['unidades'],
+                $ped['fecha'],
+                number_format($ped['total'], 2, '.', ''),
+            ]);
+        }
+
+        fputcsv($handle, []);
+        fputcsv($handle, [
+            'TOTAL VENTAS ARCHIVUM',
+            'Pedidos contabilizados: '.$reporteVentas['totales']['total_pedidos'],
+            'Unidades vendidas: '.$reporteVentas['totales']['unidades_vendidas'],
+            '',
+            '',
+            'INGRESOS NETOS (MXN):',
+            number_format($reporteVentas['totales']['ingresos_totales'], 2, '.', ''),
+        ]);
+
+        rewind($handle);
+        $contenido = (string) stream_get_contents($handle);
+        fclose($handle);
+
+        return $contenido;
+    }
+
+    /**
+     * Reporte 3: Historial de movimientos de inventario clasificando entradas, salidas y reintegros por cancelación.
+     *
+     * @return array{
+     *     movimientos: list<array{
+     *         id: int,
+     *         fecha: string,
+     *         sku: string,
+     *         producto: string,
+     *         sucursal: string,
+     *         categoria_movimiento: string,
+     *         etiqueta_movimiento: string,
+     *         cantidad: int,
+     *         motivo: string,
+     *         responsable: string
+     *     }>,
+     *     resumen: array{
+     *         total_entradas: int,
+     *         total_salidas: int,
+     *         total_reintegros_cancelacion: int,
+     *         unidades_entradas: int,
+     *         unidades_salidas: int,
+     *         unidades_reintegradas: int
+     *     }
+     * }
+     */
+    public function historialMovimientosInventario(
+        ?int $sucursalId = null,
+        ?string $fechaInicio = null,
+        ?string $fechaFin = null,
+        int $limite = 40
+    ): array {
+        $baseQuery = MovimientoInventario::query()
+            ->with(['existencia.varianteSku.producto', 'existencia.sucursal', 'usuario', 'proveedor'])
+            ->when($sucursalId !== null, function (Builder $q) use ($sucursalId): void {
+                $q->whereHas('existencia', fn (Builder $ex) => $ex->where('sucursal_id', $sucursalId));
+            })
+            ->when($fechaInicio !== null && $fechaInicio !== '', fn (Builder $q) => $q->whereDate('created_at', '>=', $fechaInicio))
+            ->when($fechaFin !== null && $fechaFin !== '', fn (Builder $q) => $q->whereDate('created_at', '<=', $fechaFin));
+
+        $todos = (clone $baseQuery)->orderByDesc('created_at')->orderByDesc('id')->get();
+
+        $totalEntradas = 0;
+        $totalSalidas = 0;
+        $totalReintegros = 0;
+        $unidadesEntradas = 0;
+        $unidadesSalidas = 0;
+        $unidadesReintegradas = 0;
+        $movimientosNormalizados = [];
+
+        foreach ($todos as $idx => $mov) {
+            $motivoLower = mb_strtolower((string) ($mov->motivo ?? ''));
+            $esReintegroCancelacion = str_contains($motivoLower, 'reintegro')
+                || str_contains($motivoLower, 'cancelac')
+                || ($mov->tipo === 'entrada' && $mov->referencia_type === Pedido::class);
+
+            $cantidad = (int) $mov->cantidad;
+
+            if ($esReintegroCancelacion) {
+                $categoriaMov = 'reintegro_cancelacion';
+                $etiquetaMov = 'REINTEGRO POR CANCELACIÓN';
+                $totalReintegros++;
+                $unidadesReintegradas += abs($cantidad);
+            } elseif ($mov->tipo === 'salida' || ($mov->tipo === 'ajuste' && $cantidad < 0)) {
+                $categoriaMov = 'salida';
+                $etiquetaMov = 'SALIDA';
+                $totalSalidas++;
+                $unidadesSalidas += abs($cantidad);
+            } elseif ($mov->tipo === 'entrada' || ($mov->tipo === 'ajuste' && $cantidad > 0)) {
+                $categoriaMov = 'entrada';
+                $etiquetaMov = 'ENTRADA';
+                $totalEntradas++;
+                $unidadesEntradas += abs($cantidad);
+            } else {
+                $categoriaMov = 'traspaso';
+                $etiquetaMov = strtoupper((string) $mov->tipo);
+            }
+
+            if ($idx < $limite) {
+                $movimientosNormalizados[] = [
+                    'id' => $mov->id,
+                    'fecha' => $mov->created_at?->format('d/m/Y H:i') ?? 'Reciente',
+                    'sku' => (string) ($mov->existencia?->varianteSku?->sku ?? 'SIN-SKU'),
+                    'producto' => (string) ($mov->existencia?->varianteSku?->producto?->nombre ?? 'Producto'),
+                    'sucursal' => (string) ($mov->existencia?->sucursal?->nombre ?? 'Bóveda Central'),
+                    'categoria_movimiento' => $categoriaMov,
+                    'etiqueta_movimiento' => $etiquetaMov,
+                    'cantidad' => $cantidad,
+                    'motivo' => (string) ($mov->motivo ?? 'Movimiento operativo'),
+                    'responsable' => (string) ($mov->usuario?->nombre ?? 'Sistema Automático'),
+                ];
+            }
+        }
+
+        return [
+            'movimientos' => $movimientosNormalizados,
+            'resumen' => [
+                'total_entradas' => $totalEntradas,
+                'total_salidas' => $totalSalidas,
+                'total_reintegros_cancelacion' => $totalReintegros,
+                'unidades_entradas' => $unidadesEntradas,
+                'unidades_salidas' => $unidadesSalidas,
+                'unidades_reintegradas' => $unidadesReintegradas,
+            ],
+        ];
+    }
+
+    /**
+     * Reporte 4: Órdenes de compra y recepciones de mercancía agrupadas por proveedor.
+     *
+     * @return array{
+     *     por_proveedor: list<array{
+     *         proveedor_id: int|null,
+     *         proveedor_nombre: string,
+     *         rfc: string,
+     *         activo: bool,
+     *         total_ordenes: int,
+     *         unidades_recibidas: int,
+     *         monto_estimado: float,
+     *         sucursales: string,
+     *         ultima_recepcion: string
+     *     }>,
+     *     total_ordenes: int,
+     *     total_unidades: int
+     * }
+     */
+    public function ordenesCompraPorProveedor(?int $sucursalId = null, ?string $fechaInicio = null, ?string $fechaFin = null): array
+    {
+        $proveedoresCatalogo = Proveedor::query()->orderBy('nombre')->get();
+
+        $recepciones = MovimientoInventario::query()
+            ->with(['proveedor', 'existencia.varianteSku.producto', 'existencia.sucursal', 'usuario'])
+            ->where('tipo', 'entrada')
+            ->where(function (Builder $q): void {
+                $q->whereNotNull('proveedor_id')
+                    ->orWhere('motivo', 'like', 'Recepci%')
+                    ->orWhere('motivo', 'like', '%orden de compra%');
+            })
+            ->when($sucursalId !== null, function (Builder $q) use ($sucursalId): void {
+                $q->whereHas('existencia', fn (Builder $ex) => $ex->where('sucursal_id', $sucursalId));
+            })
+            ->when($fechaInicio !== null && $fechaInicio !== '', fn (Builder $q) => $q->whereDate('created_at', '>=', $fechaInicio))
+            ->when($fechaFin !== null && $fechaFin !== '', fn (Builder $q) => $q->whereDate('created_at', '<=', $fechaFin))
+            ->orderByDesc('created_at')
+            ->get();
+
+        $grupos = [];
+
+        foreach ($proveedoresCatalogo as $prov) {
+            $grupos['id:'.$prov->id] = [
+                'proveedor_id' => $prov->id,
+                'proveedor_nombre' => $prov->nombre,
+                'rfc' => (string) ($prov->rfc ?: '—'),
+                'activo' => (bool) $prov->activo,
+                'total_ordenes' => 0,
+                'unidades_recibidas' => 0,
+                'monto_estimado' => 0.0,
+                'sucursales_set' => [],
+                'ultima_recepcion' => 'Sin recepciones en periodo',
+            ];
+        }
+
+        $totalOrdenes = 0;
+        $totalUnidades = 0;
+
+        foreach ($recepciones as $rec) {
+            $provId = $rec->proveedor_id;
+            if ($provId !== null && isset($grupos['id:'.$provId])) {
+                $clave = 'id:'.$provId;
+            } else {
+                $nombreExtraido = 'Proveedor Directo / Consignación';
+                if (preg_match('/proveedor:\s*(.+)$/iu', (string) $rec->motivo, $coincidencias)) {
+                    $nombreExtraido = trim($coincidencias[1]);
+                } elseif ($rec->proveedor?->nombre) {
+                    $nombreExtraido = $rec->proveedor->nombre;
+                }
+                $clave = 'manual:'.mb_strtolower($nombreExtraido);
+                if (! isset($grupos[$clave])) {
+                    $grupos[$clave] = [
+                        'proveedor_id' => $provId,
+                        'proveedor_nombre' => $nombreExtraido,
+                        'rfc' => (string) ($rec->proveedor?->rfc ?: '—'),
+                        'activo' => (bool) ($rec->proveedor?->activo ?? true),
+                        'total_ordenes' => 0,
+                        'unidades_recibidas' => 0,
+                        'monto_estimado' => 0.0,
+                        'sucursales_set' => [],
+                        'ultima_recepcion' => 'Sin recepciones',
+                    ];
+                }
+            }
+
+            $unidades = abs((int) $rec->cantidad);
+            $precioUnitario = (float) ($rec->existencia?->varianteSku?->producto?->precio
+                ?? $rec->existencia?->varianteSku?->precio
+                ?? 0.0);
+
+            $grupos[$clave]['total_ordenes']++;
+            $grupos[$clave]['unidades_recibidas'] += $unidades;
+            $grupos[$clave]['monto_estimado'] = round($grupos[$clave]['monto_estimado'] + ($unidades * $precioUnitario), 2);
+
+            $sedeNombre = $rec->existencia?->sucursal?->nombre;
+            if ($sedeNombre) {
+                $grupos[$clave]['sucursales_set'][$sedeNombre] = true;
+            }
+
+            if ($grupos[$clave]['total_ordenes'] === 1 && $rec->created_at) {
+                $grupos[$clave]['ultima_recepcion'] = $rec->created_at->format('d/m/Y H:i');
+            }
+
+            $totalOrdenes++;
+            $totalUnidades += $unidades;
+        }
+
+        $filas = [];
+        foreach ($grupos as $grupo) {
+            $sucursalesLista = array_keys($grupo['sucursales_set']);
+            $filas[] = [
+                'proveedor_id' => $grupo['proveedor_id'],
+                'proveedor_nombre' => $grupo['proveedor_nombre'],
+                'rfc' => $grupo['rfc'],
+                'activo' => $grupo['activo'],
+                'total_ordenes' => $grupo['total_ordenes'],
+                'unidades_recibidas' => $grupo['unidades_recibidas'],
+                'monto_estimado' => $grupo['monto_estimado'],
+                'sucursales' => ! empty($sucursalesLista) ? implode(', ', $sucursalesLista) : '—',
+                'ultima_recepcion' => $grupo['ultima_recepcion'],
+            ];
+        }
+
+        usort($filas, fn (array $a, array $b): int => $b['unidades_recibidas'] <=> $a['unidades_recibidas']);
+
+        return [
+            'por_proveedor' => $filas,
+            'total_ordenes' => $totalOrdenes,
+            'total_unidades' => $totalUnidades,
+        ];
+    }
+
+    /**
+     * Reporte 5: Pedidos cancelados con motivo declarado y usuario responsable (desde Bitácora y Movimientos).
+     *
+     * @return Collection<int, array{
+     *     pedido_id: int,
+     *     folio: string,
+     *     cliente: string,
+     *     sucursal: string,
+     *     unidades: int,
+     *     total: float,
+     *     motivo: string,
+     *     usuario_responsable: string,
+     *     rol_responsable: string,
+     *     fecha_cancelacion: string
+     * }>
+     */
+    public function pedidosCanceladosConResponsable(?int $sucursalId = null, ?string $fechaInicio = null, ?string $fechaFin = null): Collection
+    {
+        $pedidos = Pedido::query()
+            ->where('estatus', 'cancelado')
+            ->with([
+                'cliente.usuario',
+                'detalles',
+                'envios.sucursal',
+                'reservasStock.existencia.sucursal',
+            ])
+            ->when($fechaInicio !== null && $fechaInicio !== '', fn (Builder $q) => $q->whereDate('updated_at', '>=', $fechaInicio))
+            ->when($fechaFin !== null && $fechaFin !== '', fn (Builder $q) => $q->whereDate('updated_at', '<=', $fechaFin))
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->get();
+
+        if ($pedidos->isEmpty()) {
+            return collect();
+        }
+
+        $pedidoIds = $pedidos->pluck('id')->all();
+
+        $bitacorasCancelacion = Bitacora::query()
+            ->with('usuario')
+            ->where('tabla_afectada', 'pedidos')
+            ->whereIn('accion', ['PEDIDO_CANCELADO', 'PEDIDO_CANCELACION'])
+            ->whereIn('registro_id', $pedidoIds)
+            ->orderByDesc('id')
+            ->get()
+            ->groupBy('registro_id')
+            ->map(fn (Collection $items) => $items->first());
+
+        $movimientosReintegro = MovimientoInventario::query()
+            ->with(['usuario', 'existencia.sucursal'])
+            ->where('referencia_type', Pedido::class)
+            ->whereIn('referencia_id', $pedidoIds)
+            ->orderByDesc('id')
+            ->get()
+            ->groupBy('referencia_id');
+
+        $sucursalDefault = Sucursal::query()->where('activa', true)->orderBy('id')->first();
+        $resultado = collect();
+
+        foreach ($pedidos as $pedido) {
+            /** @var Bitacora|null $bitacora */
+            $bitacora = $bitacorasCancelacion->get($pedido->id);
+            $movimiento = $movimientosReintegro->get($pedido->id)?->first();
+
+            $sucursalPedido = $pedido->envios->first()?->sucursal
+                ?? $pedido->reservasStock->first()?->existencia?->sucursal
+                ?? $movimiento?->existencia?->sucursal
+                ?? $sucursalDefault;
+
+            if ($sucursalId !== null && (int) ($sucursalPedido?->id ?? 0) !== $sucursalId) {
+                continue;
+            }
+
+            $detalleAudit = is_array($bitacora?->detalle) ? $bitacora->detalle : [];
+            $motivo = trim((string) ($detalleAudit['motivo'] ?? ''));
+
+            if ($motivo === '' && $movimiento && preg_match('/Motivo:\s*(.+)$/iu', (string) $movimiento->motivo, $matches)) {
+                $motivo = trim($matches[1]);
+            }
+            if ($motivo === '') {
+                $motivo = 'Cancelación administrativa / liberación de stock';
+            }
+
+            $usuarioResponsable = $bitacora?->usuario?->nombre
+                ?? $movimiento?->usuario?->nombre
+                ?? $pedido->cliente?->usuario?->nombre
+                ?? 'Administración';
+
+            $rolResponsable = (string) ($detalleAudit['rol_responsable'] ?? ($bitacora?->usuario?->roles?->pluck('nombre')->implode(', ') ?: 'operador'));
+
+            $clienteNombre = trim(($pedido->cliente?->nombre ?? '').' '.($pedido->cliente?->apellidos ?? ''));
+            if ($clienteNombre === '') {
+                $clienteNombre = $pedido->cliente?->usuario?->nombre ?? 'Cliente Registrado';
+            }
+
+            $fechaCancelacion = $bitacora?->created_at?->format('d/m/Y H:i')
+                ?? $pedido->updated_at?->format('d/m/Y H:i')
+                ?? $pedido->created_at?->format('d/m/Y H:i')
+                ?? 'Reciente';
+
+            $resultado->push([
+                'pedido_id' => $pedido->id,
+                'folio' => (string) $pedido->folio,
+                'cliente' => $clienteNombre,
+                'sucursal' => $sucursalPedido?->nombre ?? 'Tienda en Línea / Sede Central',
+                'unidades' => (int) $pedido->detalles->sum('cantidad'),
+                'total' => round((float) $pedido->total, 2),
+                'motivo' => $motivo,
+                'usuario_responsable' => $usuarioResponsable,
+                'rol_responsable' => strtoupper($rolResponsable),
+                'fecha_cancelacion' => $fechaCancelacion,
+            ]);
+        }
+
+        return $resultado;
     }
 
     /**

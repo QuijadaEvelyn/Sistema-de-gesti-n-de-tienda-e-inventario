@@ -112,12 +112,12 @@
         <!-- Fila Inferior de Copyright y Datos Legales -->
         <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-label-code text-on-surface-variant">
             <div>
-                &copy; {{ date('Y') }} ARCHIVUM S.A. de C.V. Todos los derechos reservados.
+                &copy; {{ date('Y') }} ARCHIVUM — Bibliotheca &amp; Discos (ARCHIVUM S.A. de C.V.). Todos los derechos reservados.
             </div>
-            <div class="flex items-center gap-6">
+            <div class="flex flex-wrap items-center gap-6">
                 <a href="{{ route('public.contacto') }}" class="hover:text-primary transition">Contacto &amp; Horarios</a>
                 <a href="{{ route('public.nosotros') }}" class="hover:text-primary transition">Conoce más de nosotros</a>
-                <a href="{{ route('public.privacidad') }}" class="hover:text-primary transition">Aviso de Privacidad</a>
+                <a href="{{ route('public.privacidad') }}" class="hover:text-primary font-semibold transition">Aviso de Privacidad</a>
             </div>
         </div>
 

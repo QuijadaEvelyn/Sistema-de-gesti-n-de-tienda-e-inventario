@@ -148,6 +148,105 @@ class AuthControllersTest extends TestCase
         ]);
     }
 
+    public function test_rate_limiting_bloquea_sesenta_segundos_por_correo_e_ip_con_mensaje_en_espanol(): void
+    {
+        $this->freezeTime();
+
+        $usuario = Usuario::create([
+            'nombre' => 'Cliente Throttle',
+            'email' => 'bloqueo@test.com',
+            'password' => Hash::make('password123'),
+            'activo' => true,
+        ]);
+        $usuario->asignarRol('cliente');
+
+        RateLimiter::clear('bloqueo@test.com|127.0.0.1');
+        RateLimiter::clear('bloqueo@test.com|10.0.0.25');
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', [
+                'email' => 'bloqueo@test.com',
+                'password' => 'clave_erronea',
+            ]);
+        }
+
+        // Al superar los 5 intentos, incluso con la contraseña correcta se bloquea durante 60 segundos
+        $blockedResponse = $this->post('/login', [
+            'email' => 'bloqueo@test.com',
+            'password' => 'password123',
+        ]);
+
+        $blockedResponse->assertSessionHasErrors([
+            'email' => 'Demasiados intentos de inicio de sesión. Por favor, intenta de nuevo en 60 segundos.',
+        ]);
+        $this->assertGuest();
+
+        // Petición AJAX/JSON del drawer también devuelve el error de validación en el campo email
+        $jsonBlockedResponse = $this->postJson('/login', [
+            'email' => 'bloqueo@test.com',
+            'password' => 'password123',
+        ]);
+
+        $jsonBlockedResponse->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'email' => 'Demasiados intentos de inicio de sesión. Por favor, intenta de nuevo en 60 segundos.',
+            ]);
+
+        // Otra IP con el mismo correo no está bloqueada (clave compuesta correo + IP)
+        $differentIpResponse = $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.25'])
+            ->post('/login', [
+                'email' => 'bloqueo@test.com',
+                'password' => 'clave_erronea',
+            ]);
+
+        $differentIpResponse->assertSessionHasErrors([
+            'email' => 'Las credenciales proporcionadas no coinciden con nuestros registros.',
+        ]);
+
+        // Transcurridos los 60 segundos del bloqueo temporal, el usuario puede iniciar sesión normalmente
+        $this->travel(61)->seconds();
+
+        $successResponse = $this->post('/login', [
+            'email' => 'bloqueo@test.com',
+            'password' => 'password123',
+        ]);
+
+        $successResponse->assertRedirect(route('public.home'));
+        $this->assertAuthenticatedAs($usuario);
+    }
+
+    public function test_inicio_de_sesion_exitoso_limpia_contador_de_rate_limiter(): void
+    {
+        $usuario = Usuario::create([
+            'nombre' => 'Cliente Reset Contador',
+            'email' => 'limpiar@test.com',
+            'password' => Hash::make('password123'),
+            'activo' => true,
+        ]);
+        $usuario->asignarRol('cliente');
+
+        $throttleKey = 'limpiar@test.com|127.0.0.1';
+        RateLimiter::clear($throttleKey);
+
+        for ($i = 0; $i < 4; $i++) {
+            $this->post('/login', [
+                'email' => 'limpiar@test.com',
+                'password' => 'clave_erronea',
+            ]);
+        }
+
+        $this->assertSame(4, RateLimiter::attempts($throttleKey));
+
+        $loginResponse = $this->post('/login', [
+            'email' => 'limpiar@test.com',
+            'password' => 'password123',
+        ]);
+
+        $loginResponse->assertRedirect(route('public.home'));
+        $this->assertAuthenticatedAs($usuario);
+        $this->assertSame(0, RateLimiter::attempts($throttleKey));
+    }
+
     public function test_cierre_de_sesion_exitoso(): void
     {
         $usuario = Usuario::create([

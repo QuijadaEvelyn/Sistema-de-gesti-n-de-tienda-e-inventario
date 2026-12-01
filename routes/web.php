@@ -20,6 +20,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\CatalogoPublicoController;
 use App\Http\Controllers\CheckoutSimuladoController;
+use App\Http\Controllers\PedidoController;
 use App\Http\Middleware\IsolateTabSession;
 use App\Models\Usuario;
 use Illuminate\Http\Request;
@@ -152,6 +153,7 @@ Route::prefix('admin')
             Route::get('/', [DashboardController::class, 'index'])->name('admin.dashboard');
             Route::get('/reportes', [ReporteController::class, 'index'])->name('admin.reportes');
             Route::get('/reportes/exportar/csv', [ReporteController::class, 'exportarCsv'])->name('admin.reportes.csv');
+            Route::get('/reportes/exportar/ventas-csv', [ReporteController::class, 'exportarVentasCsv'])->name('admin.reportes.ventas.csv');
             Route::get('/reportes/exportar/pdf', [ReporteController::class, 'exportarPdf'])->name('admin.reportes.pdf');
         });
 
@@ -319,3 +321,19 @@ Route::prefix('mi-cuenta')
 Route::get('/mis-pedidos', [CheckoutSimuladoController::class, 'misPedidos'])
     ->middleware(['auth', 'rol:cliente'])
     ->name('cliente.mis-pedidos');
+
+// Cancelación transaccional de pedidos (Cliente dueño en estado pendiente, o Ventas/Admin antes de completarse)
+Route::match(['patch', 'post'], '/pedidos/{pedido}/cancelar', [PedidoController::class, 'cancelar'])
+    ->middleware('auth')
+    ->name('pedidos.cancelar');
+
+// =========================================================================
+// 5. Endpoints JSON Protegidos para Actualización Dinámica vía fetch()
+// =========================================================================
+Route::prefix('api')->middleware('auth')->group(function (): void {
+    Route::get('/pedidos/{pedido}/estado', [PedidoController::class, 'estadoJson'])
+        ->name('api.pedidos.estado');
+
+    Route::get('/inventario/resumen-sucursal', [InventarioController::class, 'resumenSucursalJson'])
+        ->name('api.inventario.resumen-sucursal');
+});

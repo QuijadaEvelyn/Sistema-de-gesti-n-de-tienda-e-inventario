@@ -46,7 +46,7 @@ class VentasController extends Controller
     public function pedidos(Request $request): View
     {
         $pedidos = Pedido::query()
-            ->with('cliente')
+            ->with(['cliente', 'envios'])
             ->when($request->filled('estatus'), fn (Builder $q) => $q->where('estatus', $request->string('estatus')))
             ->when($request->filled('buscar'), fn (Builder $q) => $q->where('folio', 'like', '%'.$request->string('buscar')->trim().'%'))
             ->latest()

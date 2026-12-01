@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Bitacora;
 use App\Models\Sucursal;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -14,16 +15,36 @@ use Illuminate\View\View;
 class SucursalController extends Controller
 {
     /**
-     * Listado de sucursales y sedes con su volumen de existencias.
+     * Listado paginado de sucursales y sedes con buscador, filtro por estado y volumen de existencias.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
+        $estadoFiltro = $request->string('estado')->lower()->trim()->toString() ?: 'todas';
+        $buscar = $request->string('buscar')->trim()->toString();
+
+        $sucursales = Sucursal::query()
+            ->withCount('existencias')
+            ->withSum('existencias as unidades_totales', 'cantidad')
+            ->when($estadoFiltro === 'activas', fn (Builder $q) => $q->where('activa', true))
+            ->when($estadoFiltro === 'inactivas', fn (Builder $q) => $q->where('activa', false))
+            ->when($buscar !== '', function (Builder $q) use ($buscar): void {
+                $termino = "%{$buscar}%";
+                $q->where(function (Builder $sub) use ($termino): void {
+                    $sub->where('nombre', 'like', $termino)
+                        ->orWhere('direccion', 'like', $termino)
+                        ->orWhere('telefono', 'like', $termino);
+                });
+            })
+            ->orderBy('nombre')
+            ->paginate(10)
+            ->withQueryString();
+
         return view('admin.sucursales.index', [
-            'sucursales' => Sucursal::query()
-                ->withCount('existencias')
-                ->withSum('existencias as unidades_totales', 'cantidad')
-                ->orderBy('nombre')
-                ->get(),
+            'sucursales' => $sucursales,
+            'estadoFiltro' => $estadoFiltro,
+            'totalSucursales' => Sucursal::count(),
+            'totalActivas' => Sucursal::where('activa', true)->count(),
+            'totalInactivas' => Sucursal::where('activa', false)->count(),
         ]);
     }
 
@@ -38,7 +59,12 @@ class SucursalController extends Controller
             'telefono' => ['nullable', 'string', 'max:20'],
         ]);
 
-        $sucursal = Sucursal::create([...$validated, 'activa' => true]);
+        $sucursal = Sucursal::create([
+            'nombre' => $validated['nombre'],
+            'direccion' => $validated['direccion'] ?? 'Sin dirección registrada',
+            'telefono' => $validated['telefono'] ?? null,
+            'activa' => true,
+        ]);
 
         $this->registrarBitacora($request, 'SUCURSAL_CREADA', $sucursal);
 

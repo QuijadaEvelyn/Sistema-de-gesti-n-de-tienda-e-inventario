@@ -34,18 +34,17 @@ class EmpleadoController extends Controller
     ];
 
     /**
-     * Muestra el listado de empleados registrados en el sistema.
+     * Muestra el catálogo paginado de usuarios y personal del sistema con buscador y filtros.
      */
     public function index(Request $request): View|JsonResponse
     {
-        $query = Usuario::query()
-            ->with('roles')
-            ->whereHas('roles', function ($q): void {
-                $q->whereIn('nombre', self::ROLES_EMPLEADOS);
-            });
+        $rolesFiltroDisponibles = [...self::ROLES_EMPLEADOS, 'cliente'];
+        $estadoFiltro = $request->string('estado')->lower()->trim()->toString();
+
+        $query = Usuario::query()->with('roles');
 
         // Filtro por término de búsqueda (nombre o correo)
-        if ($buscar = $request->input('buscar')) {
+        if ($buscar = $request->string('buscar')->trim()->toString()) {
             $query->where(function ($q) use ($buscar): void {
                 $q->where('nombre', 'like', "%{$buscar}%")
                     ->orWhere('email', 'like', "%{$buscar}%");
@@ -53,30 +52,39 @@ class EmpleadoController extends Controller
         }
 
         // Filtro por rol específico
-        if ($rolFiltro = $request->input('rol')) {
+        if ($rolFiltro = $request->string('rol')->trim()->toString()) {
             $query->whereHas('roles', function ($q) use ($rolFiltro): void {
                 $q->where('nombre', $rolFiltro);
             });
         }
 
-        // Filtro por estatus de actividad
-        if ($request->has('activo')) {
+        // Filtro por estatus de actividad (soporta tanto `estado=activos|inactivos` como `activo=1|0`)
+        if ($estadoFiltro === 'activos') {
+            $query->where('activo', true);
+        } elseif ($estadoFiltro === 'inactivos' || $estadoFiltro === 'baja') {
+            $query->where('activo', false);
+        } elseif ($request->filled('activo')) {
             $query->where('activo', $request->boolean('activo'));
         }
 
-        $empleados = $query->orderBy('nombre')->paginate(15)->withQueryString();
+        $empleados = $query->orderBy('nombre')->paginate(10)->withQueryString();
 
         if ($request->expectsJson()) {
             return response()->json([
                 'status' => 'success',
                 'data' => $empleados,
-                'roles_disponibles' => self::ROLES_EMPLEADOS,
+                'roles_disponibles' => $rolesFiltroDisponibles,
             ]);
         }
 
         return view('admin.empleados.index', [
             'empleados' => $empleados,
-            'rolesDisponibles' => self::ROLES_EMPLEADOS,
+            'rolesDisponibles' => $rolesFiltroDisponibles,
+            'rolesEmpleados' => self::ROLES_EMPLEADOS,
+            'estadoFiltro' => $estadoFiltro ?: 'todos',
+            'totalUsuarios' => Usuario::count(),
+            'totalActivos' => Usuario::where('activo', true)->count(),
+            'totalInactivos' => Usuario::where('activo', false)->count(),
         ]);
     }
 

@@ -11,18 +11,70 @@ use App\Models\Existencia;
 use App\Models\MovimientoInventario;
 use App\Models\Sucursal;
 use App\Models\VarianteSku;
+use App\Services\ReporteInventarioService;
 use App\Services\SucursalContextoService;
 use App\Services\TransferenciaStockService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
 
 class InventarioController extends Controller
 {
+    /**
+     * Endpoint JSON protegido que devuelve el resumen de inventario por sucursal en tiempo real.
+     */
+    public function resumenSucursalJson(
+        Request $request,
+        SucursalContextoService $contextoService,
+        ReporteInventarioService $reporteService
+    ): JsonResponse {
+        $usuario = $request->user();
+
+        if (! $usuario) {
+            return response()->json([
+                'status' => 'unauthenticated',
+                'message' => 'Autenticación requerida.',
+            ], 401);
+        }
+
+        if (! $usuario->esAdmin() && ! $usuario->esEmpleado() && ! Gate::forUser($usuario)->allows('ver-inventario')) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'No tienes autorización para consultar el resumen de inventario.',
+            ], 403);
+        }
+
+        $sucursalActiva = $contextoService->resolverSucursalAdmin($request, $usuario);
+        $sucursalId = $sucursalActiva?->id;
+
+        $resumen = $reporteService->resumenEstadoAcervo($sucursalId);
+        $rotacion = $reporteService->rotacionPiezasUnicas($sucursalId);
+
+        return response()->json([
+            'status' => 'success',
+            'sucursal' => [
+                'id' => $sucursalId,
+                'nombre' => $sucursalActiva?->nombre ?? 'Todas las Sucursales (Vista Global)',
+            ],
+            'metricas' => [
+                'total_skus' => $resumen['total_skus'],
+                'total_unidades' => $resumen['total_unidades_boveda'],
+                'piezas_unicas_disponibles' => $rotacion['total_disponibles'],
+                'piezas_unicas_totales' => $rotacion['total_piezas'],
+                'alertas_stock_bajo' => $resumen['alertas_stock_bajo'],
+                'skus_agotados' => $resumen['skus_agotados'],
+                'valor_total_acervo' => $resumen['valor_total_acervo'],
+            ],
+            'consultado_en' => now()->format('H:i:s'),
+        ]);
+    }
+
     /**
      * Inventario Unificado: existencias por sucursal con filtros de búsqueda,
      * sucursal y alerta de stock mínimo.
