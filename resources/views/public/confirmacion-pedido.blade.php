@@ -183,6 +183,14 @@
             @endforeach
         </div>
 
+        <div class="pt-4">
+            <x-tienda.mapa-ruta-envio
+                mapId="mapa-confirmacion"
+                :origenNombre="'Sucursal Central Bellas Artes'"
+                :destinoNombre="'Destino del Pedido #' . $pedido->id . ' (' . ($pedido->direccion?->codigo_postal ? 'CP ' . $pedido->direccion->codigo_postal : 'CDMX') . ')'"
+            />
+        </div>
+
         <!-- Bitácora Cronológica de Hitos del Envío -->
         <div id="bitacora-custodia-section"
              class="{{ ($envio && $envio->historial->isNotEmpty()) ? '' : 'hidden' }} pt-4 border-t border-purple-100 dark:border-purple-800/60 space-y-3">

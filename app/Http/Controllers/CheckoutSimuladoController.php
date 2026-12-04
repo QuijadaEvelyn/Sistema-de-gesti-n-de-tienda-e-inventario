@@ -1841,12 +1841,28 @@ class CheckoutSimuladoController extends Controller
             $clienteActual = Cliente::with(['pedidos', 'clienteFrecuente'])->where('usuario_id', auth()->id())->first();
         }
 
-        if (Schema::hasTable('pedidos')) {
-            $idsSesion = session('pedidos_recientes', []);
-            $clienteId = $clienteActual?->id;
+        $idsSesion = session('pedidos_recientes', []);
+        $clienteId = $clienteActual?->id;
 
-            if ($clienteId || ! empty($idsSesion)) {
-                $pedidos = Pedido::with([
+        if ($clienteId || ! empty($idsSesion)) {
+            $sucursalesActivas = ! app()->environment('testing')
+                ? Sucursal::on('mysql')->where('activa', true)->whereNotNull('db_database')->orderBy('id')->get()
+                : collect([null]);
+
+            $prevConfig = config('database.connections.sucursal');
+            $envioService = app(EnvioService::class);
+            $vistos = [];
+
+            foreach ($sucursalesActivas as $suc) {
+                if ($suc !== null) {
+                    SucursalTenantService::conectar($suc);
+                }
+
+                if (! Schema::connection('sucursal')->hasTable('pedidos')) {
+                    continue;
+                }
+
+                $lote = Pedido::on('sucursal')->with([
                     'detalles.varianteSku.producto',
                     'detalles.devoluciones',
                     'devoluciones.detallePedido.varianteSku.producto',
@@ -1864,8 +1880,13 @@ class CheckoutSimuladoController extends Controller
                     ->latest()
                     ->get();
 
-                $envioService = app(EnvioService::class);
-                foreach ($pedidos as $pedidoActivo) {
+                foreach ($lote as $pedidoActivo) {
+                    $clave = $pedidoActivo->folio ?: ('id_'.$pedidoActivo->id);
+                    if (isset($vistos[$clave])) {
+                        continue;
+                    }
+                    $vistos[$clave] = true;
+
                     if (! in_array($pedidoActivo->estatus, ['cancelado', 'entregado'], true)) {
                         $envioService->sincronizarAvancePorTiempo($pedidoActivo);
                         $pedidoActivo->refresh();
@@ -1874,7 +1895,17 @@ class CheckoutSimuladoController extends Controller
                             'pagos',
                         ]);
                     }
+
+                    $pedidos->push($pedidoActivo);
                 }
+            }
+
+            $pedidos = $pedidos->sortByDesc('created_at')->values();
+
+            if (! app()->environment('testing') && is_array($prevConfig)) {
+                config(['database.connections.sucursal' => $prevConfig]);
+                DB::purge('sucursal');
+                DB::reconnect('sucursal');
             }
         }
 

@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Services\SucursalTenantService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 
 class Pedido extends Model
 {
@@ -42,6 +44,51 @@ class Pedido extends Model
             'descuento' => 'decimal:2',
             'total' => 'decimal:2',
         ];
+    }
+
+    /**
+     * Resuelve el Route Model Binding de Pedido buscando en la sucursal activa
+     * y, si no aparece, recorriendo los esquemas aislados de todas las sucursales activas.
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        if (app()->environment('testing')) {
+            return parent::resolveRouteBinding($value, $field);
+        }
+
+        $column = $field ?? $this->getRouteKeyName();
+        $sucursalPreferidaId = request()->query('sucursal_id')
+            ?? (request()->hasSession() ? request()->session()->get('ultimo_pedido_sucursal_id') : null);
+
+        if ($sucursalPreferidaId) {
+            $sucPreferida = Sucursal::on('mysql')->find((int) $sucursalPreferidaId);
+            if ($sucPreferida) {
+                SucursalTenantService::conectar($sucPreferida);
+                $found = self::on('sucursal')->where($column, $value)->first();
+                if ($found) {
+                    return $found;
+                }
+            }
+        }
+
+        $sucursales = Sucursal::on('mysql')
+            ->where('activa', true)
+            ->whereNotNull('db_database')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($sucursales as $suc) {
+            SucursalTenantService::conectar($suc);
+            if (! Schema::connection('sucursal')->hasTable('pedidos')) {
+                continue;
+            }
+            $found = self::on('sucursal')->where($column, $value)->first();
+            if ($found) {
+                return $found;
+            }
+        }
+
+        return null;
     }
 
     /**

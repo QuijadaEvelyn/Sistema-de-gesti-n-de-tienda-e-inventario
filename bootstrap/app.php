@@ -34,6 +34,14 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->prependToPriorityList(
             before: [
+                SubstituteBindings::class,
+                CheckRole::class,
+            ],
+            prepend: SwitchBranchDatabase::class,
+        );
+
+        $middleware->prependToPriorityList(
+            before: [
                 ShareErrorsFromSession::class,
                 AuthenticatesRequests::class,
                 Authenticate::class,

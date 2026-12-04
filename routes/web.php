@@ -47,6 +47,7 @@ Route::middleware('reservas.liberar')->group(function (): void {
     Route::get('/contacto', [CatalogoPublicoController::class, 'contacto'])->name('public.contacto');
     Route::post('/contacto', [CatalogoPublicoController::class, 'enviarMensajeContacto'])->name('public.contacto.enviar');
     Route::get('/aviso-de-privacidad', [CatalogoPublicoController::class, 'privacidad'])->name('public.privacidad');
+    Route::post('/api/envios/cotizar', [\App\Http\Controllers\EnvioSimuladoController::class, 'cotizar'])->name('api.envios.cotizar');
 
     // Selector global síncrono de Sucursal Activa y Temporalidad (Público y Panel de Gestión)
     Route::post('/contexto/sucursal', [DashboardController::class, 'cambiarContexto'])->name('sucursal.cambiar');

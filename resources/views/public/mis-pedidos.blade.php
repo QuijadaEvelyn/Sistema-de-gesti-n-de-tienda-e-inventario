@@ -433,4 +433,14 @@
         </script>
     @endpush
 
+    @if ($pedidos->isNotEmpty())
+        <div class="mb-6">
+            <x-tienda.mapa-ruta-envio
+                mapId="mapa-mis-pedidos"
+                :origenNombre="'Sucursal Central Bellas Artes'"
+                :destinoNombre="'Entrega de Pedido #' . $pedidos->first()->id"
+            />
+        </div>
+    @endif
+
 </x-layouts.public>

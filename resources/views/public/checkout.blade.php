@@ -129,8 +129,39 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-label-code uppercase text-on-surface mb-1">Código Postal</label>
-                                <input type="text" name="codigo_postal" value="{{ old('codigo_postal', '06700') }}" required class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm" />
+                                <input type="text" id="checkout-codigo-postal" name="codigo_postal" maxlength="5" value="{{ old('codigo_postal', '06700') }}" required class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm font-mono" />
+                                <p id="checkout-cp-status" class="text-[11px] text-purple-700 mt-1 font-medium"></p>
                             </div>
+                        </div>
+
+                        <input type="hidden" name="tipo_envio" id="input-tipo-envio" value="estandar" />
+                        <input type="hidden" name="costo_envio" id="input-costo-envio" value="0" />
+                        <input type="hidden" name="lat_destino" id="input-lat-destino" value="19.4194" />
+                        <input type="hidden" name="lng_destino" id="input-lng-destino" value="-99.1627" />
+                        <input type="hidden" name="distancia_km" id="input-distancia-km" value="4.2" />
+
+                        {{-- Cotizador Dinámico de Paquetería Tipo Amazon --}}
+                        <div class="pt-3 space-y-3">
+                            <div class="flex items-center justify-between border-b border-purple-100 pb-2">
+                                <h3 class="text-sm font-bold text-on-surface font-quicksand flex items-center gap-2">
+                                    <span class="material-symbols-outlined text-primary text-[19px]">local_shipping</span>
+                                    <span>Elige tu Modalidad de Envío (Cotización en Vivo)</span>
+                                </h3>
+                                <span id="checkout-distancia-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800">
+                                    Calculando ruta...
+                                </span>
+                            </div>
+
+                            <div id="checkout-opciones-envio" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div class="col-span-full text-xs text-slate-500 py-4 text-center">
+                                    Ingresa tu código postal de 5 dígitos para cotizar tarifas en tiempo real...
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Vista Previa en Vivo del Mapa de Ruta --}}
+                        <div class="pt-2">
+                            <x-tienda.mapa-ruta-envio mapId="mapa-checkout" :modoCompacto="true" />
                         </div>
                     </div>
 
@@ -176,7 +207,7 @@
 
                     <button type="submit" class="btn-glass-purple w-full py-4 px-6 rounded-xl font-bold uppercase tracking-wider text-xs shadow-md flex items-center justify-center gap-2">
                         <span class="material-symbols-outlined text-[20px]">verified</span>
-                        <span>Confirmar y Procesar Pago Simulado (${{ number_format($carrito['total'], 2) }} MXN)</span>
+                        <span id="checkout-btn-total">Confirmar y Procesar Pago Simulado (${{ number_format($carrito['total'], 2) }} MXN)</span>
                     </button>
                 </form>
             </div>
@@ -278,7 +309,7 @@
                         </div>
                         <div class="flex justify-between text-on-surface-variant">
                             <span>Envío Seguro &amp; Empaque Protegido:</span>
-                            <span class="text-emerald-700 font-semibold">Envío Gratis</span>
+                            <span id="checkout-costo-envio" class="text-purple-700 font-semibold font-tabular-data">$0.00 MXN</span>
                         </div>
                         <div class="flex justify-between text-base font-bold text-on-surface pt-2 border-t border-purple-100">
                             <span>Total a Pagar:</span>
@@ -289,6 +320,129 @@
             </div>
 
         </div>
+
+        <script>
+        (function () {
+            const subtotalBase = @json((float) ($carrito['total'] ?? 0));
+            const endpointCotizar = @json(route('api.envios.cotizar'));
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || @json(csrf_token());
+
+            const inputCp = document.getElementById('checkout-codigo-postal');
+            const statusCp = document.getElementById('checkout-cp-status');
+            const badgeDist = document.getElementById('checkout-distancia-badge');
+            const contOpciones = document.getElementById('checkout-opciones-envio');
+
+            const elCostoEnvio = document.getElementById('checkout-costo-envio');
+            const elTotal = document.getElementById('checkout-total');
+            const elBtnTotal = document.getElementById('checkout-btn-total');
+
+            const hidTipo = document.getElementById('input-tipo-envio');
+            const hidCosto = document.getElementById('input-costo-envio');
+            const hidLat = document.getElementById('input-lat-destino');
+            const hidLng = document.getElementById('input-lng-destino');
+            const hidDist = document.getElementById('input-distancia-km');
+
+            let opcionesActuales = [];
+            let opcionSeleccionada = 'estandar';
+
+            function formatoMXN(n) {
+                return '$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' MXN';
+            }
+
+            function aplicarOpcion(codigo) {
+                const op = opcionesActuales.find((o) => o.codigo === codigo) || opcionesActuales[0];
+                if (!op) return;
+                opcionSeleccionada = op.codigo;
+
+                const totalFinal = subtotalBase + Number(op.precio);
+                if (elCostoEnvio) elCostoEnvio.textContent = formatoMXN(op.precio);
+                if (elTotal) elTotal.textContent = formatoMXN(totalFinal);
+                if (elBtnTotal) elBtnTotal.textContent = `Confirmar y Procesar Pago Simulado (${formatoMXN(totalFinal)})`;
+                if (hidTipo) hidTipo.value = op.codigo;
+                if (hidCosto) hidCosto.value = op.precio;
+
+                contOpciones?.querySelectorAll('[data-envio-card]').forEach((card) => {
+                    const activo = card.dataset.envioCard === op.codigo;
+                    card.className = activo
+                        ? 'p-3.5 rounded-2xl border-2 border-purple-600 bg-purple-50/80 shadow-sm cursor-pointer transition text-left flex flex-col justify-between gap-2'
+                        : 'p-3.5 rounded-2xl border border-purple-200/80 bg-white hover:border-purple-400 cursor-pointer transition text-left flex flex-col justify-between gap-2';
+                });
+            }
+
+            function renderizarOpciones(opciones) {
+                if (!contOpciones) return;
+                opcionesActuales = opciones;
+                contOpciones.innerHTML = opciones.map((op) => `
+                    <button type="button" data-envio-card="${op.codigo}" class="p-3.5 rounded-2xl border border-purple-200/80 bg-white hover:border-purple-400 cursor-pointer transition text-left flex flex-col justify-between gap-2">
+                        <div>
+                            <div class="flex items-center justify-between gap-1 mb-1">
+                                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">${op.badge}</span>
+                                <span class="text-sm font-extrabold text-purple-900">${formatoMXN(op.precio)}</span>
+                            </div>
+                            <p class="text-xs font-bold text-slate-900">${op.nombre}</p>
+                            <p class="text-[11px] font-semibold text-emerald-700 mt-0.5">${op.plazo} · Est. ${op.fecha_estimada}</p>
+                            <p class="text-[10px] text-slate-500 mt-1 leading-snug">${op.descripcion}</p>
+                        </div>
+                    </button>
+                `).join('');
+
+                contOpciones.querySelectorAll('[data-envio-card]').forEach((card) => {
+                    card.addEventListener('click', () => aplicarOpcion(card.dataset.envioCard));
+                });
+
+                aplicarOpcion(opcionSeleccionada);
+            }
+
+            async function cotizarCp(cp) {
+                if (!/^\d{5}$/.test(cp)) {
+                    if (statusCp) statusCp.textContent = 'Ingresa 5 dígitos para cotizar el envío.';
+                    return;
+                }
+                if (statusCp) statusCp.textContent = 'Geocodificando CP y calculando ruta...';
+                try {
+                    const res = await fetch(endpointCotizar, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                        },
+                        body: JSON.stringify({ codigo_postal: cp }),
+                    });
+                    if (!res.ok) throw new Error('Error al cotizar');
+                    const data = await res.json();
+
+                    if (statusCp) statusCp.textContent = `Destino detectado: ${data.destino.display_name}`;
+                    if (badgeDist) badgeDist.textContent = `${data.distancia_km} km · ${data.tiempo_estimado}`;
+                    if (hidLat) hidLat.value = data.destino.lat;
+                    if (hidLng) hidLng.value = data.destino.lng;
+                    if (hidDist) hidDist.value = data.distancia_km;
+
+                    renderizarOpciones(data.opciones || []);
+
+                    if (window.archivumMapaRuta_mapa_checkout) {
+                        window.archivumMapaRuta_mapa_checkout.actualizarRuta(data);
+                    }
+                } catch (_) {
+                    if (statusCp) statusCp.textContent = 'No se pudo cotizar en este momento. Intenta de nuevo.';
+                }
+            }
+
+            let debounce = null;
+            inputCp?.addEventListener('input', () => {
+                const cp = (inputCp.value || '').replace(/\D/g, '').slice(0, 5);
+                inputCp.value = cp;
+                clearTimeout(debounce);
+                if (cp.length === 5) {
+                    debounce = setTimeout(() => cotizarCp(cp), 250);
+                }
+            });
+
+            if (inputCp && /^\d{5}$/.test(inputCp.value.trim())) {
+                cotizarCp(inputCp.value.trim());
+            }
+        })();
+        </script>
     @endif
 
 </x-layouts.public>
