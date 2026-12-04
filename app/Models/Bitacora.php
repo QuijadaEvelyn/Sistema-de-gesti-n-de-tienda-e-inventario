@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Bitacora extends Model
 {
+    protected $connection = 'sucursal';
+
     use HasFactory;
 
     protected $table = 'bitacoras';

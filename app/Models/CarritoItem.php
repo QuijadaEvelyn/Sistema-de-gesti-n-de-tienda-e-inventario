@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CarritoItem extends Model
 {
+    protected $connection = 'sucursal';
+
     use HasFactory;
 
     protected $table = 'carrito_items';

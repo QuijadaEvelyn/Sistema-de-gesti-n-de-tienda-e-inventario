@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DetallePedido extends Model
 {
+    protected $connection = 'sucursal';
+
     use HasFactory;
 
     protected $table = 'detalle_pedidos';

@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ReservaStock extends Model
 {
+    protected $connection = 'sucursal';
+
     use HasFactory;
 
     protected $table = 'reservas_stock';

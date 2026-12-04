@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Proveedor extends Model
 {
+    protected $connection = 'mysql';
+
     use HasFactory;
     use SoftDeletes;
 

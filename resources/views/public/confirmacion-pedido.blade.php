@@ -123,7 +123,7 @@
                     <form id="contenedor-cancelar-pedido"
                           method="POST"
                           action="{{ route('pedidos.cancelar', $pedido) }}"
-                          onsubmit="return confirm('¿Estás seguro de que deseas cancelar el pedido {{ $pedido->folio }}? Esta acción liberará los artículos reservados.');">
+                          data-confirm="¿Estás seguro de que deseas cancelar el pedido {{ $pedido->folio }}? Esta acción liberará los artículos reservados." data-confirm-title="Confirmar acción">
                         @csrf
                         @method('PATCH')
                         <button type="submit"

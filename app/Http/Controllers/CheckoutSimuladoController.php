@@ -30,6 +30,7 @@ use App\Services\EnvioService;
 use App\Services\PreventaService;
 use App\Services\PromocionDescuentoService;
 use App\Services\ReservaService;
+use App\Services\SucursalTenantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -546,13 +547,58 @@ class CheckoutSimuladoController extends Controller
      */
     public static function obtenerPiezaUnicaDeVariante(int $varianteSkuId): ?PiezaUnica
     {
-        if (! Schema::hasTable('piezas_unicas') || ! Schema::hasTable('existencias')) {
-            return null;
+        if (app()->environment('testing')) {
+            if (! Schema::hasTable('piezas_unicas') || ! Schema::hasTable('existencias')) {
+                return null;
+            }
+
+            return PiezaUnica::with('existencia.sucursal')
+                ->whereHas('existencia', fn ($q) => $q->where('variante_sku_id', $varianteSkuId))
+                ->first();
         }
 
-        return PiezaUnica::with('existencia.sucursal')
-            ->whereHas('existencia', fn ($q) => $q->where('variante_sku_id', $varianteSkuId))
-            ->first();
+        if (Schema::connection('sucursal')->hasTable('piezas_unicas') && Schema::connection('sucursal')->hasTable('existencias')) {
+            $encontrada = PiezaUnica::on('sucursal')
+                ->with('existencia.sucursal')
+                ->whereHas('existencia', fn ($q) => $q->where('variante_sku_id', $varianteSkuId))
+                ->first();
+
+            if ($encontrada) {
+                return $encontrada;
+            }
+        }
+
+        $prevConfig = config('database.connections.sucursal');
+        $sucursales = Sucursal::on('mysql')
+            ->where('activa', true)
+            ->whereNotNull('db_database')
+            ->orderBy('id')
+            ->get();
+
+        $resultado = null;
+        foreach ($sucursales as $suc) {
+            SucursalTenantService::conectar($suc);
+            if (! Schema::connection('sucursal')->hasTable('piezas_unicas')) {
+                continue;
+            }
+            $pieza = PiezaUnica::on('sucursal')
+                ->with('existencia.sucursal')
+                ->whereHas('existencia', fn ($q) => $q->where('variante_sku_id', $varianteSkuId))
+                ->first();
+            if ($pieza) {
+                $pieza->existencia?->setRelation('sucursal', $suc);
+                $resultado = $pieza;
+                break;
+            }
+        }
+
+        if (is_array($prevConfig)) {
+            config(['database.connections.sucursal' => $prevConfig]);
+            DB::purge('sucursal');
+            DB::reconnect('sucursal');
+        }
+
+        return $resultado;
     }
 
     /**

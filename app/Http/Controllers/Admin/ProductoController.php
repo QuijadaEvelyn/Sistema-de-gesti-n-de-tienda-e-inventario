@@ -13,11 +13,13 @@ use App\Models\Disco;
 use App\Models\Existencia;
 use App\Models\Libro;
 use App\Models\MovimientoInventario;
+use App\Models\PiezaUnica;
 use App\Models\Producto;
 use App\Models\Sucursal;
 use App\Models\VarianteSku;
 use App\Services\ImportacionProductosService;
 use App\Services\SucursalContextoService;
+use App\Services\SucursalTenantService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -130,13 +132,20 @@ class ProductoController extends Controller
             ? Sucursal::where('activa', true)->orderBy('id')->get()
             : collect();
 
-        $sucursalActivaId = $request->session()->get(SucursalContextoService::SESSION_SUCURSAL_KEY)
-            ?: $sucursales->first()?->id;
+        $user = $request->user();
+        $sucursalActivaId = ($user && ! $user->esAdmin() && $user->sucursal_id)
+            ? (int) $user->sucursal_id
+            : ($request->session()->get(SucursalContextoService::SESSION_SUCURSAL_KEY) ?: $sucursales->first()?->id);
+
+        $skusExistentes = Schema::hasTable('variantes_sku')
+            ? VarianteSku::on('mysql')->pluck('sku')->map(fn ($s): string => strtoupper((string) $s))->values()->all()
+            : [];
 
         return view('admin.productos.create', [
             'catalogos' => $catalogos,
             'sucursales' => $sucursales,
             'sucursalActivaId' => $sucursalActivaId,
+            'skusExistentes' => $skusExistentes,
         ]);
     }
 
@@ -159,13 +168,20 @@ class ProductoController extends Controller
             $request->merge(['isbn' => null]);
         }
 
+        $user = $request->user();
+        if ($user && ! $user->esAdmin() && $user->sucursal_id) {
+            $request->merge(['sucursal_id' => (int) $user->sucursal_id]);
+        }
+
         if ($request->filled('sku') && is_string($request->input('sku'))) {
             $request->merge(['sku' => strtoupper(trim((string) $request->input('sku')))]);
         }
 
+        $anioActual = (int) date('Y');
+
         $validated = $request->validate([
             'catalogo_id' => ['required', 'integer', 'exists:catalogos,id'],
-            'nombre' => ['required', 'string', 'max:255'],
+            'nombre' => ['required', 'string', 'min:3', 'max:255'],
             'descripcion' => ['nullable', 'string', 'max:5000'],
             'precio' => ['required', 'numeric', 'min:0.01'],
             'sku' => ['required', 'string', 'max:100', 'unique:variantes_sku,sku'],
@@ -180,7 +196,7 @@ class ProductoController extends Controller
             'autor' => ['nullable', 'string', 'max:255'],
             'editorial' => ['nullable', 'string', 'max:255'],
             'genero' => ['nullable', 'string', 'max:100'],
-            'anio_publicacion' => ['nullable', 'integer', 'between:1800,2030'],
+            'anio_publicacion' => ['nullable', 'integer', 'min:1450', 'max:'.$anioActual],
             'paginas' => ['nullable', 'integer', 'min:1', 'max:20000'],
             'isbn' => ['nullable', 'string', 'max:32', Rule::unique('libros', 'isbn')],
             'tapa' => ['nullable', 'string', 'max:100'],
@@ -190,7 +206,7 @@ class ProductoController extends Controller
             'sello_discografico' => ['nullable', 'string', 'max:255'],
             'disquera' => ['nullable', 'string', 'max:255'],
             'formato' => ['nullable', 'string', 'max:100'],
-            'anio_lanzamiento' => ['nullable', 'integer', 'between:1900,2030'],
+            'anio_lanzamiento' => ['nullable', 'integer', 'min:1450', 'max:'.$anioActual],
             'rpm' => ['nullable', 'string', 'max:50'],
 
             // Metadatos de Coleccionables
@@ -198,13 +214,16 @@ class ProductoController extends Controller
             'serie' => ['nullable', 'string', 'max:255'],
             'material' => ['nullable', 'string', 'max:255'],
             'categoria' => ['nullable', 'string', 'max:100'],
-            'anio_edicion' => ['nullable', 'integer', 'between:1900,2030'],
+            'anio_edicion' => ['nullable', 'integer', 'min:1450', 'max:'.$anioActual],
         ], [
             'precio.min' => 'El precio del producto debe ser de al menos $0.01 MXN.',
             'imagen.image' => 'El archivo adjunto debe ser una imagen válida (JPG, PNG, WEBP).',
             'imagen.max' => 'La fotografía del producto no debe exceder 4MB.',
             'sku.unique' => 'Este código SKU ya está registrado en el inventario.',
             'isbn.unique' => 'Este código ISBN ya pertenece a otro libro registrado.',
+            'anio_publicacion.max' => "El año no puede ser mayor al año actual ({$anioActual}).",
+            'anio_lanzamiento.max' => "El año no puede ser mayor al año actual ({$anioActual}).",
+            'anio_edicion.max' => "El año no puede ser mayor al año actual ({$anioActual}).",
         ]);
 
         $imagenRuta = null;
@@ -213,7 +232,7 @@ class ProductoController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($validated, $request, $imagenRuta): void {
+            $resultadoCentral = DB::connection('mysql')->transaction(function () use ($validated, $request, $imagenRuta): array {
                 $catalogo = Catalogo::find($validated['catalogo_id']);
                 $descripcion = $validated['descripcion'] ?? $validated['nombre'];
                 $graduacion = ($validated['estado_conservacion'] ?? null) ?: 'MINT (M)';
@@ -313,32 +332,41 @@ class ProductoController extends Controller
                     }
                 }
 
-                // Asignación de existencia en sucursales
-                $sucursales = Schema::hasTable('sucursales')
-                    ? Sucursal::where('activa', true)->get()
-                    : collect();
+                return [$producto, $variante, $cantidadInicial, $esPiezaUnica];
+            });
 
-                if ($sucursales->isEmpty() && Schema::hasTable('sucursales')) {
-                    $sucursalDefault = Sucursal::firstOrCreate(
-                        ['nombre' => 'Sucursal Central Bellas Artes'],
-                        [
-                            'direccion' => 'Av. Juárez 18, Centro Histórico, CDMX',
-                            'telefono' => '5555128900',
-                            'activa' => true,
-                        ]
-                    );
-                    $sucursales = collect([$sucursalDefault]);
-                }
+            [$producto, $variante, $cantidadInicial, $esPiezaUnica] = $resultadoCentral;
 
-                if ($sucursales->isNotEmpty()) {
-                    $sucursalSeleccionadaId = ! empty($validated['sucursal_id'])
-                        ? (int) $validated['sucursal_id']
-                        : ($request->session()->get(SucursalContextoService::SESSION_SUCURSAL_KEY)
-                            ?: $sucursales->first()->id);
+            // Asignación de existencia en bases de datos aisladas por sucursal (después de confirmar la transacción central)
+            $sucursales = Schema::connection('mysql')->hasTable('sucursales')
+                ? Sucursal::on('mysql')->where('activa', true)->get()
+                : collect();
 
-                    foreach ($sucursales as $suc) {
-                        $cant = ($suc->id == $sucursalSeleccionadaId) ? $cantidadInicial : 0;
+            if ($sucursales->isNotEmpty()) {
+                $sucursalSeleccionadaId = ! empty($validated['sucursal_id'])
+                    ? (int) $validated['sucursal_id']
+                    : ($request->session()->get(SucursalContextoService::SESSION_SUCURSAL_KEY)
+                        ?: $sucursales->first()->id);
 
+                $sucursalActivaObj = $sucursales->firstWhere('id', $sucursalSeleccionadaId) ?? $sucursales->first();
+
+                foreach ($sucursales as $suc) {
+                    $esSedeIngreso = ((int) $suc->id === (int) $sucursalSeleccionadaId);
+                    $cant = $esSedeIngreso ? $cantidadInicial : 0;
+
+                    SucursalTenantService::conectar($suc);
+
+                    DB::connection('sucursal')->transaction(function () use (
+                        $suc,
+                        $variante,
+                        $producto,
+                        $cant,
+                        $esPiezaUnica,
+                        $esSedeIngreso,
+                        $validated,
+                        $request,
+                        $imagenRuta
+                    ): void {
                         $existencia = Existencia::updateOrCreate(
                             [
                                 'variante_sku_id' => $variante->id,
@@ -350,7 +378,7 @@ class ProductoController extends Controller
                             ]
                         );
 
-                        if ($cant > 0 && $esPiezaUnica && Schema::hasTable('piezas_unicas')) {
+                        if ($cant > 0 && $esPiezaUnica && Schema::connection('sucursal')->hasTable('piezas_unicas')) {
                             $serieUnica = ! empty($validated['numero_serie'])
                                 ? strtoupper(trim((string) $validated['numero_serie']))
                                 : ('ARC-'.$variante->sku.'-'.str_pad((string) $producto->id, 3, '0', STR_PAD_LEFT));
@@ -365,7 +393,7 @@ class ProductoController extends Controller
                             );
                         }
 
-                        if ($cant > 0 && Schema::hasTable('movimientos_inventario')) {
+                        if ($cant > 0 && Schema::connection('sucursal')->hasTable('movimientos_inventario')) {
                             MovimientoInventario::create([
                                 'existencia_id' => $existencia->id,
                                 'usuario_id' => $request->user()?->id,
@@ -375,31 +403,35 @@ class ProductoController extends Controller
                                 'created_at' => now(),
                             ]);
                         }
-                    }
+
+                        if ($esSedeIngreso && Schema::connection('sucursal')->hasTable('bitacoras')) {
+                            Bitacora::create([
+                                'usuario_id' => $request->user()?->id,
+                                'accion' => 'ALTA_PRODUCTO',
+                                'tabla_afectada' => 'productos',
+                                'registro_id' => $producto->id,
+                                'detalle' => [
+                                    'nombre' => $producto->nombre,
+                                    'sku' => $validated['sku'],
+                                    'precio' => $producto->precio,
+                                    'stock_inicial' => $cant,
+                                    'es_pieza_unica' => $esPiezaUnica,
+                                    'usuario_nombre' => $request->user()?->nombre,
+                                    'usuario_rol' => $request->user()?->roles->pluck('nombre')->all(),
+                                    'imagen' => $imagenRuta,
+                                ],
+                                'ip' => $request->ip() ?? '127.0.0.1',
+                                'created_at' => now(),
+                            ]);
+                        }
+                    });
                 }
 
-                // Registro de auditoría estricto en Bitácora
-                if (Schema::hasTable('bitacoras')) {
-                    Bitacora::create([
-                        'usuario_id' => $request->user()?->id,
-                        'accion' => 'ALTA_PRODUCTO',
-                        'tabla_afectada' => 'productos',
-                        'registro_id' => $producto->id,
-                        'detalle' => [
-                            'nombre' => $producto->nombre,
-                            'sku' => $validated['sku'],
-                            'precio' => $producto->precio,
-                            'stock_inicial' => $cantidadInicial,
-                            'es_pieza_unica' => $esPiezaUnica,
-                            'usuario_nombre' => $request->user()?->nombre,
-                            'usuario_rol' => $request->user()?->roles->pluck('nombre')->all(),
-                            'imagen' => $imagenRuta,
-                        ],
-                        'ip' => $request->ip() ?? '127.0.0.1',
-                        'created_at' => now(),
-                    ]);
+                // Restaurar conexión a la sucursal de trabajo del usuario
+                if ($sucursalActivaObj) {
+                    SucursalTenantService::conectar($sucursalActivaObj);
                 }
-            });
+            }
         } catch (Throwable $e) {
             return back()
                 ->withInput()
@@ -470,8 +502,10 @@ class ProductoController extends Controller
             || CheckoutSimuladoController::esVariantePiezaUnica($variante)
         );
 
+        $anioActual = (int) date('Y');
+
         $rules = [
-            'nombre' => ['required', 'string', 'max:255'],
+            'nombre' => ['required', 'string', 'min:3', 'max:255'],
             'descripcion' => ['nullable', 'string', 'max:5000'],
             'precio' => ['required', 'numeric', 'min:0.01'],
             'sku' => ['required', 'string', 'max:100', Rule::unique('variantes_sku', 'sku')->ignore($variante?->id)],
@@ -481,9 +515,12 @@ class ProductoController extends Controller
             'autor' => ['nullable', 'string', 'max:255'],
             'editorial' => ['nullable', 'string', 'max:255'],
             'genero' => ['nullable', 'string', 'max:100'],
+            'anio_publicacion' => ['nullable', 'integer', 'min:1450', 'max:'.$anioActual],
             'artista' => ['nullable', 'string', 'max:255'],
             'sello_discografico' => ['nullable', 'string', 'max:255'],
+            'anio_lanzamiento' => ['nullable', 'integer', 'min:1450', 'max:'.$anioActual],
             'fabricante' => ['nullable', 'string', 'max:255'],
+            'anio_edicion' => ['nullable', 'integer', 'min:1450', 'max:'.$anioActual],
         ];
 
         // Si el producto es Común, exigir y validar `stock` (integer >= 0).

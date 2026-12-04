@@ -180,6 +180,11 @@ Route::prefix('admin')
         });
         Route::get('/catalogo-productos', [ProductoController::class, 'index'])->name('admin.productos');
 
+        Route::middleware(['role:administrador,admin,gerente'])->group(function (): void {
+            Route::get('/bajas', [\App\Http\Controllers\Admin\BajasController::class, 'index'])->name('admin.bajas.index');
+            Route::post('/bajas/{tipo}/{id}/reactivar', [\App\Http\Controllers\Admin\BajasController::class, 'reactivar'])->name('admin.bajas.reactivar');
+        });
+
         // Inventario Unificado y Submódulos de Almacén (accesibles para todo el personal operativo del panel)
         Route::middleware('rol:administrador,encargado,ventas,almacen,compras,empleado,trabajador,operador')->group(function (): void {
             Route::get('/inventario', [InventarioController::class, 'index'])->name('admin.inventario');

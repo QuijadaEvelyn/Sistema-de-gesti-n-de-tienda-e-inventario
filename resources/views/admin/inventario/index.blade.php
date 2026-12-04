@@ -77,14 +77,21 @@
 
         <form method="GET" action="{{ route('admin.inventario') }}" class="bg-surface-container-lowest p-4 rounded-2xl border border-purple-200/70 flex flex-wrap items-center gap-3">
             <input type="text" name="buscar" value="{{ request('buscar') }}" placeholder="Buscar SKU o producto..." class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-purple-200 text-sm" />
-            <select id="inventario-sucursal-selector" name="sucursal_id" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl border border-purple-200 text-sm bg-white">
-                @if ($puedeVerGlobal ?? true)
-                    <option value="all" @selected(($sucursalActiva ?? null) === null)>Todas las sucursales</option>
-                @endif
-                @foreach ($sucursales as $sucursal)
-                    <option value="{{ $sucursal->id }}" @selected(($sucursalActiva?->id ?? (int) request('sucursal_id')) === $sucursal->id)>{{ $sucursal->nombre }}</option>
-                @endforeach
-            </select>
+            @if (auth()->user()?->esAdmin())
+                <select id="inventario-sucursal-selector" name="sucursal_id" onchange="this.form.submit()" class="px-3.5 py-2 rounded-xl border border-purple-200 text-sm bg-white">
+                    @if ($puedeVerGlobal ?? true)
+                        <option value="all" @selected(($sucursalActiva ?? null) === null)>Todas las sucursales</option>
+                    @endif
+                    @foreach ($sucursales as $sucursal)
+                        <option value="{{ $sucursal->id }}" @selected(($sucursalActiva?->id ?? (int) request('sucursal_id')) === $sucursal->id)>{{ $sucursal->nombre }}</option>
+                    @endforeach
+                </select>
+            @else
+                <input type="hidden" id="inventario-sucursal-selector" name="sucursal_id" value="{{ auth()->user()?->sucursal_id }}" />
+                <span class="px-3.5 py-2 rounded-xl border border-purple-200 bg-purple-50 text-purple-900 text-sm font-medium">
+                    {{ auth()->user()?->sucursal?->nombre ?? $sucursalActiva?->nombre ?? 'Sucursal asignada' }}
+                </span>
+            @endif
             <label class="flex items-center gap-2 text-xs text-on-surface-variant">
                 <input type="checkbox" name="bajo_stock" value="1" @checked(request()->boolean('bajo_stock')) class="rounded border-purple-300 text-primary" />
                 <span>Solo stock crítico</span>

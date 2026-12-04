@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
 
 class UsuarioRol extends Pivot
 {
+    protected $connection = 'mysql';
+
     protected $table = 'usuario_rol';
 
     public $incrementing = false;

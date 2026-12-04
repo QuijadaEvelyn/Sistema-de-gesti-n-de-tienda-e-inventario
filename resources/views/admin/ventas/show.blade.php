@@ -36,7 +36,7 @@
                 </div>
                 <form method="POST"
                       action="{{ route('pedidos.cancelar', $pedido) }}"
-                      onsubmit="return confirm('¿Confirmas cancelar el pedido {{ $pedido->folio }}?');"
+                      data-confirm="¿Confirmas cancelar el pedido {{ $pedido->folio }}?" data-confirm-title="Confirmar acción"
                       class="flex flex-col sm:flex-row sm:items-end gap-3">
                     @csrf
                     @method('PATCH')

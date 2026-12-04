@@ -313,7 +313,7 @@
                                             <form
                                                 method="POST"
                                                 action="{{ route('admin.productos.baja', $prod) }}"
-                                                onsubmit="return confirm('¿Confirma que desea DAR DE BAJA «{{ addslashes($prod->nombre) }}»? Se ocultará de la tienda pública inmediatamente.');"
+                                                data-confirm="¿Confirma que desea DAR DE BAJA «{{ addslashes($prod->nombre) }}»? Se ocultará de la tienda pública inmediatamente." data-confirm-title="Confirmar acción"
                                             >
                                                 @csrf
                                                 <button
@@ -329,7 +329,7 @@
                                             <form
                                                 method="POST"
                                                 action="{{ route('admin.productos.reactivar', $prod) }}"
-                                                onsubmit="return confirm('¿Confirma que desea REACTIVAR «{{ addslashes($prod->nombre) }}»? Volverá a estar visible para compra en la tienda pública.');"
+                                                data-confirm="¿Confirma que desea REACTIVAR «{{ addslashes($prod->nombre) }}»? Volverá a estar visible para compra en la tienda pública." data-confirm-title="Confirmar acción"
                                             >
                                                 @csrf
                                                 <button

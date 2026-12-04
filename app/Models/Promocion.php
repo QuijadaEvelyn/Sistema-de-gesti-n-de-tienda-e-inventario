@@ -12,6 +12,8 @@ use Illuminate\Support\Carbon;
 
 class Promocion extends Model
 {
+    protected $connection = 'mysql';
+
     use HasFactory;
 
     protected $table = 'promociones';

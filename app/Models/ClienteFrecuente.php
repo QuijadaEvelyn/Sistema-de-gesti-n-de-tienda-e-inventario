@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class ClienteFrecuente extends Model
 {
+    protected $connection = 'mysql';
+
     use HasFactory;
 
     protected $table = 'clientes_frecuentes';

@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Catalogo extends Model
 {
+    protected $connection = 'mysql';
+
     use HasFactory;
 
     protected $table = 'catalogos';

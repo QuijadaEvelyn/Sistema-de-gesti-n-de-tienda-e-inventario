@@ -72,6 +72,25 @@
                         <span class="material-symbols-outlined text-[20px]">inventory_2</span>
                         <span>Inventario Unificado</span>
                     </a>
+
+                    @if ($esAdmin || $authUser?->esGerente())
+                        @php
+                            $totalBajasSidebar = \App\Models\Producto::on('mysql')->where('activo', false)->count()
+                                + \App\Models\Usuario::on('mysql')->where('activo', false)->whereHas('roles', fn ($q) => $q->whereNotIn('nombre', ['cliente', 'Cliente']))->count();
+                        @endphp
+                        <a href="{{ route('admin.bajas.index') }}"
+                           class="flex items-center justify-between gap-space-sm px-space-md py-2.5 rounded-xl transition-all duration-200 active:scale-95 {{ $activeRoute === 'admin-bajas' || request()->routeIs('admin.bajas.*') ? 'sidebar-link-glossy-active font-label-md shadow-xs' : 'sidebar-link-glossy-idle font-body-md text-sm' }}">
+                            <span class="flex items-center gap-space-sm">
+                                <span class="material-symbols-outlined text-[20px]">restore_from_trash</span>
+                                <span>Archivo de Bajas</span>
+                            </span>
+                            @if ($totalBajasSidebar > 0)
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
+                                    {{ $totalBajasSidebar }}
+                                </span>
+                            @endif
+                        </a>
+                    @endif
                 @endif
 
                 {{-- Submódulos de Almacén: Ajustes de Stock, Recepciones, Transferencias y Envíos --}}

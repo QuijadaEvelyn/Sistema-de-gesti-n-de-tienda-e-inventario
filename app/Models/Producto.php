@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Storage;
 
 class Producto extends Model
 {
+    protected $connection = 'mysql';
+
     use HasFactory, SoftDeletes;
 
     protected $table = 'productos';

@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Rol extends Model
 {
+    protected $connection = 'mysql';
+
     use HasFactory;
 
     protected $table = 'roles';

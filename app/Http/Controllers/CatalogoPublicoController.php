@@ -13,6 +13,7 @@ use App\Models\Producto;
 use App\Models\Promocion;
 use App\Models\Sucursal;
 use App\Services\SucursalContextoService;
+use App\Services\SucursalTenantService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -307,6 +308,8 @@ class CatalogoPublicoController extends Controller
             })
             ->get();
 
+        SucursalTenantService::hidratarExistenciasConsolidadas($todosLibros, $sucursalId);
+
         $conteoGeneros = ['todos' => $todosLibros->count()];
         foreach (self::GENEROS_LIBROS as $slug => $nombre) {
             if ($slug === 'todos') {
@@ -500,6 +503,8 @@ class CatalogoPublicoController extends Controller
                 ->limit(10)
                 ->get()
             : $productos->take(10);
+
+        SucursalTenantService::hidratarExistenciasConsolidadas($coleccionablesDestacados);
 
         if ($coleccionablesDestacados->isEmpty()) {
             $coleccionablesDestacados = $productos->take(10);
@@ -788,7 +793,10 @@ class CatalogoPublicoController extends Controller
             $query->orderByDesc('precio');
         }
 
-        return $query->get();
+        $resultados = $query->get();
+        SucursalTenantService::hidratarExistenciasConsolidadas($resultados, $sucursalId);
+
+        return $resultados;
     }
 
     /**
@@ -814,11 +822,15 @@ class CatalogoPublicoController extends Controller
             ]);
         }
 
-        return $query->orderByDesc('es_preventa_exclusiva')
+        $promociones = $query->orderByDesc('es_preventa_exclusiva')
             ->orderBy('inicia_en')
             ->get()
             ->filter(fn (Promocion $p): bool => in_array($p->faseActual(), ['preventa_exclusiva', 'abierta_publico', 'programada'], true))
             ->values();
+
+        SucursalTenantService::hidratarExistenciasConsolidadas($promociones->pluck('producto')->filter());
+
+        return $promociones;
     }
 
     /**
@@ -894,6 +906,8 @@ class CatalogoPublicoController extends Controller
                 $intercalados->push($coleccionables->get($i));
             }
         }
+
+        SucursalTenantService::hidratarExistenciasConsolidadas($intercalados);
 
         return $intercalados->take(6)->values();
     }

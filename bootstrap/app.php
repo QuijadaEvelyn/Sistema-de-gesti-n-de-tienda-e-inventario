@@ -4,6 +4,7 @@ use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\EnsureClientOwnership;
 use App\Http\Middleware\IsolateTabSession;
 use App\Http\Middleware\ReleaseExpiredReservations;
+use App\Http\Middleware\SwitchBranchDatabase;
 use App\Http\Middleware\VerifyBranchAccess;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Middleware\Authenticate;
@@ -28,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // auth (Authenticate / AuthenticatesRequests), ShareErrorsFromSession y SubstituteBindings.
         $middleware->web(append: [
             IsolateTabSession::class,
+            SwitchBranchDatabase::class,
         ]);
 
         $middleware->prependToPriorityList(

@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MensajeContacto extends Model
 {
+    protected $connection = 'mysql';
+
     use HasFactory;
 
     protected $table = 'mensajes_contacto';

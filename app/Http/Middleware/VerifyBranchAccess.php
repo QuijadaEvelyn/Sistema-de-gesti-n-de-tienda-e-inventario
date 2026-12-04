@@ -18,10 +18,12 @@ class VerifyBranchAccess
      * @var list<string>
      */
     protected array $rolesConSucursal = [
+        'gerente',
         'almacen',
         'almacenista',
         'encargado',
         'ventas',
+        'compras',
         'supervisor',
     ];
 

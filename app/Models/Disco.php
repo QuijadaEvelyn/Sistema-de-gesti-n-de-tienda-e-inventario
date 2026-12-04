@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Disco extends Model
 {
+    protected $connection = 'mysql';
+
     use HasFactory;
 
     protected $table = 'discos';

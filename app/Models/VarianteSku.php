@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class VarianteSku extends Model
 {
+    protected $connection = 'mysql';
+
     use HasFactory;
 
     protected $table = 'variantes_sku';

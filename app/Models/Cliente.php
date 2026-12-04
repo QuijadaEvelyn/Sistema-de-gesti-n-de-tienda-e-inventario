@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Cliente extends Model
 {
+    protected $connection = 'mysql';
+
     use HasFactory, SoftDeletes;
 
     /**

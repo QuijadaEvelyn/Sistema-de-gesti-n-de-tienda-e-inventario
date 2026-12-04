@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Mail;
 
 class Usuario extends Authenticatable
 {
+    protected $connection = 'mysql';
+
     use HasFactory, Notifiable, SoftDeletes;
 
     protected $table = 'usuarios';
@@ -53,6 +55,11 @@ class Usuario extends Authenticatable
             'password' => 'hashed',
             'activo' => 'boolean',
         ];
+    }
+
+    public function sucursal(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Sucursal::class, 'sucursal_id');
     }
 
     /**
@@ -161,12 +168,17 @@ class Usuario extends Authenticatable
         return $this->tieneRol('admin', 'administrador');
     }
 
+    public function esGerente(): bool
+    {
+        return $this->tieneRol('gerente');
+    }
+
     /**
-     * Comprueba si el usuario es empleado o personal operativo (admin, ventas, almacén, compras, etc.).
+     * Comprueba si el usuario es empleado o personal operativo (admin, gerente, ventas, almacén, compras, etc.).
      */
     public function esEmpleado(): bool
     {
-        return $this->tieneRol('administrador', 'admin', 'ventas', 'almacen', 'almacenista', 'compras', 'encargado', 'empleado', 'trabajador', 'operador');
+        return $this->tieneRol('administrador', 'admin', 'gerente', 'ventas', 'almacen', 'almacenista', 'compras', 'encargado', 'empleado', 'trabajador', 'operador');
     }
 
     /**

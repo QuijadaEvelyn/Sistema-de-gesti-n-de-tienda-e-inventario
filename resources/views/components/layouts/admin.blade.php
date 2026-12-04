@@ -110,5 +110,6 @@
     </div>
 
     @stack('scripts')
+<x-ui.confirm-modal />
 </body>
 </html>
