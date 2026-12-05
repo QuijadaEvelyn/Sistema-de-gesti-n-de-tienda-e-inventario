@@ -2,24 +2,24 @@
 \addvspace {10\p@ }
 \addvspace {10\p@ }
 \addvspace {10\p@ }
-\contentsline {figure}{\numberline {3.1}{\ignorespaces Diagrama de contexto del sistema ARCHIVUM y sus actores externos.}}{18}{figure.caption.5}%
-\contentsline {figure}{\numberline {3.2}{\ignorespaces Diagrama de estados del ciclo de vida de una reserva y pedido.}}{22}{figure.caption.11}%
-\contentsline {figure}{\numberline {3.3}{\ignorespaces Esquema relacional y cardinalidades de las entidades principales.}}{24}{figure.caption.13}%
-\contentsline {figure}{\numberline {3.4}{\ignorespaces Bocetos estructurales de baja fidelidad realizados en Excalidraw.}}{28}{figure.caption.19}%
-\contentsline {figure}{\numberline {3.5}{\ignorespaces Prototipos de alta fidelidad de tienda pública, checkout y confirmación en Google Stitch.}}{28}{figure.caption.20}%
-\contentsline {figure}{\numberline {3.6}{\ignorespaces Prototipo de alta fidelidad de la terminal administrativa en Google Stitch.}}{29}{figure.caption.21}%
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Diagrama de contexto del sistema ARCHIVUM y sus actores externos.}}{21}{figure.caption.5}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Diagrama de estados del ciclo de vida de una reserva y pedido.}}{24}{figure.caption.11}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Esquema relacional y cardinalidades de las entidades principales.}}{26}{figure.caption.13}%
+\contentsline {figure}{\numberline {3.4}{\ignorespaces Bocetos estructurales de baja fidelidad realizados en Excalidraw.}}{30}{figure.caption.19}%
+\contentsline {figure}{\numberline {3.5}{\ignorespaces Prototipos de alta fidelidad de tienda pública, checkout y confirmación en Google Stitch.}}{31}{figure.caption.20}%
+\contentsline {figure}{\numberline {3.6}{\ignorespaces Prototipo de alta fidelidad de la terminal administrativa en Google Stitch.}}{31}{figure.caption.21}%
 \addvspace {10\p@ }
-\contentsline {figure}{\numberline {4.1}{\ignorespaces Estructura modular de directorios del proyecto en Laravel 13.}}{31}{figure.caption.23}%
-\contentsline {figure}{\numberline {4.2}{\ignorespaces Implementación del control de límite de intentos (RateLimiter) en LoginController.php.}}{32}{figure.caption.24}%
-\contentsline {figure}{\numberline {4.3}{\ignorespaces Pantalla de inicio de sesión mostrando el bloqueo temporal tras cinco intentos fallidos.}}{32}{figure.caption.25}%
-\contentsline {figure}{\numberline {4.4}{\ignorespaces Protección de grupos de rutas administrativas mediante middleware RBAC en routes/web.php.}}{33}{figure.caption.26}%
-\contentsline {figure}{\numberline {4.5}{\ignorespaces Terminal operativa del rol Administrador con indicadores globales y menú completo.}}{34}{figure.caption.27}%
-\contentsline {figure}{\numberline {4.6}{\ignorespaces Terminal operativa del rol Ventas con acceso restringido a pedidos, pagos y cancelaciones.}}{34}{figure.caption.28}%
-\contentsline {figure}{\numberline {4.7}{\ignorespaces Vista pública del Aviso de Privacidad Integral (LFPDPPP).}}{35}{figure.caption.29}%
-\contentsline {figure}{\numberline {4.8}{\ignorespaces Portal principal del catálogo ARCHIVUM.}}{36}{figure.caption.30}%
-\contentsline {figure}{\numberline {4.9}{\ignorespaces Módulo de inventario híbrido por sucursal con control de volumen y piezas únicas.}}{36}{figure.caption.31}%
-\contentsline {figure}{\numberline {4.10}{\ignorespaces Seguimiento en tiempo real del pedido con opción de cancelación.}}{37}{figure.caption.32}%
-\contentsline {figure}{\numberline {4.11}{\ignorespaces Transacción ACID de reintegro de stock en PedidoController.php.}}{38}{figure.caption.33}%
-\contentsline {figure}{\numberline {4.12}{\ignorespaces Registro en bitácora del evento PEDIDO\_CANCELADO con usuario, fecha e IP.}}{38}{figure.caption.34}%
-\contentsline {figure}{\numberline {4.13}{\ignorespaces Configuración de servicios multi-contenedor (app, nginx y db) en docker-compose.yaml.}}{40}{figure.caption.36}%
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Estructura modular de directorios del proyecto en Laravel 13.}}{34}{figure.caption.23}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Implementación del control de límite de intentos (RateLimiter) en LoginController.php.}}{35}{figure.caption.24}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Pantalla de inicio de sesión mostrando el bloqueo temporal tras cinco intentos fallidos.}}{35}{figure.caption.25}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Protección de grupos de rutas administrativas mediante middleware RBAC en routes/web.php.}}{36}{figure.caption.26}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces Terminal operativa del rol Administrador con indicadores globales y menú completo.}}{37}{figure.caption.27}%
+\contentsline {figure}{\numberline {4.6}{\ignorespaces Terminal operativa del rol Ventas con acceso restringido a pedidos, pagos y cancelaciones.}}{37}{figure.caption.28}%
+\contentsline {figure}{\numberline {4.7}{\ignorespaces Vista pública del Aviso de Privacidad Integral (LFPDPPP).}}{39}{figure.caption.29}%
+\contentsline {figure}{\numberline {4.8}{\ignorespaces Portal principal del catálogo ARCHIVUM.}}{39}{figure.caption.30}%
+\contentsline {figure}{\numberline {4.9}{\ignorespaces Módulo de inventario híbrido por sucursal con control de volumen y piezas únicas.}}{40}{figure.caption.31}%
+\contentsline {figure}{\numberline {4.10}{\ignorespaces Seguimiento en tiempo real del pedido con opción de cancelación.}}{41}{figure.caption.32}%
+\contentsline {figure}{\numberline {4.11}{\ignorespaces Transacción ACID de reintegro de stock en PedidoController.php.}}{42}{figure.caption.33}%
+\contentsline {figure}{\numberline {4.12}{\ignorespaces Registro en bitácora del evento PEDIDO\_CANCELADO con usuario, fecha e IP.}}{42}{figure.caption.34}%
+\contentsline {figure}{\numberline {4.13}{\ignorespaces Configuración de servicios multi-contenedor (app, nginx y db) en docker-compose.yaml.}}{44}{figure.caption.36}%
 \addvspace {10\p@ }
