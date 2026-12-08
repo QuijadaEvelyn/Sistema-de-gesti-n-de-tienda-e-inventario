@@ -129,19 +129,20 @@ class DashboardFiltradoSucursalTest extends TestCase
         $escenario = $this->sembrarEscenarioMultisucursal();
         $coyoacan = $escenario['coyoacan'];
 
-        // 1. Cambio síncrono desde la tienda pública
-        $responsePublico = $this->from(route('public.home'))
+        // 1. El cambio de sucursal de sesión está restringido a cuentas autorizadas (Administrador)
+        $admin = $this->crearUsuarioConRol('administrador');
+        $responseAdmin = $this->actingAs($admin)
+            ->from(route('admin.dashboard'))
             ->post(route('sucursal.cambiar'), [
                 'sucursal_id' => $coyoacan->id,
             ]);
 
-        $responsePublico->assertRedirect(route('public.home'));
+        $responseAdmin->assertRedirect(route('admin.dashboard', ['sucursal_id' => $coyoacan->id]));
         $this->assertSame($coyoacan->id, session(SucursalContextoService::SESSION_SUCURSAL_KEY));
 
-        // 2. La vista pública mantiene el contexto de sesión sin exponer el selector al cliente final
+        // 2. La tienda pública muestra por defecto el catálogo global sin exponer el selector administrativo al cliente final
         $vistaPublica = $this->get(route('public.home'));
         $vistaPublica->assertOk();
-        $this->assertSame($coyoacan->id, session(SucursalContextoService::SESSION_SUCURSAL_KEY));
     }
 
     public function test_dashboard_filtra_estrictamente_stock_transacciones_y_movimientos_por_sucursal_coyoacan(): void
@@ -181,8 +182,13 @@ class DashboardFiltradoSucursalTest extends TestCase
             ->get(route('admin.dashboard', ['sucursal_id' => 'all']))
             ->assertForbidden();
 
-        // En cambio, el empleado opera directamente en su panel de inventario/sede filtrado estrictamente por Coyoacán
-        $responseOperativo = $this->actingAs($vendedor)
+        // En cambio, Ventas opera en su panel de ventas y un empleado de Almacén opera en inventario/sede filtrado estrictamente por Coyoacán
+        $this->actingAs($vendedor)
+            ->get(route('admin.inventario'))
+            ->assertForbidden();
+
+        $almacenista = $this->crearUsuarioConRol('almacen');
+        $responseOperativo = $this->actingAs($almacenista)
             ->withSession([SucursalContextoService::SESSION_SUCURSAL_KEY => $coyoacan->id])
             ->get(route('admin.inventario', ['sucursal_id' => 'all']));
 
@@ -346,8 +352,8 @@ class DashboardFiltradoSucursalTest extends TestCase
             ->assertSee('SKU-COYOACAN-1925')
             ->assertDontSee('SKU-BELLAS-1540');
 
-        // 4. Validación de permisos (Middleware): todos los roles operativos (almacen, ventas, compras, encargado) acceden sin bloqueo 403
-        foreach (['almacen', 'ventas', 'compras', 'encargado'] as $rolOperativo) {
+        // 4. Validación de permisos (Middleware): los roles autorizados en inventario (gerente con sede, almacen, compras, encargado) acceden sin bloqueo 403, mientras que ventas recibe 403
+        foreach (['almacen', 'compras', 'encargado'] as $rolOperativo) {
             $operador = $this->crearUsuarioConRol($rolOperativo);
             $this->actingAs($operador)
                 ->get(route('admin.inventario', ['sucursal_id' => $bellasArtes->id]))
@@ -355,5 +361,10 @@ class DashboardFiltradoSucursalTest extends TestCase
                 ->assertSee('Sucursal Central Bellas Artes')
                 ->assertSee('SKU-BELLAS-1540');
         }
+
+        $operadorVentas = $this->crearUsuarioConRol('ventas');
+        $this->actingAs($operadorVentas)
+            ->get(route('admin.inventario', ['sucursal_id' => $bellasArtes->id]))
+            ->assertForbidden();
     }
 }

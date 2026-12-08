@@ -20,13 +20,13 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Seeder Curatorial Versionado en Git.
  * Generado automáticamente por: php artisan catalogo:exportar-seeder
- * Fecha de última exportación: 2026-11-22 04:51:52
+ * Fecha de última exportación: 2026-12-08 19:19:46
  * Total de productos registrados: 1
  */
 class CatalogoCuradoSeeder extends Seeder
 {
     public const TOTAL_PRODUCTOS = 1;
-    public const EXPORTADO_EN = '2026-11-22 04:51:52';
+    public const EXPORTADO_EN = '2026-12-08 19:19:46';
 
     /**
      * Sincroniza las imágenes de assets versionados en Git hacia public/images/productos (sin symlinks)
