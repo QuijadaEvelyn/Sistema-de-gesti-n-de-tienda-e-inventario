@@ -27,8 +27,8 @@
     }
 @endphp
 
-<aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-lowest dark:bg-[#140d20] z-50 flex flex-col justify-between border-r border-purple-200/70 dark:border-purple-500/30 shadow-xs">
-    <div class="flex flex-col overflow-y-auto no-scrollbar">
+<aside id="admin-sidebar" class="fixed left-0 top-0 h-full w-72 bg-surface-container-lowest dark:bg-[#140d20] z-50 flex flex-col justify-between border-r border-purple-200/70 dark:border-purple-500/30 shadow-xs">
+    <div id="admin-sidebar-scroll" data-sidebar-scroll class="flex flex-col flex-1 min-h-0 overflow-y-auto no-scrollbar">
 
         <!-- Cabecera del Sidebar con Logotipo de Archivo -->
         <a href="{{ $rutaInicioRol }}" class="h-16 px-space-lg flex items-center gap-space-sm border-b border-purple-100 dark:border-purple-500/30 hover:bg-surface-container-low dark:hover:bg-[#1b132a] transition shrink-0 group">
@@ -252,3 +252,78 @@
         </a>
     </div>
 </aside>
+
+{{-- Restauración Síncrona Zero-Flicker de scrollTop del Sidebar antes del primer pintado --}}
+<script>
+    (function () {
+        var STORAGE_KEY = 'archivum_admin_sidebar_scroll_top';
+
+        function getScrollContainer() {
+            return document.getElementById('admin-sidebar-scroll')
+                || document.querySelector('#admin-sidebar [data-sidebar-scroll]')
+                || document.querySelector('aside .overflow-y-auto');
+        }
+
+        function ensureActiveLinkVisible(container) {
+            if (!container) return;
+            var activeLink = container.querySelector('.sidebar-link-glossy-active');
+            if (!activeLink) return;
+
+            var containerRect = container.getBoundingClientRect();
+            var linkRect = activeLink.getBoundingClientRect();
+            if (containerRect.height <= 0) return;
+
+            var padding = 12;
+            var isAbove = linkRect.top < containerRect.top + padding;
+            var isBelow = linkRect.bottom > containerRect.bottom - padding;
+
+            if (isAbove) {
+                container.scrollTop = Math.max(0, container.scrollTop - ((containerRect.top + padding) - linkRect.top));
+            } else if (isBelow) {
+                container.scrollTop = container.scrollTop + (linkRect.bottom - (containerRect.bottom - padding));
+            }
+        }
+
+        function restoreSidebarScroll() {
+            var container = getScrollContainer();
+            if (!container) return;
+
+            var hasSaved = false;
+            try {
+                var raw = sessionStorage.getItem(STORAGE_KEY);
+                if (raw !== null && raw !== '') {
+                    var savedTop = parseFloat(raw);
+                    if (!isNaN(savedTop) && savedTop >= 0) {
+                        container.scrollTop = savedTop;
+                        hasSaved = true;
+                    }
+                }
+            } catch (e) {}
+
+            // Si no había posición previa guardada y el enlace activo quedó fuera del área visible,
+            // desplazar únicamente el contenedor del sidebar sin mover el scroll general de window.
+            if (!hasSaved) {
+                ensureActiveLinkVisible(container);
+            }
+        }
+
+        function saveSidebarScroll() {
+            var container = getScrollContainer();
+            if (!container) return;
+            try {
+                sessionStorage.setItem(STORAGE_KEY, String(Math.round(container.scrollTop)));
+            } catch (e) {}
+        }
+
+        // Ejecutar de inmediato en línea antes del primer pintado del navegador
+        restoreSidebarScroll();
+
+        window.__archivumSidebarScroll = {
+            key: STORAGE_KEY,
+            getContainer: getScrollContainer,
+            save: saveSidebarScroll,
+            restore: restoreSidebarScroll,
+            ensureActiveVisible: ensureActiveLinkVisible
+        };
+    })();
+</script>

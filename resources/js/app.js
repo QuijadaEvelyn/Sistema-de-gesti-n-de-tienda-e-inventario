@@ -246,13 +246,20 @@ export async function navigateToAdminUrl(url, isPopState = false) {
             window.history.pushState({ url }, '', url);
         }
 
-        // Sincronizar el contenido del sidebar y sus contadores/insignias dinámicas
-        const newAside = doc.querySelector('aside');
-        const currentAside = document.querySelector('aside');
+        // Sincronizar el contenido del sidebar y sus contadores/insignias dinámicas conservando el scrollTop exacto de su contenedor scrollable
+        const newAside = doc.querySelector('#admin-sidebar, aside');
+        const currentAside = document.querySelector('#admin-sidebar, aside');
         if (newAside && currentAside) {
-            const currentScroll = currentAside.scrollTop;
+            const currentScrollContainer = currentAside.querySelector('#admin-sidebar-scroll, [data-sidebar-scroll], .overflow-y-auto') || currentAside;
+            const currentScroll = currentScrollContainer.scrollTop;
+            try {
+                sessionStorage.setItem('archivum_admin_sidebar_scroll_top', String(Math.round(currentScroll)));
+            } catch (e) {}
+
             currentAside.innerHTML = newAside.innerHTML;
-            currentAside.scrollTop = currentScroll;
+
+            const updatedScrollContainer = currentAside.querySelector('#admin-sidebar-scroll, [data-sidebar-scroll], .overflow-y-auto') || currentAside;
+            updatedScrollContainer.scrollTop = currentScroll;
         }
 
         // Reemplazar el contenido principal de trabajo

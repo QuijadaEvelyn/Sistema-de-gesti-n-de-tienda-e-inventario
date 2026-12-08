@@ -110,6 +110,59 @@
     </div>
 
     @stack('scripts')
+    <script>
+        (function () {
+            if (window.__archivumSidebarScrollListenersBound) return;
+            window.__archivumSidebarScrollListenersBound = true;
+
+            var helper = window.__archivumSidebarScroll;
+            if (!helper) return;
+
+            var scrollTicking = false;
+
+            function bindContainerScroll() {
+                var container = helper.getContainer();
+                if (!container || container.dataset.scrollBound === '1') return;
+                container.dataset.scrollBound = '1';
+
+                container.addEventListener('scroll', function () {
+                    if (scrollTicking) return;
+                    scrollTicking = true;
+                    window.requestAnimationFrame(function () {
+                        helper.save();
+                        scrollTicking = false;
+                    });
+                }, { passive: true });
+            }
+
+            bindContainerScroll();
+
+            // Guardar scrollTop exactamente al hacer clic en cualquier enlace del sidebar (o navegación interna)
+            document.addEventListener('click', function (event) {
+                var link = event.target && event.target.closest ? event.target.closest('#admin-sidebar a[href], aside a[href]') : null;
+                if (!link) return;
+                helper.save();
+            }, { capture: true });
+
+            // Respaldo al recargar o abandonar la página (navegaciones MPA, envíos de formularios, redirecciones)
+            window.addEventListener('beforeunload', function () {
+                helper.save();
+            });
+            window.addEventListener('pagehide', function () {
+                helper.save();
+            });
+
+            // Re-verificar tras DOMContentLoaded y tras navegaciones SPA sin alterar window.scrollY
+            document.addEventListener('DOMContentLoaded', function () {
+                bindContainerScroll();
+                helper.restore();
+            });
+            window.addEventListener('admin-spa-navigated', function () {
+                bindContainerScroll();
+                helper.restore();
+            });
+        })();
+    </script>
 <x-ui.confirm-modal />
 <x-ui.numeric-input-guard />
 </body>

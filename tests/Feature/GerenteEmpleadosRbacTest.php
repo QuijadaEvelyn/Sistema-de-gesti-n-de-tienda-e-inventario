@@ -417,4 +417,27 @@ class GerenteEmpleadosRbacTest extends TestCase
             ->assertSee('if (!ALLOWED_INPUT_TYPES.includes(type)) return null;', false)
             ->assertSee('querySelectorAll(\'input[type="text"], input[type="tel"], input[type="number"], input:not([type])\')', false);
     }
+
+    public function test_sidebar_administrativo_conserva_scroll_top_en_todas_las_rutas_del_panel(): void
+    {
+        $escenario = $this->crearSucursalesBase();
+        $admin = $this->crearUsuarioConRol('administrador', 'admin.scroll@archivum.com');
+
+        $rutasPanel = [
+            route('compras.ordenes'),
+            route('admin.productos.alta'),
+            route('admin.empleados.baja'),
+            route('admin.inventario', ['sucursal_id' => $escenario['texcoco']->id]),
+        ];
+
+        foreach ($rutasPanel as $ruta) {
+            $this->actingAs($admin)
+                ->get($ruta)
+                ->assertOk()
+                ->assertSee('id="admin-sidebar-scroll"', false)
+                ->assertSee('archivum_admin_sidebar_scroll_top', false)
+                ->assertSee('window.__archivumSidebarScroll', false)
+                ->assertSee('beforeunload', false);
+        }
+    }
 }
