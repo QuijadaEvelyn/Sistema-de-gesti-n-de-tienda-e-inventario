@@ -16,6 +16,23 @@
                 ])->filter()->values()
                 : collect()
         );
+
+        $idsExcluidosCarrusel = $idsCarrusel ?? $coleccionCarrusel->pluck('id')->filter()->map(fn ($id) => (int) $id)->all();
+
+        $coleccionLibrosInicio = ($librosInicio ?? $coleccionProductos->filter(
+            fn ($p) => ($p->catalogo?->tipo === 'libro' || $p->libro !== null) && ! in_array((int) $p->id, $idsExcluidosCarrusel, true)
+        ))->take(3)->values();
+
+        $coleccionColeccionablesInicio = ($coleccionablesInicio ?? $coleccionProductos->filter(
+            fn ($p) => (in_array($p->catalogo?->tipo, ['coleccionable', 'memorabilia', 'coleccionables'], true) || $p->coleccionable !== null) && ! in_array((int) $p->id, $idsExcluidosCarrusel, true)
+        ))->take(3)->values();
+
+        $coleccionDiscosInicio = ($discosInicio ?? $coleccionProductos->filter(
+            fn ($p) => (in_array($p->catalogo?->tipo, ['disco', 'discos', 'vinilo', 'vinilos'], true) || $p->disco !== null) && ! in_array((int) $p->id, $idsExcluidosCarrusel, true)
+        ))->take(3)->values();
+
+        $totalSeleccionInicio = $coleccionLibrosInicio->count() + $coleccionColeccionablesInicio->count() + $coleccionDiscosInicio->count();
+        $nombreSedeInicio = ($sucursalActiva ?? null)?->nombre ?? 'Catálogo General';
     @endphp
 
     <!-- Hero Principal & Bienvenida a la Tienda -->
@@ -814,43 +831,141 @@
     </div>
 </section>
 
-    <!-- Barra de Filtros, Ordenación y Estado del Catálogo -->
-    <div id="catalogo" class="flex flex-col md:flex-row md:items-center md:justify-between pb-6 border-b border-purple-200/80 gap-4 mb-8">
+    <!-- Barra de Filtros, Ordenación y Estado del Catálogo General Acotado -->
+    <div id="catalogo" class="flex flex-col md:flex-row md:items-center md:justify-between pb-6 border-b border-purple-200/80 dark:border-purple-500/30 gap-4 mb-8">
         <div>
-            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-on-surface font-quicksand">
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-on-surface dark:text-white font-quicksand">
                 Catálogo General de Productos
             </h2>
-            <p class="text-xs text-primary font-label-code mt-1 font-semibold uppercase tracking-wider">
-                Mostrando {{ $coleccionProductos->count() }} productos disponibles en el catálogo activo · Sucursal Central
+            <p class="text-xs text-primary dark:text-purple-300 font-label-code mt-1 font-semibold uppercase tracking-wider">
+                Selección curada de {{ $totalSeleccionInicio }} {{ $totalSeleccionInicio === 1 ? 'pieza disponible' : 'piezas disponibles' }} (hasta 3 por categoría, adicionales a la vitrina 3D) · {{ $nombreSedeInicio }}
             </p>
         </div>
 
-        <form method="GET" action="{{ route('public.home') }}" class="flex items-center flex-wrap gap-3 text-xs font-label-md">
-            <label for="sort-select" class="text-secondary uppercase tracking-wider font-semibold">Ordenar:</label>
-            <select id="sort-select" name="orden" onchange="this.form.submit()" class="bg-surface-container-lowest text-on-surface border border-purple-200/80 rounded-lg py-1.5 px-3 focus:ring-1 focus:ring-primary focus:outline-none shadow-2xs font-medium cursor-pointer">
+        <form method="GET" action="{{ route('public.home') }}#catalogo" class="flex items-center flex-wrap gap-3 text-xs font-label-md">
+            <label for="sort-select" class="text-secondary dark:text-purple-200 uppercase tracking-wider font-semibold">Ordenar:</label>
+            <select id="sort-select" name="orden" onchange="this.form.submit()" class="bg-surface-container-lowest dark:bg-[#171024] text-on-surface dark:text-white border border-purple-200/80 dark:border-purple-500/40 rounded-lg py-1.5 px-3 focus:ring-1 focus:ring-primary focus:outline-none shadow-2xs font-medium cursor-pointer">
                 <option value="relevancia" @selected(request('orden') === 'relevancia')>Destacados</option>
                 <option value="precio_desc" @selected(request('orden') === 'precio_desc')>Precio: Mayor a Menor</option>
                 <option value="precio_asc" @selected(request('orden') === 'precio_asc')>Precio: Menor a Mayor</option>
             </select>
 
-            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container border border-purple-200/80 text-secondary font-medium">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container dark:bg-[#171024] border border-purple-200/80 dark:border-purple-500/30 text-secondary dark:text-purple-200 font-medium">
                 <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                 <span>Disponibles para Compra Inmediata</span>
             </span>
         </form>
     </div>
 
-    <!-- Cuadrícula Dinámica de Productos del Catálogo -->
-    @if ($coleccionProductos->isNotEmpty())
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5 mb-12">
-            @foreach ($coleccionProductos as $producto)
-                <x-public.product-card :producto="$producto" />
+    <!-- Selección Acotada por Categoría: 3 Libros, 3 Coleccionables y 3 Discos (Sin repetir productos del carrusel) -->
+    @php
+        $seccionesCatalogoInicio = [
+            [
+                'id' => 'catalogo-inicio-libros',
+                'titulo' => 'Libros',
+                'subtitulo' => 'Primeras ediciones, literatura clásica y narrativa curada',
+                'icono' => 'auto_stories',
+                'badge' => 'FONDO BIBLIOGRÁFICO',
+                'items' => $coleccionLibrosInicio,
+                'ruta' => route('public.libros'),
+                'cta' => 'Ver todos los libros',
+            ],
+            [
+                'id' => 'catalogo-inicio-coleccionables',
+                'titulo' => 'Coleccionables',
+                'subtitulo' => 'Figuras de colección, numismática, documentos y piezas autenticadas',
+                'icono' => 'history_edu',
+                'badge' => 'ARCHIVO & MEMORABILIA',
+                'items' => $coleccionColeccionablesInicio,
+                'ruta' => route('public.memorabilia'),
+                'cta' => 'Ver todos los coleccionables',
+            ],
+            [
+                'id' => 'catalogo-inicio-discos',
+                'titulo' => 'Discos',
+                'subtitulo' => 'Vinilos LP 180g originales y ediciones maestras en CD',
+                'icono' => 'album',
+                'badge' => 'FONOTECA HISTÓRICA',
+                'items' => $coleccionDiscosInicio,
+                'ruta' => route('public.vinilos'),
+                'cta' => 'Ver todos los discos',
+            ],
+        ];
+    @endphp
+
+    @if ($totalSeleccionInicio > 0)
+        <div id="catalogo-general-grid" class="space-y-12 mb-12">
+            @foreach ($seccionesCatalogoInicio as $secCat)
+                <section id="{{ $secCat['id'] }}" aria-label="{{ $secCat['titulo'] }} en Catálogo General" class="space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-3 border-b border-purple-100 dark:border-purple-500/20">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 text-[10px] font-label-code uppercase tracking-widest text-primary dark:text-purple-300 font-bold">
+                                <span class="material-symbols-outlined text-[14px]">{{ $secCat['icono'] }}</span>
+                                <span>{{ $secCat['badge'] }}</span>
+                            </span>
+                            <h3 class="text-xl sm:text-2xl font-bold text-on-surface dark:text-white font-quicksand mt-0.5">
+                                {{ $secCat['titulo'] }}
+                            </h3>
+                            <p class="text-xs text-on-surface-variant dark:text-purple-200/75 mt-0.5">
+                                {{ $secCat['subtitulo'] }}
+                            </p>
+                        </div>
+
+                        <a
+                            href="{{ $secCat['ruta'] }}"
+                            class="btn-glass-surface self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-label-md font-bold uppercase tracking-wider text-primary dark:text-purple-200 shadow-2xs transition group"
+                        >
+                            <span>{{ $secCat['cta'] }}</span>
+                            <span class="material-symbols-outlined text-[16px] transition-transform group-hover:translate-x-0.5">arrow_forward</span>
+                        </a>
+                    </div>
+
+                    @if ($secCat['items']->isNotEmpty())
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                            @foreach ($secCat['items'] as $producto)
+                                <x-public.product-card :producto="$producto" />
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="rounded-2xl border border-purple-200/70 dark:border-purple-500/30 bg-surface-container-lowest dark:bg-[#171024] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <p class="text-xs text-on-surface-variant dark:text-purple-200/80">
+                                Las piezas destacadas de <strong>{{ $secCat['titulo'] }}</strong> se encuentran actualmente exhibidas en el carrusel 3D superior o en su catálogo especializado.
+                            </p>
+                            <a href="{{ $secCat['ruta'] }}" class="btn-glass-purple shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-label-md font-bold uppercase tracking-wider">
+                                <span>{{ $secCat['cta'] }}</span>
+                                <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+                            </a>
+                        </div>
+                    @endif
+                </section>
             @endforeach
         </div>
     @else
-        <div class="bg-surface-container-lowest border border-purple-200/80 rounded-2xl p-10 text-center space-y-2 mb-12">
-            <p class="text-base font-bold text-on-surface font-quicksand">El catálogo está listo para poblarse</p>
-            <p class="text-xs text-on-surface-variant">Ejecuta <code class="font-label-code bg-surface-container px-2 py-0.5 rounded">php artisan db:seed</code> para cargar las piezas de ejemplo.</p>
+        <div class="bg-surface-container-lowest dark:bg-[#171024] border border-purple-200/80 dark:border-purple-500/30 rounded-2xl p-8 sm:p-10 text-center space-y-4 mb-12">
+            <div class="space-y-1">
+                <p class="text-base font-bold text-on-surface dark:text-white font-quicksand">Explora nuestras secciones especializadas</p>
+                <p class="text-xs text-on-surface-variant dark:text-purple-200/75">
+                    @if ($coleccionCarrusel->isNotEmpty())
+                        Las piezas disponibles se muestran actualmente en la Selección Destacada 3D superior. Visita cada sección para explorar el acervo completo:
+                    @else
+                        Aún no hay piezas adicionales disponibles en esta selección. Explora directamente cada catálogo:
+                    @endif
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+                <a href="{{ route('public.libros') }}" class="btn-glass-surface inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-label-md font-bold uppercase tracking-wider">
+                    <span class="material-symbols-outlined text-[16px]">auto_stories</span>
+                    <span>Ver todos los libros</span>
+                </a>
+                <a href="{{ route('public.memorabilia') }}" class="btn-glass-surface inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-label-md font-bold uppercase tracking-wider">
+                    <span class="material-symbols-outlined text-[16px]">history_edu</span>
+                    <span>Ver todos los coleccionables</span>
+                </a>
+                <a href="{{ route('public.vinilos') }}" class="btn-glass-surface inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-label-md font-bold uppercase tracking-wider">
+                    <span class="material-symbols-outlined text-[16px]">album</span>
+                    <span>Ver todos los discos</span>
+                </a>
+            </div>
         </div>
     @endif
 

@@ -247,23 +247,51 @@ class CatalogoPublicoController extends Controller
     ];
 
     /**
-     * Página principal de la tienda pública (Catálogo General, Galería y Promociones Exclusivas).
+     * Página principal de la tienda pública (Catálogo General Acotado 3x3 sin duplicar el Carrusel 3D).
      */
     public function home(Request $request): View
     {
-        $productos = $this->consultarProductos($request);
+        // Liberar reservas vencidas antes de evaluar disponibilidad
+        CheckoutSimuladoController::liberarReservasExpiradas();
+
+        $sucursalActiva = app(SucursalContextoService::class)->resolverSucursalPublica($request);
+        $sucursalId = $sucursalActiva?->id;
+
+        // 1. Selección curatorial de hasta 6 piezas balanceadas para el carrusel 3D superior (2 libros, 2 discos, 2 coleccionables)
+        $productosCarrusel = $this->obtenerPiezasCarruselDestacadas(null, $sucursalId);
+        $idsCarrusel = $productosCarrusel
+            ->pluck('id')
+            ->filter()
+            ->map(fn (mixed $id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        // 2. Selección acotada para el Catálogo General de Inicio: hasta 3 Libros, 3 Coleccionables y 3 Discos (máx. 9 en total)
+        //    excluyendo estrictamente los productos ya exhibidos en el carrusel superior (whereNotIn('id', $idsCarrusel))
+        $librosDestacadosInicio = $this->consultarSeleccionCategoriaInicio($request, 'libros', $idsCarrusel, 3, $sucursalId);
+        $coleccionablesDestacadosInicio = $this->consultarSeleccionCategoriaInicio($request, 'memorabilia', $idsCarrusel, 3, $sucursalId);
+        $discosDestacadosInicio = $this->consultarSeleccionCategoriaInicio($request, 'vinilos', $idsCarrusel, 3, $sucursalId);
+
+        $productos = $librosDestacadosInicio
+            ->concat($coleccionablesDestacadosInicio)
+            ->concat($discosDestacadosInicio)
+            ->values();
+
         $promocionesDestacadas = $this->consultarPromocionesDestacadas();
 
         $clienteActual = auth()->check() && Schema::hasTable('clientes')
             ? Cliente::with(['pedidos', 'clienteFrecuente'])->where('usuario_id', auth()->id())->first()
             : null;
 
-        // Selección curatorial de exactamente 6 piezas balanceadas para el carrusel 3D (2 libros, 2 discos, 2 coleccionables)
-        $productosCarrusel = $this->obtenerPiezasCarruselDestacadas($productos);
-
         return view('public.index', [
             'productos' => $productos,
+            'librosInicio' => $librosDestacadosInicio,
+            'coleccionablesInicio' => $coleccionablesDestacadosInicio,
+            'discosInicio' => $discosDestacadosInicio,
             'productosCarrusel' => $productosCarrusel,
+            'idsCarrusel' => $idsCarrusel,
+            'sucursalActiva' => $sucursalActiva,
             'categoriaActiva' => 'inicio',
             'promocionesDestacadas' => $promocionesDestacadas,
             'clienteActual' => $clienteActual,
@@ -844,13 +872,127 @@ class CatalogoPublicoController extends Controller
     }
 
     /**
+     * Consulta hasta `$limite` productos activos/disponibles de una categoría específica para la portada,
+     * excluyendo estrictamente los IDs ya presentes en el carrusel superior (`whereNotIn('id', $idsExcluir)`).
+     *
+     * @param  list<int>  $idsExcluir
+     * @return Collection<int, Producto>
+     */
+    protected function consultarSeleccionCategoriaInicio(
+        Request $request,
+        string $categoria,
+        array $idsExcluir = [],
+        int $limite = 3,
+        ?int $sucursalId = null
+    ): Collection {
+        if (! Schema::hasTable('productos') || ! Schema::hasTable('catalogos')) {
+            return collect();
+        }
+
+        // Sincronizar imágenes conocidas para discos existentes que aún no tengan imagen asignada
+        if ($categoria === 'vinilos' && Schema::hasTable('discos') && Schema::hasColumn('discos', 'imagen')) {
+            static $imagenesSincronizadasInicio = false;
+            if (! $imagenesSincronizadasInicio) {
+                $imagenesSincronizadasInicio = true;
+                foreach (Producto::IMAGENES_CONOCIDAS as $nombreProd => $rutaImg) {
+                    $prodExistente = Producto::where('nombre', $nombreProd)->first();
+                    if ($prodExistente && $prodExistente->disco && empty($prodExistente->disco->getRawOriginal('imagen'))) {
+                        $prodExistente->disco->update(['imagen' => $rutaImg]);
+                    }
+                }
+            }
+        }
+
+        $relaciones = [
+            'catalogo',
+            'libro',
+            'disco',
+            'coleccionable',
+            'variantesSku.existencias' => function ($q) use ($sucursalId): void {
+                $q->with(['piezasUnicas', 'sucursal']);
+                if ($sucursalId !== null) {
+                    $q->where('sucursal_id', $sucursalId);
+                }
+            },
+        ];
+
+        if (Schema::hasTable('promociones') && Schema::hasColumn('promociones', 'producto_id')) {
+            $relaciones['promociones'] = fn ($q) => $q->where('activa', true);
+        }
+
+        $query = Producto::query()
+            ->with($relaciones)
+            ->where('activo', true)
+            ->when(! empty($idsExcluir), fn (Builder $q) => $q->whereNotIn('id', $idsExcluir));
+
+        if ($sucursalId !== null) {
+            $query->whereHas('variantesSku.existencias', function (Builder $q) use ($sucursalId): void {
+                $q->where('sucursal_id', $sucursalId)
+                    ->where('cantidad', '>', 0);
+            });
+        } elseif (Schema::hasTable('existencias')) {
+            $query->whereHas('variantesSku.existencias', function (Builder $q): void {
+                $q->where('cantidad', '>', 0);
+            });
+        }
+
+        if ($categoria === 'libros') {
+            $query->where(function (Builder $q): void {
+                $q->whereHas('catalogo', function (Builder $c): void {
+                    $c->whereIn('tipo', ['libro', 'libros'])
+                        ->orWhere('nombre', 'like', '%libro%');
+                })->orWhereHas('libro');
+            });
+        } elseif ($categoria === 'vinilos') {
+            $query->where(function (Builder $q): void {
+                $q->whereHas('catalogo', function (Builder $c): void {
+                    $c->whereIn('tipo', ['disco', 'discos', 'vinilo', 'vinilos'])
+                        ->orWhere('nombre', 'like', '%disco%')
+                        ->orWhere('nombre', 'like', '%vinil%');
+                })->orWhereHas('disco');
+            });
+        } elseif ($categoria === 'memorabilia') {
+            $query->where(function (Builder $q): void {
+                $q->whereHas('catalogo', function (Builder $c): void {
+                    $c->whereIn('tipo', ['coleccionable', 'coleccionables', 'memorabilia'])
+                        ->orWhere('nombre', 'like', '%coleccion%')
+                        ->orWhere('nombre', 'like', '%memorabilia%');
+                })->orWhereHas('coleccionable');
+            });
+        }
+
+        if ($request->filled('q')) {
+            $termino = '%'.$request->string('q')->trim().'%';
+            $query->where(function (Builder $q) use ($termino): void {
+                $q->where('nombre', 'like', $termino)
+                    ->orWhere('descripcion', 'like', $termino)
+                    ->orWhereHas('variantesSku', fn (Builder $v) => $v->where('sku', 'like', $termino))
+                    ->orWhereHas('libro', fn (Builder $l) => $l->where('autor', 'like', $termino)->orWhere('isbn', 'like', $termino))
+                    ->orWhereHas('disco', fn (Builder $d) => $d->where('artista', 'like', $termino)->orWhere('sello', 'like', $termino));
+            });
+        }
+
+        $orden = $request->string('orden')->toString();
+        if ($orden === 'precio_asc') {
+            $query->orderBy('precio');
+        } else {
+            $query->orderByDesc('precio');
+        }
+
+        $resultados = $query->limit($limite)->get();
+        SucursalTenantService::hidratarExistenciasConsolidadas($resultados, $sucursalId);
+
+        return $resultados->values();
+    }
+
+    /**
      * Obtiene exactamente 6 piezas activas balanceadas para el carrusel 3D Coverflow:
      * 2 Libros, 2 Discos y 2 Coleccionables, intercalados armoniosamente.
      *
      * @param  Collection<int, Producto>|null  $productosBase
      * @return Collection<int, Producto>
      */
-    protected function obtenerPiezasCarruselDestacadas(?Collection $productosBase = null): Collection
+    protected function obtenerPiezasCarruselDestacadas(?Collection $productosBase = null, ?int $sucursalId = null): Collection
     {
         if (! Schema::hasTable('productos') || ! Schema::hasTable('catalogos')) {
             return collect();
@@ -870,34 +1012,54 @@ class CatalogoPublicoController extends Controller
         $discos = $productosBase ? $productosBase->filter($esDisco)->take(2)->values() : collect();
         $coleccionables = $productosBase ? $productosBase->filter($esColeccionable)->take(2)->values() : collect();
 
-        // Si la colección base no tiene los 2 de cada categoría (ej. por filtros de búsqueda),
-        // consultamos directamente los productos activos para garantizar la presencia de las 6 piezas.
+        // Si la colección base no tiene los 2 de cada categoría (ej. al consultar directamente en portada),
+        // consultamos directamente los productos activos en la sucursal actual para garantizar hasta 6 piezas.
         if ($libros->count() < 2 || $discos->count() < 2 || $coleccionables->count() < 2) {
-            $consultarCategoria = function (array $tipos): Collection {
+            $consultarCategoria = function (string $claveCat) use ($sucursalId): Collection {
                 return Producto::query()
                     ->with([
                         'catalogo',
                         'libro',
                         'disco',
                         'coleccionable',
-                        'variantesSku.existencias.piezasUnicas',
-                        'variantesSku.existencias.sucursal',
+                        'variantesSku.existencias' => function ($q) use ($sucursalId): void {
+                            $q->with(['piezasUnicas', 'sucursal']);
+                            if ($sucursalId !== null) {
+                                $q->where('sucursal_id', $sucursalId);
+                            }
+                        },
                     ])
                     ->where('activo', true)
-                    ->whereHas('catalogo', fn (Builder $q) => $q->whereIn('tipo', $tipos))
+                    ->when($sucursalId !== null, function (Builder $q) use ($sucursalId): void {
+                        $q->whereHas('variantesSku.existencias', function (Builder $ex) use ($sucursalId): void {
+                            $ex->where('sucursal_id', $sucursalId);
+                        });
+                    })
+                    ->where(function (Builder $q) use ($claveCat): void {
+                        if ($claveCat === 'libros') {
+                            $q->whereHas('catalogo', fn (Builder $c) => $c->whereIn('tipo', ['libro', 'libros'])->orWhere('nombre', 'like', '%libro%'))
+                                ->orWhereHas('libro');
+                        } elseif ($claveCat === 'discos') {
+                            $q->whereHas('catalogo', fn (Builder $c) => $c->whereIn('tipo', ['disco', 'discos', 'vinilo', 'vinilos'])->orWhere('nombre', 'like', '%disco%')->orWhere('nombre', 'like', '%vinil%'))
+                                ->orWhereHas('disco');
+                        } else {
+                            $q->whereHas('catalogo', fn (Builder $c) => $c->whereIn('tipo', ['coleccionable', 'coleccionables', 'memorabilia'])->orWhere('nombre', 'like', '%coleccion%')->orWhere('nombre', 'like', '%memorabilia%'))
+                                ->orWhereHas('coleccionable');
+                        }
+                    })
                     ->orderByDesc('precio')
                     ->limit(2)
                     ->get();
             };
 
             if ($libros->count() < 2) {
-                $libros = $consultarCategoria(['libro']);
+                $libros = $consultarCategoria('libros');
             }
             if ($discos->count() < 2) {
-                $discos = $consultarCategoria(['disco', 'vinilo']);
+                $discos = $consultarCategoria('discos');
             }
             if ($coleccionables->count() < 2) {
-                $coleccionables = $consultarCategoria(['coleccionable', 'memorabilia']);
+                $coleccionables = $consultarCategoria('coleccionables');
             }
         }
 
@@ -917,7 +1079,7 @@ class CatalogoPublicoController extends Controller
             }
         }
 
-        SucursalTenantService::hidratarExistenciasConsolidadas($intercalados);
+        SucursalTenantService::hidratarExistenciasConsolidadas($intercalados, $sucursalId);
 
         return $intercalados->take(6)->values();
     }
