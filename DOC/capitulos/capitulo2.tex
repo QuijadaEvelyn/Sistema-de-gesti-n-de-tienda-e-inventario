@@ -2,9 +2,9 @@
 
 El desarrollo de una plataforma web orientada al comercio especializado y al control de inventarios híbridos se sustenta en principios formales de ingeniería de software, gestión de bases de datos transaccionales, seguridad informática y catalogación documental. A continuación, se detallan los fundamentos teóricos que respaldan el diseño y la construcción de ARCHIVUM — Bibliotheca \& Discos.
 
-\section{Ingeniería de Software y Arquitectura Web (Patrón MVC)}
+\section{Arquitectura Web Modular y Patrón Modelo-Vista-Controlador (MVC)}
 
-De acuerdo con Pressman y Sommerville, el desarrollo de sistemas de software confiables requiere aplicar metodologías estructuradas y arquitecturas modulares que separen la lógica de negocio de la interfaz de usuario, facilitando el mantenimiento y la escalabilidad a largo plazo~\cite{ref17,ref18}. En el entorno web moderno, este principio se materializa mediante el patrón arquitectónico Modelo-Vista-Controlador (MVC):
+De acuerdo con Pressman y Sommerville, el desarrollo de sistemas de software confiables requiere aplicar metodologías estructuradas y arquitecturas modulares que separen la presentación de la lógica de aplicación y la gestión de datos, facilitando el mantenimiento y la escalabilidad a largo plazo~\cite{ref17, ref18}. En el entorno web moderno, este principio se materializa mediante el patrón arquitectónico Modelo-Vista-Controlador (MVC):
 
 \begin{itemize}
     \item \textbf{Modelo:} Gestiona las reglas de negocio, la validación de datos y la comunicación con la base de datos relacional mediante mapeo objeto-relacional (ORM).
@@ -22,15 +22,19 @@ En motores transaccionales como MariaDB (utilizando el motor de almacenamiento I
 
 \section{Seguridad y Control de Acceso Basado en Roles (RBAC)}
 
-En plataformas donde conviven compradores externos y personal operativo con distintas responsabilidades, resulta indispensable restringir el acceso a funciones críticas según el perfil de cada usuario. El modelo de Control de Acceso Basado en Roles (RBAC), formalizado por Sandhu et al. y adoptado como estándar en la industria, establece que los permisos no se asignan directamente a personas individuales, sino a roles organizacionales definidos según el principio de menor privilegio~\cite{ref22}.
+En plataformas donde conviven compradores externos y personal operativo con distintas responsabilidades, resulta indispensable restringir el acceso a funciones críticas según el perfil de cada usuario. El modelo (RBAC), formalizado por Sandhu et al. y adoptado como estándar en la industria, establece que los permisos no se asignan directamente a personas individuales, sino a roles organizacionales definidos según el principio de menor privilegio~\cite{ref22}.
 
 Aplicado a ARCHIVUM, este modelo permite segregar de manera estricta las operaciones entre cinco perfiles (Admin, Compras, Ventas, Almacén y Cliente), complementándose con buenas prácticas de seguridad web recomendadas por OWASP —tales como el cifrado de contraseñas, la protección contra falsificación de peticiones (CSRF) y la validación de sesiones aisladas— para resguardar la integridad administrativa del sistema~\cite{ref23}.
 
-\section{Contenerización y Despliegue en la Nube (Docker y Hostinger)}
+\section{Contenerización y Despliegue}
+
+\subsection{Ejecución con Docker}
 
 La contenerización es una técnica de virtualización a nivel de sistema operativo que empaqueta una aplicación junto con todas sus dependencias, bibliotecas y configuraciones en unidades aisladas llamadas contenedores. De acuerdo con la documentación oficial de Docker, este enfoque elimina las discrepancias entre los equipos de desarrollo y pruebas, garantizando que el software funcione de manera uniforme en cualquier entorno~\cite{ref24}.
 
 Mediante el uso de Docker Compose, la arquitectura de ARCHIVUM se desacopla en servicios especializados que se comunican en una red interna aislada: un servidor web (Nginx), un entorno de ejecución de aplicaciones (PHP-FPM / Laravel) y un servidor de base de datos relacional (MariaDB)~\cite{ref24}.
+
+\subsection{Alojamiento Web}
 
 Para su publicación en producción y acceso continuo desde internet, el sistema complementa esta arquitectura con el despliegue en infraestructura de alojamiento en la nube mediante Hostinger. Según su documentación técnica para aplicaciones Laravel, este entorno permite alojar el código fuente, configurar el acceso público mediante HTTPS, gestionar la base de datos MariaDB/MySQL en línea y ejecutar tareas programadas (cron jobs) para el mantenimiento automático del sistema, como la liberación periódica de reservas expiradas en el carrito~\cite{ref27}.
 
@@ -40,11 +44,9 @@ A diferencia de la logística tradicional enfocada en productos homogéneos e in
 
 Este fundamento teórico justifica la estructura del catálogo de ARCHIVUM, donde coexisten existencias por volumen (libros de tiraje regular) junto con ejemplares únicos y a recursos de inspección visual y sonora previos a su adquisición~\cite{ref25,ref26}.
 
-\section{Conceptos fundamentales y tecnológicas}
+\section{Conceptos Generales}
 
-Para comprender la arquitectura, el diseño y la implementación de ARCHIVUM — Bibliotheca \& Discos, a continuación se definen los conceptos teóricos y las herramientas tecnológicas que sustentan el desarrollo de aplicaciones web modernas:
-
-\subsection{Fundamentos Web y Lenguajes de Programación}
+\subsection{Lenguajes y Tecnologías Web}
 
 \begin{itemize}
     \item \textbf{HTML5 (HyperText Markup Language):} Lenguaje estándar de marcado utilizado para estructurar el contenido de las páginas web mediante etiquetas semánticas (\texttt{<header>}, \texttt{<nav>}, \texttt{<main>}, \texttt{<section>}, \texttt{<footer>}), facilitando la accesibilidad, el posicionamiento y la correcta interpretación por parte de los navegadores.
@@ -53,29 +55,54 @@ Para comprender la arquitectura, el diseño y la implementación de ARCHIVUM —
     \item \textbf{PHP (Hypertext Preprocessor):} Lenguaje de programación de código abierto ejecutado del lado del servidor, diseñado específicamente para el desarrollo web. Permite procesar lógica de negocio, gestionar sesiones de usuario, validar formularios y comunicarse de forma segura con sistemas gestores de bases de datos.
 \end{itemize}
 
-\subsection{Arquitectura y Desarrollo Backend}
+\subsection{Arquitectura, Frontend y Backend}
 
 \begin{itemize}
-    \item \textbf{Framework de Desarrollo Web:} Conjunto estandarizado de bibliotecas, convenciones y herramientas reutilizables que proporcionan una estructura base para construir aplicaciones de software, evitando la programación repetitiva de tareas comunes como el enrutamiento, la seguridad y el acceso a datos.
+ \item \textbf{Framework de Desarrollo Web:} Conjunto estandarizado de bibliotecas, convenciones y herramientas reutilizables que proporcionan una estructura base para construir aplicaciones de software, evitando la programación repetitiva de tareas comunes como el enrutamiento, la seguridad y el acceso a datos.
     \item \textbf{Patrón Modelo-Vista-Controlador (MVC):} Patrón de arquitectura de software que separa una aplicación en tres capas principales: el Modelo (gestión de datos y reglas de negocio), la Vista (interfaz de usuario) y el Controlador (intermediario que procesa las peticiones HTTP y coordina respuestas).
-    \item \textbf{Laravel:} Framework de desarrollo web para PHP que implementa el patrón MVC y ofrece herramientas integradas para enrutamiento, autenticación, protección contra vulnerabilidades (CSRF, XSS, inyección SQL), tareas programadas y migraciones de base de datos~\cite{ref19}.
-    \item \textbf{Eloquent ORM (Object-Relational Mapping):} Mapeador objeto-relacional incluido en Laravel que permite interactuar con las tablas de una base de datos relacional mediante clases y objetos de PHP, simplificando consultas complejas y garantizando consultas parametrizadas seguras~\cite{ref19}.
-    \item \textbf{Blade:} Motor de plantillas ligero de Laravel que permite combinar código HTML con directivas de control y herencia de diseños, compilándose en código PHP puro para optimizar el rendimiento~\cite{ref19}.
+    \item \textbf{Laravel:} Framework de desarrollo web para PHP que implementa el patrón MVC y ofrece herramientas integradas para enrutamiento, autenticación, protección contra vulnerabilidades (CSRF, XSS, inyección SQL), tareas programadas y migraciones de base de datos.
+    \item \textbf{Eloquent ORM (Object-Relational Mapping):} Mapeador objeto-relacional incluido en Laravel que permite interactuar con las tablas de una base de datos relacional mediante clases y objetos de PHP, simplificando consultas complejas y garantizando consultas parametrizadas seguras.
+    \item \textbf{Blade:} Motor de plantillas ligero de Laravel que permite combinar código HTML con directivas de control y herencia de diseños, compilándose en código PHP puro para optimizar el rendimiento.
+    \item \textbf{Vite:} Herramienta de compilación y empaquetado frontend (\textit{bundler}) integrada en Laravel que procesa y optimiza hojas de estilo y scripts de JavaScript para acelerar la carga en el navegador.
+    \item \textbf{Diseño Responsivo (\textit{Responsive Web Design}):} Enfoque de desarrollo de interfaces que adapta automáticamente la estructura, tipografía y componentes visuales de una aplicación web a distintas resoluciones de pantalla, como computadoras de escritorio, tabletas y teléfonos móviles.
     \item \textbf{Middleware:} Componente de software que actúa como filtro intermedio entre una petición HTTP entrante y la lógica de la aplicación, utilizado para verificar autenticación, controlar permisos por rol y validar el acceso a recursos protegidos.
-\end{itemize}
-
-\subsection{Persistencia de Datos e Intercambio de Información}
-
-\begin{itemize}
-    \item \textbf{Base de Datos Relacional y MariaDB:} Modelo de organización de datos estructurados en tablas vinculadas mediante claves primarias y foráneas. MariaDB es un sistema gestor de bases de datos relacionales (SGBDR) de código abierto compatible con MySQL que soporta transacciones seguras a través del motor InnoDB~\cite{ref20,ref21}.
-    \item \textbf{Propiedades ACID (Atomicity, Consistency, Isolation, Durability):} Conjunto de características que garantizan que las transacciones en una base de datos se ejecuten de manera confiable: Atomicidad (la operación se completa totalmente o se revierte), Consistencia (mantiene válidas las reglas de integridad), Aislamiento (evita interferencias entre operaciones concurrentes) y Durabilidad (los cambios confirmados persisten ante fallos)~\cite{ref20,ref21}.
-    \item \textbf{JSON (JavaScript Object Notation):} Formato ligero de intercambio de datos basado en texto plano y pares clave-valor, ampliamente utilizado en servicios web y APIs para transmitir información estructurada entre el servidor y el navegador.
 \end{itemize}
 
 \subsection{Infraestructura, Contenerización y Despliegue}
 
 \begin{itemize}
-    \item \textbf{Contenerización y Docker:} Tecnología de virtualización a nivel de sistema operativo que empaqueta una aplicación junto con todas sus dependencias y configuraciones en unidades portables llamadas contenedores. Docker Compose permite definir y orquestar múltiples contenedores interconectados (servidor web, intérprete PHP y base de datos) mediante un archivo declarativo~\cite{ref24}.
+    \item \textbf{Contenerización y Docker:} Tecnología de virtualización a nivel de sistema operativo que empaqueta una aplicación junto con todas sus dependencias y configuraciones en unidades portables llamadas contenedores. Docker Compose permite definir y orquestar múltiples contenedores interconectados (servidor web, intérprete PHP y base de datos) mediante un archivo declarativo.
     \item \textbf{Servidor Web Nginx:} Servidor HTTP y proxy inverso de alto rendimiento encargado de recibir las solicitudes de los clientes, servir archivos estáticos (imágenes, hojas de estilo, scripts) y delegar el procesamiento dinámico hacia el intérprete PHP-FPM.
     \item \textbf{Control de Versiones (Git y GitHub):} Sistema distribuido para registrar el historial de cambios en el código fuente, facilitar el trabajo colaborativo mediante ramas y respaldar el repositorio del proyecto en la nube.
+\end{itemize}
+
+\subsection{Conceptos Generales de Gestión y Catalogación}
+
+\begin{itemize}
+    \item \textbf{Trazabilidad:} Capacidad de rastrear el historial, ubicación, movimientos y estado de un artículo o lote a lo largo de todo su ciclo de vida.
+    \item \textbf{Inventario híbrido:} Esquema de control que combina en un mismo sistema productos homogéneos por volumen (lotes o cantidades acumulables) y piezas únicas o numeradas de manera individual.
+    \item \textbf{SKU (Stock Keeping Unit) / Variante SKU:} Código o identificador único asignado a una versión específica de un producto (edición, formato, condición o ejemplar) para su control interno.
+    \item \textbf{Grados de conservación (ej. Mint, Near Mint, Very Good):} Escala o criterio estándar para clasificar el estado físico y estético de discos de vinilo, libros o coleccionables.
+    \item \textbf{Sobreventa:} Venta o compromiso de más unidades de las que existen físicamente disponibles en el inventario.
+    \item \textbf{Preventa:} Reserva anticipada de un artículo o edición especial antes de su lanzamiento oficial o disponibilidad regular.
+    \item \textbf{Checkout:} Etapa final del proceso de compra en línea donde el cliente revisa su pedido, selecciona modalidad/sucursal y confirma la transacción.
+\end{itemize}
+
+\subsection{Bases de datos y concurrencia}
+
+\begin{itemize}
+    \item \textbf{Base de Datos Relacional y MariaDB:} Modelo de organización de datos estructurados en tablas vinculadas mediante claves primarias y foráneas. MariaDB es un sistema gestor de bases de datos relacionales (SGBDR) de código abierto compatible con MySQL que soporta transacciones seguras a través del motor InnoDB.
+    \item \textbf{Propiedades ACID (Atomicity, Consistency, Isolation, Durability):} Conjunto de características que garantizan que las transacciones en una base de datos se ejecuten de manera confiable: Atomicidad (la operación se completa totalmente o se revierte), Consistencia (mantiene válidas las reglas de integridad), Aislamiento (evita interferencias entre operaciones concurrentes) y Durabilidad (los cambios confirmados persisten ante fallos)~\cite{ref20,ref21}.
+    \item \textbf{JSON (JavaScript Object Notation):} Formato ligero de intercambio de datos basado en texto plano y pares clave-valor, ampliamente utilizado en servicios web y APIs para transmitir información estructurada entre el servidor y el navegador.
+    \item \textbf{Concurrencia y condición de carrera:} Situación en la que dos o más usuarios o procesos acceden o modifican los mismos datos al mismo tiempo, pudiendo generar conflictos o duplicidades si no se controla.
+    \item \textbf{Bloqueo (lockForUpdate):} Mecanismo de base de datos que bloquea filas específicas durante una transacción para impedir que otros procesos las lean o modifiquen hasta que termine la operación.
+    \item \textbf{Bitácora} Registro cronológico de eventos, acciones y movimientos relevantes del sistema (indicando quién, qué, cuándo y desde dónde se realizó).
+\end{itemize}
+
+\subsection{Seguridad y control de acceso}
+
+\begin{itemize}
+    \item \textbf{SSL/TLS y HTTPS:} Protocolos criptográficos que cifran la comunicación entre el navegador y el servidor web para proteger la información en tránsito y verificar la identidad del sitio.
+    \item \textbf{Hashing y Bcrypt:} Algoritmo de transformación unidireccional (y su implementación Bcrypt) usado para almacenar contraseñas de forma segura sin guardarlas en texto plano.
+    \item \textbf{Limitación de intentos (Rate Limiting)} Técnica para restringir la cantidad de solicitudes o inicios de sesión en un periodo dado, mitigando intentos automatizados de adivinar credenciales.
 \end{itemize}

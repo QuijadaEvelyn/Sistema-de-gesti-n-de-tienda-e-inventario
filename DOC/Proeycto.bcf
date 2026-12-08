@@ -2413,15 +2413,9 @@
     <bcf:citekey order="25" intorder="2">ref26</bcf:citekey>
     <bcf:citekey order="26" intorder="1">ref25</bcf:citekey>
     <bcf:citekey order="26" intorder="2">ref26</bcf:citekey>
-    <bcf:citekey order="27" intorder="1">ref19</bcf:citekey>
-    <bcf:citekey order="28" intorder="1">ref19</bcf:citekey>
-    <bcf:citekey order="29" intorder="1">ref19</bcf:citekey>
-    <bcf:citekey order="30" intorder="1">ref20</bcf:citekey>
-    <bcf:citekey order="30" intorder="2">ref21</bcf:citekey>
-    <bcf:citekey order="31" intorder="1">ref20</bcf:citekey>
-    <bcf:citekey order="31" intorder="2">ref21</bcf:citekey>
-    <bcf:citekey order="32" intorder="1">ref24</bcf:citekey>
-    <bcf:citekey order="33" intorder="1" nocite="1">*</bcf:citekey>
+    <bcf:citekey order="27" intorder="1">ref20</bcf:citekey>
+    <bcf:citekey order="27" intorder="2">ref21</bcf:citekey>
+    <bcf:citekey order="28" intorder="1" nocite="1">*</bcf:citekey>
   </bcf:section>
   <!-- SORTING TEMPLATES -->
   <bcf:sortingtemplate name="none">

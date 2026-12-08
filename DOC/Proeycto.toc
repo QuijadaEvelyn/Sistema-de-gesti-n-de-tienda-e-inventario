@@ -1,6 +1,6 @@
 \babel@toc {spanish}{}\relax 
-\contentsline {chapter}{Resumen}{III}{Doc-Start}%
-\contentsline {chapter}{Abstract}{IV}{Doc-Start}%
+\contentsline {chapter}{Resumen}{II}{chapter*.1}%
+\contentsline {chapter}{Abstract}{III}{chapter*.2}%
 \contentsline {chapter}{\numberline {1}MARCO DE REFERENCIA}{1}{chapter.1}%
 \contentsline {section}{\numberline {1.1}Introducción}{4}{section.1.1}%
 \contentsline {section}{\numberline {1.2}Antecedentes}{5}{section.1.2}%
@@ -11,50 +11,54 @@
 \contentsline {section}{\numberline {1.5}Alcance}{8}{section.1.5}%
 \contentsline {section}{\numberline {1.6}Limitaciones}{9}{section.1.6}%
 \contentsline {chapter}{\numberline {2}MARCO TEÓRICO}{10}{chapter.2}%
-\contentsline {section}{\numberline {2.1}Ingeniería de Software y Arquitectura Web (Patrón MVC)}{10}{section.2.1}%
+\contentsline {section}{\numberline {2.1}Arquitectura Web Modular y Patrón Modelo-Vista-Controlador (MVC)}{10}{section.2.1}%
 \contentsline {section}{\numberline {2.2}Bases de Datos Relacionales e Integridad Transaccional (ACID)}{11}{section.2.2}%
 \contentsline {section}{\numberline {2.3}Seguridad y Control de Acceso Basado en Roles (RBAC)}{11}{section.2.3}%
-\contentsline {section}{\numberline {2.4}Contenerización y Despliegue en la Nube (Docker y Hostinger)}{12}{section.2.4}%
+\contentsline {section}{\numberline {2.4}Contenerización y Despliegue}{12}{section.2.4}%
+\contentsline {subsection}{\numberline {2.4.1}Ejecución con Docker}{12}{subsection.2.4.1}%
+\contentsline {subsection}{\numberline {2.4.2}Alojamiento Web}{12}{subsection.2.4.2}%
 \contentsline {section}{\numberline {2.5}Gestión de Inventario Híbrido y Catalogación Patrimonial}{13}{section.2.5}%
-\contentsline {section}{\numberline {2.6}Conceptos fundamentales y tecnológicas}{13}{section.2.6}%
-\contentsline {subsection}{\numberline {2.6.1}Fundamentos Web y Lenguajes de Programación}{13}{subsection.2.6.1}%
-\contentsline {subsection}{\numberline {2.6.2}Arquitectura y Desarrollo Backend}{14}{subsection.2.6.2}%
-\contentsline {subsection}{\numberline {2.6.3}Persistencia de Datos e Intercambio de Información}{15}{subsection.2.6.3}%
-\contentsline {subsection}{\numberline {2.6.4}Infraestructura, Contenerización y Despliegue}{15}{subsection.2.6.4}%
-\contentsline {chapter}{\numberline {3}ANÁLISIS Y DISEÑO}{17}{chapter.3}%
-\contentsline {section}{\numberline {3.1}Roles del Sistema}{17}{section.3.1}%
-\contentsline {section}{\numberline {3.2}Requisitos Funcionales y No Funcionales}{18}{section.3.2}%
-\contentsline {subsection}{\numberline {3.2.1}Requisitos Funcionales (RF)}{18}{subsection.3.2.1}%
-\contentsline {subsection}{\numberline {3.2.2}Requisitos No Funcionales (RNF)}{19}{subsection.3.2.2}%
-\contentsline {section}{\numberline {3.3}Reglas de Negocio (RN)}{20}{section.3.3}%
-\contentsline {section}{\numberline {3.4}Catálogo de Casos de Uso y Diagrama de Contexto}{21}{section.3.4}%
-\contentsline {subsection}{\numberline {3.4.1}Diagrama de Contexto (Representación Estructural)}{21}{subsection.3.4.1}%
-\contentsline {subsection}{\numberline {3.4.2}Especificación de Casos de Uso Principales}{21}{subsection.3.4.2}%
-\contentsline {section}{\numberline {3.5}Matriz de Roles y Permisos (RBAC)}{22}{section.3.5}%
-\contentsline {section}{\numberline {3.6}Flujo Principal y Diagramas de Actividades}{23}{section.3.6}%
-\contentsline {section}{\numberline {3.7}Estados de la Operación Central y Tabla de Transiciones}{24}{section.3.7}%
-\contentsline {section}{\numberline {3.8}Arquitectura y Despliegue}{25}{section.3.8}%
-\contentsline {subsection}{\numberline {3.8.1}Arquitectura Lógica (Patrón MVC en Laravel 13)}{25}{subsection.3.8.1}%
-\contentsline {subsection}{\numberline {3.8.2}Arquitectura de Despliegue (Entorno Híbrido Docker y Hostinger)}{26}{subsection.3.8.2}%
-\contentsline {section}{\numberline {3.9}Modelo Entidad-Relación y Diccionario de Datos}{26}{section.3.9}%
-\contentsline {subsection}{\numberline {3.9.1}Diccionario de Datos (Tablas Centrales)}{27}{subsection.3.9.1}%
-\contentsline {section}{\numberline {3.10}Bocetos de Pantallas (Wireframes)}{29}{section.3.10}%
-\contentsline {section}{\numberline {3.11}Matriz de Trazabilidad}{31}{section.3.11}%
-\contentsline {chapter}{\numberline {4}DESARROLLO}{33}{chapter.4}%
-\contentsline {section}{\numberline {4.1}Entorno de Desarrollo y Estructura del Proyecto Laravel 13}{33}{section.4.1}%
-\contentsline {section}{\numberline {4.2}Autenticación, Seguridad y Control de Permisos (RBAC)}{34}{section.4.2}%
-\contentsline {subsection}{\numberline {4.2.1}Autenticación, Registro Seguro y Limitación de Intentos}{34}{subsection.4.2.1}%
-\contentsline {subsection}{\numberline {4.2.2}Control de Acceso Basado en Roles (RBAC) y Propiedad de Registros}{36}{subsection.4.2.2}%
-\contentsline {section}{\numberline {4.3}Módulos Operativos Implementados}{37}{section.4.3}%
-\contentsline {section}{\numberline {4.4}Base de Datos y Reglas del Flujo Central}{40}{section.4.4}%
-\contentsline {section}{\numberline {4.5}Endpoints JSON y Consumo Asíncrono con fetch()}{42}{section.4.5}%
-\contentsline {section}{\numberline {4.6}Contenerización con Docker y Despliegue en Producción}{43}{section.4.6}%
-\contentsline {subsection}{\numberline {4.6.1}Orquestación Local con Docker Compose}{43}{subsection.4.6.1}%
-\contentsline {subsection}{\numberline {4.6.2}Despliegue en la Nube (Hostinger)}{44}{subsection.4.6.2}%
-\contentsline {section}{\numberline {4.7}Comprobación del Flujo, Restricciones y Correspondencia de Reportes}{44}{section.4.7}%
-\contentsline {subsection}{\numberline {4.7.1}Verificación del Flujo Central y Restricciones}{45}{subsection.4.7.1}%
-\contentsline {subsection}{\numberline {4.7.2}Correspondencia de Reportes con los Datos Almacenados}{45}{subsection.4.7.2}%
-\contentsline {chapter}{\numberline {5}RESULTADOS Y CONCLUSIONES}{47}{chapter.5}%
-\contentsline {section}{\numberline {5.1}Resultados Obtenidos}{47}{section.5.1}%
-\contentsline {subsection}{\numberline {5.1.1}Cumplimiento de Objetivos y Requisitos Funcionales}{47}{subsection.5.1.1}%
-\contentsline {section}{\numberline {5.2}Conclusiones}{50}{section.5.2}%
+\contentsline {section}{\numberline {2.6}Conceptos Generales}{13}{section.2.6}%
+\contentsline {subsection}{\numberline {2.6.1}Lenguajes y Tecnologías Web}{13}{subsection.2.6.1}%
+\contentsline {subsection}{\numberline {2.6.2}Arquitectura, Frontend y Backend}{14}{subsection.2.6.2}%
+\contentsline {subsection}{\numberline {2.6.3}Infraestructura, Contenerización y Despliegue}{15}{subsection.2.6.3}%
+\contentsline {subsection}{\numberline {2.6.4}Conceptos Generales de Gestión y Catalogación}{15}{subsection.2.6.4}%
+\contentsline {subsection}{\numberline {2.6.5}Bases de datos y concurrencia}{16}{subsection.2.6.5}%
+\contentsline {subsection}{\numberline {2.6.6}Seguridad y control de acceso}{17}{subsection.2.6.6}%
+\contentsline {chapter}{\numberline {3}ANÁLISIS Y DISEÑO}{18}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Roles del Sistema}{18}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Requisitos Funcionales y No Funcionales}{19}{section.3.2}%
+\contentsline {subsection}{\numberline {3.2.1}Requisitos Funcionales (RF)}{19}{subsection.3.2.1}%
+\contentsline {subsection}{\numberline {3.2.2}Requisitos No Funcionales (RNF)}{20}{subsection.3.2.2}%
+\contentsline {section}{\numberline {3.3}Reglas de Negocio (RN)}{21}{section.3.3}%
+\contentsline {section}{\numberline {3.4}Catálogo de Casos de Uso y Diagrama de Contexto}{22}{section.3.4}%
+\contentsline {subsection}{\numberline {3.4.1}Diagrama de Contexto (Representación Estructural)}{22}{subsection.3.4.1}%
+\contentsline {subsection}{\numberline {3.4.2}Especificación de Casos de Uso Principales}{22}{subsection.3.4.2}%
+\contentsline {section}{\numberline {3.5}Matriz de Roles y Permisos (RBAC)}{23}{section.3.5}%
+\contentsline {section}{\numberline {3.6}Flujo Principal y Diagramas de Actividades}{24}{section.3.6}%
+\contentsline {section}{\numberline {3.7}Estados de la Operación Central y Tabla de Transiciones}{25}{section.3.7}%
+\contentsline {section}{\numberline {3.8}Arquitectura y Despliegue}{26}{section.3.8}%
+\contentsline {subsection}{\numberline {3.8.1}Arquitectura Lógica (Patrón MVC en Laravel 13)}{26}{subsection.3.8.1}%
+\contentsline {subsection}{\numberline {3.8.2}Arquitectura de Despliegue (Entorno Híbrido Docker y Hostinger)}{27}{subsection.3.8.2}%
+\contentsline {section}{\numberline {3.9}Modelo Entidad-Relación y Diccionario de Datos}{27}{section.3.9}%
+\contentsline {subsection}{\numberline {3.9.1}Diccionario de Datos (Tablas Centrales)}{28}{subsection.3.9.1}%
+\contentsline {section}{\numberline {3.10}Bocetos de Pantallas (Wireframes)}{30}{section.3.10}%
+\contentsline {section}{\numberline {3.11}Matriz de Trazabilidad}{32}{section.3.11}%
+\contentsline {chapter}{\numberline {4}DESARROLLO}{34}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Entorno de Desarrollo y Estructura del Proyecto Laravel 13}{34}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Autenticación, Seguridad y Control de Permisos (RBAC)}{35}{section.4.2}%
+\contentsline {subsection}{\numberline {4.2.1}Autenticación, Registro Seguro y Limitación de Intentos}{35}{subsection.4.2.1}%
+\contentsline {subsection}{\numberline {4.2.2}Control de Acceso Basado en Roles (RBAC) y Propiedad de Registros}{37}{subsection.4.2.2}%
+\contentsline {section}{\numberline {4.3}Módulos Operativos Implementados}{38}{section.4.3}%
+\contentsline {section}{\numberline {4.4}Base de Datos y Reglas del Flujo Central}{41}{section.4.4}%
+\contentsline {section}{\numberline {4.5}Endpoints JSON y Consumo Asíncrono con fetch()}{43}{section.4.5}%
+\contentsline {section}{\numberline {4.6}Contenerización con Docker y Despliegue en Producción}{44}{section.4.6}%
+\contentsline {subsection}{\numberline {4.6.1}Orquestación Local con Docker Compose}{44}{subsection.4.6.1}%
+\contentsline {subsection}{\numberline {4.6.2}Despliegue en la Nube (Hostinger)}{45}{subsection.4.6.2}%
+\contentsline {section}{\numberline {4.7}Comprobación del Flujo, Restricciones y Correspondencia de Reportes}{45}{section.4.7}%
+\contentsline {subsection}{\numberline {4.7.1}Verificación del Flujo Central y Restricciones}{46}{subsection.4.7.1}%
+\contentsline {subsection}{\numberline {4.7.2}Correspondencia de Reportes con los Datos Almacenados}{46}{subsection.4.7.2}%
+\contentsline {chapter}{\numberline {5}RESULTADOS Y CONCLUSIONES}{48}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Resultados Obtenidos}{48}{section.5.1}%
+\contentsline {subsection}{\numberline {5.1.1}Cumplimiento de Objetivos y Requisitos Funcionales}{48}{subsection.5.1.1}%
+\contentsline {section}{\numberline {5.2}Conclusiones}{51}{section.5.2}%

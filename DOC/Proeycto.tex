@@ -1,8 +1,6 @@
 \documentclass[12pt, oneside,openright]{report} %Letter,
 \usepackage[colorlinks=true, linkcolor=black, citecolor=blue, urlcolor = blue]{hyperref}
 \usepackage[left=2.54cm, right=2.54cm, top=2.54cm, bottom=2.54cm]{geometry}
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
 \usepackage[spanish]{babel}
 \usepackage{csquotes}
 \usepackage[table]{xcolor}
@@ -10,10 +8,10 @@
 \setlength{\intextsep}{8pt plus 2pt minus 2pt}
 \usepackage{placeins}
 \usepackage{algpseudocode}
+\usepackage[T1]{fontenc}
 \usepackage{algorithm}
 \usepackage{fancyhdr}
 \usepackage{setspace}
-\usepackage{indentfirst}
 \usepackage{pdfpages}
 \usepackage{multirow}
 \usepackage{listings}
@@ -31,20 +29,21 @@
 \usepackage{tabularx}
 \usepackage{booktabs}
 \usepackage{textcomp}
+\usepackage[utf8]{inputenc}
 \usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
 \addbibresource{Referencias.bib}
 
-    
+
 \lstdefinestyle{mystyle}{
   keywordstyle=\color{blue},
   basicstyle=\ttfamily\footnotesize,
-  breakatwhitespace=false,         
-  breaklines=true,                 
-  captionpos=b,                    
-  keepspaces=true,                                 
-  showspaces=false,                
+  breakatwhitespace=false,
+  breaklines=true,
+  captionpos=b,
+  keepspaces=true,
+  showspaces=false,
   showstringspaces=false,
-  showtabs=false,                  
+  showtabs=false,
   tabsize=1
 }\lstset{style=mystyle}
 
@@ -59,11 +58,11 @@
 \renewcommand{\lstlistlistingname}{Índice de Códigos}
 
 \newenvironment{resumen}
-  {\cleardoublepage\thispagestyle{plain}\vspace*{1.5cm}\noindent{\Large\bfseries Resumen.}\par\vspace{0.8cm}\indent}
+  {\cleardoublepage\thispagestyle{plain}\vspace*{\stretch{1}}\begin{center}\bfseries Resumen.\end{center}}
   {\vspace*{\stretch{2}}}
 
 \newenvironment{_abstract1}
-  {\cleardoublepage\thispagestyle{plain}\vspace*{1.5cm}\noindent{\Large\bfseries ABSTRACT}\par\vspace{0.8cm}\indent}
+  {\cleardoublepage\thispagestyle{plain}\vspace*{\stretch{1}}\begin{center}\bfseries ABSTRACT\end{center}}
   {\vspace*{\stretch{2}}}
 % \makeatletter
 
@@ -74,13 +73,13 @@
 \makeatletter
   \renewcommand{\ALG@name}{Algoritmo}
 \makeatother
-  
+
 \renewcommand{\listtablename}{Índice de tablas}
 \renewcommand{\tablename}{Tabla}
 
 \begin{titlepage}
 \begin{minipage}[l]{3.5cm}
-\includegraphics[width=5cm, height=22.0cm]{imagenes/Imagen_front_UPTex.jpg}
+\includegraphics[width=5cm, height=22.0cm]{imagenes/Imagen_front_UPTex_nuevo.jpg}
 \end{minipage}
 \vspace*{-3.0cm}
 \begin{minipage}[r]{13.0cm}
@@ -89,15 +88,15 @@
 \vspace*{0.5cm}
 \textbf{\LARGE{DE TEXCOCO}} \\
 \vspace*{2.0cm}
-\large\textbf{NOMBRE DE LA MEMORIA} \\
-SISTEMA DE GESTIÓN DE TIENDA E INVENTARIO.
+\large\textbf{ARCHIVUM -- BIBLIOTHECA \& DISCOS} \\
+
 
 \vspace*{0.5cm}
 
 \vspace*{0.5cm}
 
 \vspace*{1.0cm}
-\textbf{P R E S E N T A:} \\
+\textbf{P R E S E N T A N:} \\
 \vspace*{0.5cm}
 \textbf{AUTOR(es):} \\
 
@@ -114,7 +113,7 @@ QUIJADA ALVAREZ EVELYN VANESA.
 \vspace*{0.5cm}
 
 \vspace*{1.5cm}
-TEXCOCO, EDO. MÉX. \hspace{3cm}ENERO 2025 \\
+TEXCOCO, EDO. MÉX. \hspace{3cm}ENERO 2026 \\
 \end{center}
 \end{minipage}
 \end{titlepage}
@@ -125,7 +124,7 @@ TEXCOCO, EDO. MÉX. \hspace{3cm}ENERO 2025 \\
 \input{capitulos/_resumen}\addcontentsline{toc}{chapter}{Resumen}
 \newpage
 \input{capitulos/_resumen2}\addcontentsline{toc}{chapter}{Abstract}
-\newpage 
+\newpage
 
 
 %\begin{spacing}{1.5}
@@ -133,7 +132,7 @@ TEXCOCO, EDO. MÉX. \hspace{3cm}ENERO 2025 \\
     \newpage
     \listoffigures
     \newpage
-    \listoftables    
+    \listoftables
     \newpage
     %\input{acronimos.tex}
 %\end{spacing}
@@ -149,7 +148,6 @@ TEXCOCO, EDO. MÉX. \hspace{3cm}ENERO 2025 \\
 \include{capitulos/capitulo5}
 
 
-
 %\bibliographystyle{IEEEtran}
 %\addcontentsline{toc}{chapter}{Referencias}
 
@@ -157,4 +155,3 @@ TEXCOCO, EDO. MÉX. \hspace{3cm}ENERO 2025 \\
 \printbibliography[title = {Referencias}]
 
 \end{document}
-
