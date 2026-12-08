@@ -13,6 +13,18 @@ use Illuminate\Support\Str;
 
 class SucursalTenantService
 {
+    private static function resolverHostSucursal(): string
+    {
+        $host = config('database.connections.mysql.host') ?: env('DB_HOST', '127.0.0.1');
+        $hostStr = trim((string) $host);
+
+        if ($hostStr === '' || strtolower($hostStr) === 'localhost') {
+            return '127.0.0.1';
+        }
+
+        return $hostStr;
+    }
+
     public static function conectar(Sucursal $sucursal): void
     {
         if (app()->environment('testing')) {
@@ -30,6 +42,7 @@ class SucursalTenantService
         }
 
         config([
+            'database.connections.sucursal.host' => self::resolverHostSucursal(),
             'database.connections.sucursal.database' => $sucursal->db_database,
             'database.connections.sucursal.username' => $sucursal->db_username,
             'database.connections.sucursal.password' => $password,
@@ -84,20 +97,28 @@ class SucursalTenantService
         $existenciasPorVariante = [];
 
         foreach ($sucursales as $suc) {
-            self::conectar($suc);
-
-            if (! Schema::connection('sucursal')->hasTable('existencias')) {
+            if (! $suc->db_database || ! $suc->db_username || ! $suc->db_password) {
                 continue;
             }
 
-            $rows = Existencia::on('sucursal')
-                ->with(['piezasUnicas', 'sucursal'])
-                ->whereIn('variante_sku_id', $varianteIds)
-                ->get();
+            try {
+                self::conectar($suc);
 
-            foreach ($rows as $row) {
-                $row->setRelation('sucursal', $suc);
-                $existenciasPorVariante[$row->variante_sku_id][] = $row;
+                if (! Schema::connection('sucursal')->hasTable('existencias')) {
+                    continue;
+                }
+
+                $rows = Existencia::on('sucursal')
+                    ->with(['piezasUnicas', 'sucursal'])
+                    ->whereIn('variante_sku_id', $varianteIds)
+                    ->get();
+
+                foreach ($rows as $row) {
+                    $row->setRelation('sucursal', $suc);
+                    $existenciasPorVariante[$row->variante_sku_id][] = $row;
+                }
+            } catch (\Throwable) {
+                continue;
             }
         }
 
@@ -108,8 +129,13 @@ class SucursalTenantService
 
         if (is_array($prevConfig)) {
             config(['database.connections.sucursal' => $prevConfig]);
-            DB::purge('sucursal');
-            DB::reconnect('sucursal');
+
+            try {
+                DB::purge('sucursal');
+                DB::reconnect('sucursal');
+            } catch (\Throwable) {
+                // Evita romper la petición si la conexión anterior no puede reconectarse
+            }
         }
     }
 
@@ -138,6 +164,7 @@ class SucursalTenantService
         ]);
 
         config([
+            'database.connections.sucursal.host' => self::resolverHostSucursal(),
             'database.connections.sucursal.database' => $dbName,
             'database.connections.sucursal.username' => $dbUser,
             'database.connections.sucursal.password' => $dbPass,
