@@ -48,12 +48,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class CheckoutSimuladoController extends Controller
 {
     /**
-     * Duración estricta del temporizador de reserva temporal para Piezas Únicas en carrito (5 minutos).
+     * DuraciÃ³n estricta del temporizador de reserva temporal para Piezas Ãšnicas en carrito (5 minutos).
      */
     public const MINUTOS_EXPIRACION_RESERVA = 5;
 
     /**
-     * Vigencia en el carrito para Productos Comunes / Regulares con stock > 1 (7 días / 1 semana).
+     * Vigencia en el carrito para Productos Comunes / Regulares con stock > 1 (7 dÃ­as / 1 semana).
      */
     public const DIAS_VIGENCIA_PRODUCTO_COMUN = 7;
 
@@ -67,56 +67,71 @@ class CheckoutSimuladoController extends Controller
             'paso' => 1,
             'titulo' => 'Preparando Pedido',
             'ubicacion' => 'Sucursal Central Bellas Artes, CDMX',
-            'descripcion' => 'Preparando Pedido: Verificación de calidad, certificado de autenticidad y preparación en almacén.',
+            'descripcion' => 'Preparando Pedido: VerificaciÃ³n de calidad, certificado de autenticidad y preparaciÃ³n en almacÃ©n.',
             'icono' => 'inventory_2',
         ],
         'en_transito' => [
             'paso' => 2,
             'titulo' => 'Empaque Protegido',
             'ubicacion' => 'Centro de Empaque ARCHIVUM, CDMX',
-            'descripcion' => 'Empaque Protegido: Embalaje de alta protección con sello de seguridad e inspección física completada.',
+            'descripcion' => 'Empaque Protegido: Embalaje de alta protecciÃ³n con sello de seguridad e inspecciÃ³n fÃ­sica completada.',
             'icono' => 'verified',
         ],
         'en_camino' => [
             'paso' => 3,
             'titulo' => 'En Camino',
-            'ubicacion' => 'Unidad de Envío en Ruta',
-            'descripcion' => 'En Camino: Traslado monitoreado hacia la dirección de entrega indicada en tu pedido.',
+            'ubicacion' => 'Unidad de EnvÃ­o en Ruta',
+            'descripcion' => 'En Camino: Traslado monitoreado hacia la direcciÃ³n de entrega indicada en tu pedido.',
             'icono' => 'local_shipping',
         ],
         'entregado' => [
             'paso' => 4,
             'titulo' => 'Entregado en Domicilio',
             'ubicacion' => 'Domicilio del Cliente',
-            'descripcion' => 'Entregado en Domicilio: Recepción confirmada con entrega de tu producto y Certificado de Autenticidad.',
+            'descripcion' => 'Entregado en Domicilio: RecepciÃ³n confirmada con entrega de tu producto y Certificado de Autenticidad.',
             'icono' => 'where_to_vote',
         ],
     ];
 
     /**
-     * Libera automáticamente cualquier reserva de stock cuyo tiempo de vigencia haya expirado
-     * (5 minutos para Piezas Únicas, 7 días para Productos Comunes), retornando las cantidades
-     * a la tabla `existencias` y eliminando del carrito únicamente los artículos vencidos
+     * Libera automÃ¡ticamente cualquier reserva de stock cuyo tiempo de vigencia haya expirado
+     * (5 minutos para Piezas Ãšnicas, 7 dÃ­as para Productos Comunes), retornando las cantidades
+     * a la tabla `existencias` y eliminando del carrito Ãºnicamente los artÃ­culos vencidos
      * sin afectar los productos comunes vigentes.
      */
     public static function liberarReservasExpiradas(): int
     {
+        // [SAFE_LIBERAR_MULTITENANT]
+        try {
         if (! Schema::hasTable('reservas_stock') || ! Schema::hasTable('existencias')) {
             return 0;
         }
 
         $liberadas = app(ReservaService::class)->liberarReservasVencidas();
 
-        // Sincronizar la sesión actual conservando intactos los artículos cuyas reservas siguen activas
+        // Sincronizar la sesiÃ³n actual conservando intactos los artÃ­culos cuyas reservas siguen activas
         /** @var list<int> $idsReservasSesion */
         $idsReservasSesion = array_values(array_map('intval', (array) session('carrito_reservas_ids', [])));
         /** @var array<int|string, int> $carritoActual */
         $carritoActual = (array) session('carrito_archivum', []);
 
         if (! empty($idsReservasSesion)) {
-            $reservasSesion = ReservaStock::with('existencia')
-                ->whereIn('id', $idsReservasSesion)
-                ->get();
+            $reservasSesion = collect();
+            $dbOrigRes = config('database.connections.sucursal.database');
+            foreach (\App\Models\Sucursal::on('mysql')->whereNotNull('db_database')->get() as $sucRes) {
+                \App\Services\SucursalTenantService::conectar($sucRes);
+                if (true) {
+                    $encontradas = ReservaStock::with('existencia')
+                        ->whereIn('id', $idsReservasSesion)
+                        ->get();
+                    foreach ($encontradas as $itemRes) {
+                        $reservasSesion->push($itemRes);
+                    }
+                }
+            }
+            if ($dbOrigRes && ($sucRestoreRes = \App\Models\Sucursal::on('mysql')->where('db_database', $dbOrigRes)->first())) {
+                \App\Services\SucursalTenantService::conectar($sucRestoreRes);
+            }
 
             $reservasActivas = $reservasSesion->where('estado', 'activa');
             $reservasExpiradas = $reservasSesion->whereIn('estado', ['expirada', 'liberada']);
@@ -126,7 +141,7 @@ class CheckoutSimuladoController extends Controller
                 if ($reservasExpiradas->isNotEmpty()) {
                     session()->flash(
                         'warning',
-                        'El tiempo de reserva de tus productos reservados ha expirado por inactividad y fueron devueltos al catálogo.'
+                        'El tiempo de reserva de tus productos reservados ha expirado por inactividad y fueron devueltos al catÃ¡logo.'
                     );
                 }
             } elseif ($reservasActivas->count() < count($idsReservasSesion) || $reservasExpiradas->isNotEmpty()) {
@@ -140,7 +155,7 @@ class CheckoutSimuladoController extends Controller
                         $nuevoMapa[$varId] = ($nuevoMapa[$varId] ?? 0) + (int) $resActiva->cantidad;
                         $nuevosIds[] = (int) $resActiva->id;
 
-                        // Si la reserva activa vence en <= 15 minutos, corresponde a una Pieza Única (5 min)
+                        // Si la reserva activa vence en <= 15 minutos, corresponde a una Pieza Ãšnica (5 min)
                         if ($resActiva->expira_en instanceof Carbon && $resActiva->expira_en->lte(now()->addMinutes(15))) {
                             if ($expiraUnicaMasReciente === null || $resActiva->expira_en->gt($expiraUnicaMasReciente)) {
                                 $expiraUnicaMasReciente = $resActiva->expira_en;
@@ -163,14 +178,14 @@ class CheckoutSimuladoController extends Controller
                 if ($reservasExpiradas->isNotEmpty()) {
                     session()->flash(
                         'warning',
-                        'El temporizador de 5 minutos para tus Piezas Únicas ha expirado. Las piezas únicas regresaron al catálogo, mientras que tus productos regulares se conservan guardados por 7 días.'
+                        'El temporizador de 5 minutos para tus Piezas Ãšnicas ha expirado. Las piezas Ãºnicas regresaron al catÃ¡logo, mientras que tus productos regulares se conservan guardados por 7 dÃ­as.'
                     );
                 }
             }
         } elseif (! empty($carritoActual)) {
             $expiraSesionStr = session('carrito_expira_en');
             if (is_string($expiraSesionStr) && Carbon::parse($expiraSesionStr)->lte(now())) {
-                // Si no había IDs de reserva pero expiró el timestamp de piezas únicas, retirar solo piezas únicas
+                // Si no habÃ­a IDs de reserva pero expirÃ³ el timestamp de piezas Ãºnicas, retirar solo piezas Ãºnicas
                 $variantesEnSesion = VarianteSku::with(['producto.coleccionable', 'existencias'])
                     ->whereIn('id', array_map('intval', array_keys($carritoActual)))
                     ->get();
@@ -192,12 +207,15 @@ class CheckoutSimuladoController extends Controller
         }
 
         return $liberadas;
+        } catch (\Throwable $e) {
+            return 0;
+        }
     }
 
     /**
-     * Determina si una variante SKU corresponde a una Pieza Única (registro en `piezas_unicas`,
+     * Determina si una variante SKU corresponde a una Pieza Ãšnica (registro en `piezas_unicas`,
      * marcada como `edicion_limitada`, o pieza con stock total igual a 1).
-     * Las Piezas Únicas tienen reserva temporal de 5 minutos; los Productos Comunes tienen vigencia de 7 días.
+     * Las Piezas Ãšnicas tienen reserva temporal de 5 minutos; los Productos Comunes tienen vigencia de 7 dÃ­as.
      */
     public static function esVariantePiezaUnica(VarianteSku $variante, int $cantidadReservadaEnCarrito = 0): bool
     {
@@ -219,6 +237,14 @@ class CheckoutSimuladoController extends Controller
             }
         }
 
+        if ($producto !== null && (! $variante->relationLoaded('existencias') || $variante->existencias->isEmpty())) {
+            \App\Services\SucursalTenantService::hidratarExistenciasConsolidadas([$producto]);
+            $varHidUnica = $producto->variantesSku?->firstWhere('id', $variante->id);
+            if ($varHidUnica) {
+                $variante->setRelation('existencias', $varHidUnica->existencias);
+            }
+        }
+
         $stockLibre = (int) ($variante->relationLoaded('existencias')
             ? $variante->existencias->sum('cantidad')
             : $variante->existencias()->sum('cantidad'));
@@ -229,7 +255,7 @@ class CheckoutSimuladoController extends Controller
     }
 
     /**
-     * Estructura vacía normalizada del estado del carrito.
+     * Estructura vacÃ­a normalizada del estado del carrito.
      *
      * @return array<string, mixed>
      */
@@ -258,30 +284,30 @@ class CheckoutSimuladoController extends Controller
     }
 
     /**
-     * Obtiene el estado actual del carrito separando entre Piezas Únicas (reserva de 5 minutos)
-     * y Productos Comunes / Regulares (vigencia de 7 días), manteniendo el Total general unificado.
+     * Obtiene el estado actual del carrito separando entre Piezas Ãšnicas (reserva de 5 minutos)
+     * y Productos Comunes / Regulares (vigencia de 7 dÃ­as), manteniendo el Total general unificado.
      *
      * @return array<string, mixed>
      */
     public static function obtenerEstadoCarrito(): array
     {
-        // Un visitante sin sesión iniciada jamás puede tener artículos precargados o activos en el carrito (0)
+        // [SAFE_ESTADO_CARRITO]
+        try {
+        // Un visitante sin sesiÃ³n iniciada jamÃ¡s puede tener artÃ­culos precargados o activos en el carrito (0)
         if (! auth()->check() || ! Schema::hasTable('variantes_sku')) {
             return self::estadoCarritoVacio();
         }
-
-        self::liberarReservasExpiradas();
 
         /** @var array<int|string, int> $mapaCantidades */
         $mapaCantidades = session('carrito_archivum', []);
         /** @var array<int|string, float> $preciosCongelados */
         $preciosCongelados = (array) session('carrito_precios_congelados', []);
 
-        // Sincronizar con la tabla carrito_items (hidratar si la sesión está vacía o recuperar precios congelados en BD)
+        // Sincronizar con la tabla carrito_items (hidratar si la sesiÃ³n estÃ¡ vacÃ­a o recuperar precios congelados en BD)
         if (auth()->check() && Schema::hasTable('clientes') && Schema::hasTable('carritos') && Schema::hasTable('carrito_items')) {
             $cliente = Cliente::where('usuario_id', auth()->id())->first();
             if ($cliente) {
-                $carritoBd = Carrito::where('cliente_id', $cliente->id)->first();
+                $carritoBd = Carrito::on('mysql')->where('cliente_id', $cliente->id)->first();
                 if ($carritoBd) {
                     $hidratarCantidades = empty($mapaCantidades);
                     foreach ($carritoBd->items as $dbItem) {
@@ -319,10 +345,21 @@ class CheckoutSimuladoController extends Controller
             return self::estadoCarritoVacio();
         }
 
-        $variantes = VarianteSku::with(['producto.catalogo', 'producto.libro', 'producto.disco', 'producto.coleccionable', 'existencias'])
+        $variantes = VarianteSku::with(['producto.catalogo', 'producto.libro', 'producto.disco', 'producto.coleccionable', 'producto.variantesSku', 'existencias'])
             ->whereIn('id', array_keys($mapaCantidades))
             ->get()
             ->keyBy('id');
+
+        $productosCarrito = $variantes->pluck('producto')->filter()->unique('id')->values();
+        if ($productosCarrito->isNotEmpty()) {
+            \App\Services\SucursalTenantService::hidratarExistenciasConsolidadas($productosCarrito);
+            foreach ($variantes as $varItem) {
+                $varHid = $varItem->producto?->variantesSku?->firstWhere('id', $varItem->id);
+                if ($varHid) {
+                    $varItem->setRelation('existencias', $varHid->existencias);
+                }
+            }
+        }
 
         /** @var list<int> $idsReservasSesion */
         $idsReservasSesion = array_values(array_map('intval', (array) session('carrito_reservas_ids', [])));
@@ -359,8 +396,8 @@ class CheckoutSimuladoController extends Controller
             $esPiezaUnica = self::esVariantePiezaUnica($variante, $cantidadInt);
 
             // Regla de congelamiento de precio por tipo de producto:
-            // - Piezas Únicas: NUNCA llevan precio congelado; siempre reflejan el precio actual ($variante->precio ?? $producto->precio).
-            // - Productos Comunes (stock > 1 / catálogo regular): Respetan su `precio_unitario_congelado` guardado al momento de agregarse.
+            // - Piezas Ãšnicas: NUNCA llevan precio congelado; siempre reflejan el precio actual ($variante->precio ?? $producto->precio).
+            // - Productos Comunes (stock > 1 / catÃ¡logo regular): Respetan su `precio_unitario_congelado` guardado al momento de agregarse.
             $precioCatalogoActual = (float) ($variante->precio ?? $producto->precio);
             if ($esPiezaUnica) {
                 $precioUnitarioCongelado = null;
@@ -392,7 +429,7 @@ class CheckoutSimuladoController extends Controller
             }
             $maxDisponible = $esPiezaUnica ? 1 : max($cantidadInt, min(20, $maxPosible));
 
-            // Determinar expiración específica de esta línea
+            // Determinar expiraciÃ³n especÃ­fica de esta lÃ­nea
             /** @var Collection<int, ReservaStock> $reservasLinea */
             $reservasLinea = $reservasPorVariante->get((int) $variante->id, collect());
             $expiraLineaCarbon = $reservasLinea
@@ -433,7 +470,7 @@ class CheckoutSimuladoController extends Controller
                 'disponibles_adicionales' => $stockLibre,
                 'es_pieza_unica' => $esPiezaUnica,
                 'vigencia_tipo' => $esPiezaUnica ? '5_minutos' : '7_dias',
-                'vigencia_etiqueta' => $esPiezaUnica ? 'Reserva de 5 min' : 'Guardado por 7 días',
+                'vigencia_etiqueta' => $esPiezaUnica ? 'Reserva de 5 min' : 'Guardado por 7 dÃ­as',
                 'expira_en_iso' => $expiraLineaCarbon->toIso8601String(),
                 'max_disponible' => $maxDisponible,
                 'imagen' => $producto->imagen,
@@ -497,10 +534,13 @@ class CheckoutSimuladoController extends Controller
             'tiempo_formateado' => $tiempoFormateado,
             'vigencia_regulares_dias' => self::DIAS_VIGENCIA_PRODUCTO_COMUN,
         ];
+        } catch (\Throwable $e) {
+            return self::estadoCarritoVacio();
+        }
     }
 
     /**
-     * Determina si un producto o variante está catalogado bajo régimen de Preventa.
+     * Determina si un producto o variante estÃ¡ catalogado bajo rÃ©gimen de Preventa.
      */
     public static function esPiezaPreventa(Producto $producto, ?VarianteSku $variante = null): bool
     {
@@ -524,7 +564,7 @@ class CheckoutSimuladoController extends Controller
     }
 
     /**
-     * Obtiene la promoción activa o preventa programada asociada a un producto (si existe).
+     * Obtiene la promociÃ³n activa o preventa programada asociada a un producto (si existe).
      */
     public static function obtenerPromocionDeProducto(?Producto $producto): ?Promocion
     {
@@ -543,7 +583,7 @@ class CheckoutSimuladoController extends Controller
     }
 
     /**
-     * Obtiene el registro de PiezaUnica asociado a una variante SKU (si se trata de un ejemplar único 1/1).
+     * Obtiene el registro de PiezaUnica asociado a una variante SKU (si se trata de un ejemplar Ãºnico 1/1).
      */
     public static function obtenerPiezaUnicaDeVariante(int $varianteSkuId): ?PiezaUnica
     {
@@ -557,54 +597,50 @@ class CheckoutSimuladoController extends Controller
                 ->first();
         }
 
-        if (Schema::connection('sucursal')->hasTable('piezas_unicas') && Schema::connection('sucursal')->hasTable('existencias')) {
-            $encontrada = PiezaUnica::on('sucursal')
-                ->with('existencia.sucursal')
-                ->whereHas('existencia', fn ($q) => $q->where('variante_sku_id', $varianteSkuId))
-                ->first();
+        static $mapaPiezas = null;
 
-            if ($encontrada) {
-                return $encontrada;
+        if ($mapaPiezas === null) {
+            $mapaPiezas = [];
+            $prevConfig = config('database.connections.sucursal');
+            $sucursales = Sucursal::on('mysql')
+                ->where('activa', true)
+                ->whereNotNull('db_database')
+                ->orderBy('id')
+                ->get();
+
+            foreach ($sucursales as $suc) {
+                try {
+                    DB::disconnect('sucursal');
+                    SucursalTenantService::conectar($suc);
+                    $piezas = PiezaUnica::on('sucursal')
+                        ->with('existencia.sucursal')
+                        ->get();
+                    foreach ($piezas as $p) {
+                        $p->existencia?->setRelation('sucursal', $suc);
+                        $vId = (int) ($p->existencia?->variante_sku_id ?? 0);
+                        if ($vId > 0 && ! isset($mapaPiezas[$vId])) {
+                            $mapaPiezas[$vId] = $p;
+                        }
+                    }
+                } catch (\Throwable) {
+                    continue;
+                }
+            }
+
+            DB::disconnect('sucursal');
+            if (is_array($prevConfig)) {
+                config(['database.connections.sucursal' => $prevConfig]);
+                DB::purge('sucursal');
             }
         }
 
-        $prevConfig = config('database.connections.sucursal');
-        $sucursales = Sucursal::on('mysql')
-            ->where('activa', true)
-            ->whereNotNull('db_database')
-            ->orderBy('id')
-            ->get();
-
-        $resultado = null;
-        foreach ($sucursales as $suc) {
-            SucursalTenantService::conectar($suc);
-            if (! Schema::connection('sucursal')->hasTable('piezas_unicas')) {
-                continue;
-            }
-            $pieza = PiezaUnica::on('sucursal')
-                ->with('existencia.sucursal')
-                ->whereHas('existencia', fn ($q) => $q->where('variante_sku_id', $varianteSkuId))
-                ->first();
-            if ($pieza) {
-                $pieza->existencia?->setRelation('sucursal', $suc);
-                $resultado = $pieza;
-                break;
-            }
-        }
-
-        if (is_array($prevConfig)) {
-            config(['database.connections.sucursal' => $prevConfig]);
-            DB::purge('sucursal');
-            DB::reconnect('sucursal');
-        }
-
-        return $resultado;
+        return $mapaPiezas[$varianteSkuId] ?? null;
     }
 
     /**
      * Agrega una pieza al carrito de adquisiciones:
      * 1. Libera reservas expiradas previamente.
-     * 2. Valida cupo estricto de preventa (si aplica) y stock disponible en bóveda.
+     * 2. Valida cupo estricto de preventa (si aplica) y stock disponible en bÃ³veda.
      * 3. Descuenta inmediatamente el stock en `existencias` de forma temporal y crea
      *    el registro en `reservas_stock` con temporizador de 5 minutos.
      */
@@ -614,7 +650,7 @@ class CheckoutSimuladoController extends Controller
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'status' => 'unauthenticated',
-                    'message' => 'Inicia sesión o regístrate para agregar productos al carrito.',
+                    'message' => 'Inicia sesiÃ³n o regÃ­strate para agregar productos al carrito.',
                     'login_url' => route('login'),
                     'redirect' => route('login'),
                 ], 401);
@@ -623,8 +659,8 @@ class CheckoutSimuladoController extends Controller
             session(['url.intended' => url()->previous() ?: route('public.home')]);
 
             return redirect()->route('login')
-                ->with('status', 'Inicia sesión o regístrate para agregar productos al carrito.')
-                ->with('auth_notice', 'Inicia sesión o regístrate para agregar productos al carrito.');
+                ->with('status', 'Inicia sesiÃ³n o regÃ­strate para agregar productos al carrito.')
+                ->with('auth_notice', 'Inicia sesiÃ³n o regÃ­strate para agregar productos al carrito.');
         }
 
         self::liberarReservasExpiradas();
@@ -645,9 +681,9 @@ class CheckoutSimuladoController extends Controller
         $carrito = session('carrito_archivum', []);
         $cantidadActualEnCarrito = (int) ($carrito[$varianteId] ?? 0);
 
-        // 0. Validar que la pieza no esté dada de baja del catálogo
+        // 0. Validar que la pieza no estÃ© dada de baja del catÃ¡logo
         if ($producto && ! $producto->activo) {
-            $mensajeInactivo = "La pieza «{$nombrePieza}» ha sido dada de baja del catálogo y no se encuentra disponible para reserva.";
+            $mensajeInactivo = "La pieza Â«{$nombrePieza}Â» ha sido dada de baja del catÃ¡logo y no se encuentra disponible para reserva.";
 
             if ($request->expectsJson()) {
                 return response()->json([
@@ -661,7 +697,7 @@ class CheckoutSimuladoController extends Controller
                 ->withErrors(['stock' => $mensajeInactivo]);
         }
 
-        // 0.B Validar Fase de Preventa Exclusiva para Clientes Frecuentes (5+ compras) vs Apertura al Público General
+        // 0.B Validar Fase de Preventa Exclusiva para Clientes Frecuentes (5+ compras) vs Apertura al PÃºblico General
         if ($producto) {
             $promoProducto = self::obtenerPromocionDeProducto($producto);
             $usuarioActual = $request->user();
@@ -674,7 +710,7 @@ class CheckoutSimuladoController extends Controller
 
                 if ($fasePromo === 'programada') {
                     $fechaInicioStr = $promoProducto->fechaInicioPreventa()->format('d/m/Y H:i');
-                    $mensajeProgramada = "Lanzamiento Programado: La preventa de «{$nombrePieza}» aún no ha iniciado (inicia el {$fechaInicioStr}).";
+                    $mensajeProgramada = "Lanzamiento Programado: La preventa de Â«{$nombrePieza}Â» aÃºn no ha iniciado (inicia el {$fechaInicioStr}).";
 
                     if ($request->expectsJson()) {
                         return response()->json([
@@ -691,7 +727,7 @@ class CheckoutSimuladoController extends Controller
                 if ($fasePromo === 'preventa_exclusiva' && ! $promoProducto->puedeAdquirir($usuarioActual, $clienteActual)) {
                     $comprasActuales = $clienteActual?->totalComprasRealizadas() ?? 0;
                     $fechaAperturaStr = $promoProducto->fechaAperturaPublica()->format('d/m/Y H:i');
-                    $mensajePreventaExclusiva = "Fase de Preventa Exclusiva VIP: «{$nombrePieza}» se encuentra en acceso anticipado exclusivo para Clientes Frecuentes (mínimo 5 compras completadas; compras actuales: {$comprasActuales}). La promoción se desbloqueará para el público general el {$fechaAperturaStr}.";
+                    $mensajePreventaExclusiva = "Fase de Preventa Exclusiva VIP: Â«{$nombrePieza}Â» se encuentra en acceso anticipado exclusivo para Clientes Frecuentes (mÃ­nimo 5 compras completadas; compras actuales: {$comprasActuales}). La promociÃ³n se desbloquearÃ¡ para el pÃºblico general el {$fechaAperturaStr}.";
 
                     if ($request->expectsJson()) {
                         return response()->json([
@@ -711,7 +747,7 @@ class CheckoutSimuladoController extends Controller
                 if (! $esAutorizado) {
                     $comprasActuales = $clienteActual?->totalComprasRealizadas() ?? 0;
                     $fechaAperturaStr = $producto->preventa_exclusiva_hasta->format('d/m/Y H:i');
-                    $mensajePreventaExclusiva = "Fase de Preventa Exclusiva VIP: «{$nombrePieza}» se encuentra en acceso anticipado exclusivo para Clientes Frecuentes (mínimo 5 compras completadas; compras actuales: {$comprasActuales}). Se abrirá al público general el {$fechaAperturaStr}.";
+                    $mensajePreventaExclusiva = "Fase de Preventa Exclusiva VIP: Â«{$nombrePieza}Â» se encuentra en acceso anticipado exclusivo para Clientes Frecuentes (mÃ­nimo 5 compras completadas; compras actuales: {$comprasActuales}). Se abrirÃ¡ al pÃºblico general el {$fechaAperturaStr}.";
 
                     if ($request->expectsJson()) {
                         return response()->json([
@@ -747,92 +783,64 @@ class CheckoutSimuladoController extends Controller
             }
         }
 
-        // 2. Validar exclusividad de Pieza Única (1/1) y bloqueo de concurrencia (5 min)
-        $piezaUnica = self::obtenerPiezaUnicaDeVariante($varianteId);
-        $stockLibreEnBoveda = (int) $variante->existencias->sum('cantidad');
-
-        if ($piezaUnica !== null) {
-            if ($piezaUnica->estado === 'reservada') {
-                $mensajeBloqueo = "Bloqueo de concurrencia: La pieza única «{$nombrePieza}» (Serie: {$piezaUnica->numero_serie}) se encuentra reservada temporalmente en bóveda por otro cliente (bloqueo activo de 5 minutos) y no está disponible en bóveda.";
-
-                if ($request->expectsJson()) {
-                    return response()->json([
-                        'status' => 'error',
-                        'message' => $mensajeBloqueo,
-                    ], 422);
-                }
-
-                return back()
-                    ->with('error', $mensajeBloqueo)
-                    ->withErrors(['stock' => $mensajeBloqueo]);
-            }
-
-            if ($piezaUnica->estado === 'vendida' || $stockLibreEnBoveda <= 0) {
-                $mensajeVendida = "Operación bloqueada: La pieza única «{$nombrePieza}» (Serie: {$piezaUnica->numero_serie}) se encuentra AGOTADO y no se encuentra disponible en bóveda.";
-
-                if ($request->expectsJson()) {
-                    return response()->json([
-                        'status' => 'error',
-                        'message' => $mensajeVendida,
-                    ], 422);
-                }
-
-                return back()
-                    ->with('error', $mensajeVendida)
-                    ->withErrors(['stock' => $mensajeVendida]);
-            }
-
-            if (($cantidadActualEnCarrito + $cantidad) > 1 && $stockLibreEnBoveda <= 1) {
-                $mensajeUnica = "Exclusividad de Pieza Única: El ejemplar «{$nombrePieza}» (Serie: {$piezaUnica->numero_serie}) es una edición única (1/1) y no permite adquirir múltiples unidades.";
-
-                if ($request->expectsJson()) {
-                    return response()->json([
-                        'status' => 'error',
-                        'message' => $mensajeUnica,
-                    ], 422);
-                }
-
-                return back()
-                    ->with('error', $mensajeUnica)
-                    ->withErrors(['stock' => $mensajeUnica]);
+        // 2. Validar exclusividad de Pieza Ãšnica (1/1) y bloqueo de concurrencia (5 min)
+        if ($producto) {
+            \App\Services\SucursalTenantService::hidratarExistenciasConsolidadas([$producto]);
+            $varianteHidratada = $producto->variantesSku->firstWhere('id', $varianteId);
+            if ($varianteHidratada) {
+                $variante->setRelation('existencias', $varianteHidratada->existencias);
             }
         }
 
-        // 3. Validar stock disponible en bóveda para inventario general / híbrido
-        // Como cada reserva activa ya descontó de `existencias`, la suma actual en `existencias`
-        // representa las unidades libres adicionales que aún quedan en bóveda.
-        if ($stockLibreEnBoveda <= 0) {
-            $mensajeAgotado = $producto && self::esPiezaPreventa($producto, $variante)
-                ? "Sobreventa bloqueada: El lote autorizado de preventa para «{$nombrePieza}» se encuentra AGOTADO y no se encuentra disponible en bóveda."
-                : "Operación bloqueada: El artículo «{$nombrePieza}» se encuentra AGOTADO y no se encuentra disponible en bóveda.";
+        $piezaUnica = self::obtenerPiezaUnicaDeVariante($varianteId);
+        $stockLibreEnBoveda = (int) $variante->existencias->sum('cantidad');
 
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => $mensajeAgotado,
-                ], 422);
+        if ($stockLibreEnBoveda <= 0) {
+            $stockLibreEnBoveda = (int) \Illuminate\Support\Facades\DB::connection('mysql')
+                ->table('existencias')
+                ->where('variante_sku_id', $varianteId)
+                ->sum('cantidad');
+        }
+
+        if ($piezaUnica !== null) {
+            if ($piezaUnica->estado === 'reservada') {
+                $mensajeBloqueo = "Bloqueo de concurrencia: La pieza Ãºnica Â«{$nombrePieza}Â» (Serie: {$piezaUnica->numero_serie}) se encuentra reservada temporalmente en bÃ³veda por otro cliente (bloqueo activo de 5 minutos) y no estÃ¡ disponible en bÃ³veda.";
+                return $request->expectsJson()
+                    ? response()->json(['status' => 'error', 'message' => $mensajeBloqueo], 422)
+                    : back()->with('error', $mensajeBloqueo)->withErrors(['stock' => $mensajeBloqueo]);
             }
 
-            return back()
-                ->with('error', $mensajeAgotado)
-                ->withErrors(['stock' => $mensajeAgotado]);
+            if ($piezaUnica->estado === 'vendida' || $stockLibreEnBoveda <= 0) {
+                $mensajeVendida = "OperaciÃ³n bloqueada: La pieza Ãºnica Â«{$nombrePieza}Â» (Serie: {$piezaUnica->numero_serie}) se encuentra AGOTADO y no se encuentra disponible en bÃ³veda.";
+                return $request->expectsJson()
+                    ? response()->json(['status' => 'error', 'message' => $mensajeVendida], 422)
+                    : back()->with('error', $mensajeVendida)->withErrors(['stock' => $mensajeVendida]);
+            }
+
+            if (($cantidadActualEnCarrito + $cantidad) > 1 && $stockLibreEnBoveda <= 1) {
+                $mensajeUnica = "Exclusividad de Pieza Ãšnica: El ejemplar Â«{$nombrePieza}Â» (Serie: {$piezaUnica->numero_serie}) es una ediciÃ³n Ãºnica (1/1) y no permite adquirir mÃºltiples unidades.";
+                return $request->expectsJson()
+                    ? response()->json(['status' => 'error', 'message' => $mensajeUnica], 422)
+                    : back()->with('error', $mensajeUnica)->withErrors(['stock' => $mensajeUnica]);
+            }
+        }
+
+        if ($stockLibreEnBoveda <= 0) {
+            $mensajeAgotado = $producto && self::esPiezaPreventa($producto, $variante)
+                ? "Sobreventa bloqueada: El lote autorizado de preventa para Â«{$nombrePieza}Â» se encuentra AGOTADO y no se encuentra disponible en bÃ³veda."
+                : "OperaciÃ³n bloqueada: El artÃ­culo Â«{$nombrePieza}Â» se encuentra AGOTADO y no se encuentra disponible en bÃ³veda.";
+            return $request->expectsJson()
+                ? response()->json(['status' => 'error', 'message' => $mensajeAgotado], 422)
+                : back()->with('error', $mensajeAgotado)->withErrors(['stock' => $mensajeAgotado]);
         }
 
         if ($cantidad > $stockLibreEnBoveda) {
             $mensajeInsuficiente = $producto && self::esPiezaPreventa($producto, $variante)
-                ? "Sobreventa bloqueada: La cantidad solicitada supera las unidades previstas por compras disponibles en bóveda ({$stockLibreEnBoveda}) para «{$nombrePieza}»."
-                : "Operación bloqueada: No hay suficientes ejemplares de «{$nombrePieza}» disponibles en bóveda (stock actual: {$stockLibreEnBoveda}).";
-
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => $mensajeInsuficiente,
-                ], 422);
-            }
-
-            return back()
-                ->with('error', $mensajeInsuficiente)
-                ->withErrors(['stock' => $mensajeInsuficiente]);
+                ? "Sobreventa bloqueada: La cantidad solicitada supera las unidades previstas por compras disponibles en bÃ³veda ({$stockLibreEnBoveda}) para Â«{$nombrePieza}Â»."
+                : "OperaciÃ³n bloqueada: No hay suficientes ejemplares de Â«{$nombrePieza}Â» disponibles en bÃ³veda (stock actual: {$stockLibreEnBoveda}).";
+            return $request->expectsJson()
+                ? response()->json(['status' => 'error', 'message' => $mensajeInsuficiente], 422)
+                : back()->with('error', $mensajeInsuficiente)->withErrors(['stock' => $mensajeInsuficiente]);
         }
 
         $esPiezaUnicaVariante = self::esVariantePiezaUnica($variante, $cantidadActualEnCarrito);
@@ -842,67 +850,143 @@ class CheckoutSimuladoController extends Controller
 
         /** @var list<int> $idsReservasSesion */
         $idsReservasSesion = array_values(array_map('intval', (array) session('carrito_reservas_ids', [])));
+        $carritoBd = $this->obtenerOCrearCarritoBaseDatos();
+        $clienteIdRem = $carritoBd?->cliente_id;
+        $clienteIdGlobal = $carritoBd?->cliente_id;
+        $porDescontar = $cantidad;
 
-        // 3. Disminución inmediata del stock en base de datos y creación de ReservaStock
-        //    (5 minutos para Piezas Únicas; 7 días para Productos Comunes / Regulares)
-        DB::transaction(function () use ($varianteId, $cantidad, $expiraEn, $esPiezaUnicaVariante, &$idsReservasSesion): void {
-            $carritoBd = $this->obtenerOCrearCarritoBaseDatos();
-            $porDescontar = $cantidad;
-
-            $existencias = Existencia::where('variante_sku_id', $varianteId)
+        // Buscar la sucursal con stock disponible usando las existencias consolidadas de las sedes
+        $sucursalIdPreferida = $variante->existencias
+            ->where('cantidad', '>', 0)
+            ->sortByDesc('cantidad')
+            ->first()?->sucursal_id
+            ?? \Illuminate\Support\Facades\DB::connection('mysql')
+                ->table('existencias')
+                ->where('variante_sku_id', $varianteId)
                 ->where('cantidad', '>', 0)
                 ->orderByDesc('cantidad')
-                ->lockForUpdate()
-                ->get();
+                ->value('sucursal_id');
 
-            $totalBloqueado = (int) $existencias->sum('cantidad');
-            if ($totalBloqueado < $cantidad) {
-                throw new RuntimeException('El artículo acaba de agotarse en bóveda.');
+        $sucursalesOrdenadas = \App\Models\Sucursal::on('mysql')
+            ->whereNotNull('db_database')
+            ->get()
+            ->sortByDesc(fn ($s) => (int) ($s->id === $sucursalIdPreferida));
+
+        foreach ($sucursalesOrdenadas as $sucCand) {
+            if ($porDescontar <= 0) {
+                break;
             }
+            try {
+                \App\Services\SucursalTenantService::conectar($sucCand);
+                $cantCand = (int) \Illuminate\Support\Facades\DB::connection('sucursal')
+                    ->table('existencias')
+                    ->where('variante_sku_id', $varianteId)
+                    ->sum('cantidad');
 
-            foreach ($existencias as $existencia) {
-                if ($porDescontar <= 0) {
-                    break;
+                if ($cantCand <= 0) {
+                    continue;
                 }
 
-                $descuentoSucursal = min((int) $existencia->cantidad, $porDescontar);
-                $existencia->decrement('cantidad', $descuentoSucursal);
-                $porDescontar -= $descuentoSucursal;
+                DB::connection('sucursal')->transaction(function () use (
+                    $varianteId,
+                    $expiraEn,
+                    $esPiezaUnicaVariante,
+                    $clienteIdGlobal,
+                    &$porDescontar,
+                    &$idsReservasSesion
+                ): void {
+                    $existencias = Existencia::where('variante_sku_id', $varianteId)
+                        ->where('cantidad', '>', 0)
+                        ->orderByDesc('cantidad')
+                        ->lockForUpdate()
+                        ->get();
 
-                $piezaUnica = PiezaUnica::where('existencia_id', $existencia->id)
-                    ->where('estado', 'disponible')
-                    ->lockForUpdate()
-                    ->first();
+                    // Resolver o crear el carrito local de esta sucursal sin violar carritos_cliente_id_unique
+                    $carritoIdLocal = null;
+                    if (! empty($clienteIdGlobal)) {
+                        $clienteRaw = \Illuminate\Support\Facades\DB::connection('mysql')
+                            ->table('clientes')
+                            ->where('id', $clienteIdGlobal)
+                            ->first();
+                        if ($clienteRaw) {
+                            \Illuminate\Support\Facades\DB::connection('sucursal')
+                                ->table('clientes')
+                                ->updateOrInsert(['id' => $clienteRaw->id], (array) $clienteRaw);
+                        }
 
-                if ($piezaUnica) {
-                    $piezaUnica->update(['estado' => 'reservada']);
-                }
+                        $carritoIdLocal = \Illuminate\Support\Facades\DB::connection('sucursal')
+                            ->table('carritos')
+                            ->where('cliente_id', $clienteIdGlobal)
+                            ->value('id');
 
-                $reserva = ReservaStock::create([
-                    'existencia_id' => $existencia->id,
-                    'pedido_id' => null,
-                    'carrito_id' => $carritoBd?->id,
-                    'cantidad' => $descuentoSucursal,
-                    'expira_en' => $expiraEn,
-                    'estado' => 'activa',
-                ]);
+                        if (! $carritoIdLocal) {
+                            $carritoIdLocal = \Illuminate\Support\Facades\DB::connection('sucursal')
+                                ->table('carritos')
+                                ->insertGetId([
+                                    'cliente_id' => $clienteIdGlobal,
+                                    'created_at' => now(),
+                                    'updated_at' => now(),
+                                ]);
+                        }
+                    }
 
-                $idsReservasSesion[] = (int) $reserva->id;
+                    foreach ($existencias as $existencia) {
+                        if ($porDescontar <= 0) {
+                            break;
+                        }
+
+                        $descuentoSucursal = min((int) $existencia->cantidad, $porDescontar);
+                        $existencia->decrement('cantidad', $descuentoSucursal);
+                        \Illuminate\Support\Facades\DB::connection('mysql')
+                            ->table('existencias')
+                            ->where('variante_sku_id', $varianteId)
+                            ->where('cantidad', '>=', $descuentoSucursal)
+                            ->limit(1)
+                            ->decrement('cantidad', $descuentoSucursal);
+
+                        $porDescontar -= $descuentoSucursal;
+
+                        $piezaUnicaLocal = PiezaUnica::where('existencia_id', $existencia->id)
+                            ->where('estado', 'disponible')
+                            ->lockForUpdate()
+                            ->first();
+
+                        if ($piezaUnicaLocal) {
+                            $piezaUnicaLocal->update(['estado' => 'reservada']);
+                        }
+
+                        $reserva = ReservaStock::create([
+                            'existencia_id' => $existencia->id,
+                            'pedido_id' => null,
+                            'carrito_id' => $carritoIdLocal,
+                            'cantidad' => $descuentoSucursal,
+                            'expira_en' => $expiraEn,
+                            'estado' => 'activa',
+                        ]);
+
+                        $idsReservasSesion[] = (int) $reserva->id;
+                    }
+
+                    if ($esPiezaUnicaVariante && ! empty($idsReservasSesion)) {
+                        ReservaStock::whereIn('id', $idsReservasSesion)
+                            ->where('estado', 'activa')
+                            ->where('expira_en', '<=', now()->addMinutes(15))
+                            ->update(['expira_en' => $expiraEn]);
+                    }
+                });
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[CarritoAgregar] Sede omitida: ' . $e->getMessage());
             }
+        }
 
-            // Si se agregó una Pieza Única, actualizar únicamente las reservas de 5 minutos (sin alterar las de 7 días)
-            if ($esPiezaUnicaVariante && ! empty($idsReservasSesion)) {
-                ReservaStock::whereIn('id', $idsReservasSesion)
-                    ->where('estado', 'activa')
-                    ->where('expira_en', '<=', now()->addMinutes(15))
-                    ->update(['expira_en' => $expiraEn]);
-            }
-        });
+        if ($porDescontar > 0) {
+            throw new RuntimeException('El artÃ­culo acaba de agotarse en bÃ³veda.');
+        }
 
         $carrito[$varianteId] = $cantidadActualEnCarrito + $cantidad;
 
-        // Congelar el precio unitario vigente EXCLUSIVAMENTE para Productos Comunes (no aplica a Piezas Únicas).
-        // Si el cliente ya tenía este producto común en el carrito y agrega más unidades, se conserva el precio congelado original.
+        // Congelar el precio unitario vigente EXCLUSIVAMENTE para Productos Comunes (no aplica a Piezas Ãšnicas).
+        // Si el cliente ya tenÃ­a este producto comÃºn en el carrito y agrega mÃ¡s unidades, se conserva el precio congelado original.
         /** @var array<int, float> $preciosCongelados */
         $preciosCongelados = (array) session('carrito_precios_congelados', []);
         if ($esPiezaUnicaVariante) {
@@ -924,10 +1008,11 @@ class CheckoutSimuladoController extends Controller
         session($datosSesion);
 
         $this->sincronizarCarritoBaseDatos($carrito);
+        \Illuminate\Support\Facades\Cache::forget('archivum_existencias_arr_v2');
 
         $mensajeExito = $esPiezaUnicaVariante
-            ? "«{$nombrePieza}» reservada temporalmente por 5 minutos en tu Carrito de Compras."
-            : "«{$nombrePieza}» agregada a tu Carrito de Compras (guardada por 7 días).";
+            ? "Â«{$nombrePieza}Â» reservada temporalmente por 5 minutos en tu Carrito de Compras."
+            : "Â«{$nombrePieza}Â» agregada a tu Carrito de Compras (guardada por 7 dÃ­as).";
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -943,7 +1028,7 @@ class CheckoutSimuladoController extends Controller
     }
 
     /**
-     * Actualiza la cantidad de unidades seleccionadas de un artículo en el carrito,
+     * Actualiza la cantidad de unidades seleccionadas de un artÃ­culo en el carrito,
      * recalculando y ajustando de forma transaccional el stock en `existencias` y en `reservas_stock`.
      */
     public function actualizarCantidad(Request $request, int $varianteSkuId): JsonResponse|RedirectResponse
@@ -952,7 +1037,7 @@ class CheckoutSimuladoController extends Controller
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'status' => 'unauthenticated',
-                    'message' => 'Inicia sesión o regístrate para agregar productos al carrito.',
+                    'message' => 'Inicia sesiÃ³n o regÃ­strate para agregar productos al carrito.',
                     'login_url' => route('login'),
                     'redirect' => route('login'),
                 ], 401);
@@ -961,8 +1046,8 @@ class CheckoutSimuladoController extends Controller
             session(['url.intended' => url()->previous() ?: route('public.home')]);
 
             return redirect()->route('login')
-                ->with('status', 'Inicia sesión o regístrate para agregar productos al carrito.')
-                ->with('auth_notice', 'Inicia sesión o regístrate para agregar productos al carrito.');
+                ->with('status', 'Inicia sesiÃ³n o regÃ­strate para agregar productos al carrito.')
+                ->with('auth_notice', 'Inicia sesiÃ³n o regÃ­strate para agregar productos al carrito.');
         }
 
         self::liberarReservasExpiradas();
@@ -980,11 +1065,11 @@ class CheckoutSimuladoController extends Controller
             if ($request->expectsJson()) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'El artículo no se encuentra en tu Carrito de Compras.',
+                    'message' => 'El artÃ­culo no se encuentra en tu Carrito de Compras.',
                 ], 404);
             }
 
-            return back()->with('error', 'El artículo no se encuentra en el carrito.');
+            return back()->with('error', 'El artÃ­culo no se encuentra en el carrito.');
         }
 
         $cantidadActual = (int) $carrito[$varianteSkuId];
@@ -1005,10 +1090,10 @@ class CheckoutSimuladoController extends Controller
         $producto = $variante->producto;
         $nombrePieza = $producto?->nombre ?? 'Pieza seleccionada';
 
-        // Validar exclusividad de Pieza Única (1/1)
+        // Validar exclusividad de Pieza Ãšnica (1/1)
         $piezaUnica = self::obtenerPiezaUnicaDeVariante($varianteSkuId);
         if ($piezaUnica !== null && $nuevaCantidad > 1) {
-            $mensajeUnica = "Exclusividad de Pieza Única: El ejemplar «{$nombrePieza}» (Serie: {$piezaUnica->numero_serie}) es una edición única (1/1) y no permite seleccionar múltiples unidades.";
+            $mensajeUnica = "Exclusividad de Pieza Ãšnica: El ejemplar Â«{$nombrePieza}Â» (Serie: {$piezaUnica->numero_serie}) es una ediciÃ³n Ãºnica (1/1) y no permite seleccionar mÃºltiples unidades.";
             if ($request->expectsJson()) {
                 return response()->json([
                     'status' => 'error',
@@ -1046,9 +1131,28 @@ class CheckoutSimuladoController extends Controller
                 }
             }
 
-            $stockLibreEnBoveda = (int) $variante->existencias->sum('cantidad');
+            $stockLibreEnBoveda = 0;
+        $dbOrigCheck = config('database.connections.sucursal.database');
+        foreach (\App\Models\Sucursal::on('mysql')->whereNotNull('db_database')->get() as $sucCheck) {
+            \App\Services\SucursalTenantService::conectar($sucCheck);
+            if (true) {
+                $stockLibreEnBoveda += (int) \Illuminate\Support\Facades\DB::connection('sucursal')
+                    ->table('existencias')
+                    ->where('variante_sku_id', $varianteId)
+                    ->sum('cantidad');
+            }
+        }
+        if ($stockLibreEnBoveda <= 0) {
+            $stockLibreEnBoveda = (int) \Illuminate\Support\Facades\DB::connection('mysql')
+                ->table('existencias')
+                ->where('variante_sku_id', $varianteId)
+                ->sum('cantidad');
+        }
+        if ($dbOrigCheck && ($sucRestoreCheck = \App\Models\Sucursal::on('mysql')->where('db_database', $dbOrigCheck)->first())) {
+            \App\Services\SucursalTenantService::conectar($sucRestoreCheck);
+        }
             if ($stockLibreEnBoveda < $diferencia) {
-                $mensajeInsuficiente = "No hay suficientes ejemplares de «{$nombrePieza}» disponibles en bóveda (disponibles adicionales: {$stockLibreEnBoveda}).";
+                $mensajeInsuficiente = "No hay suficientes ejemplares de Â«{$nombrePieza}Â» disponibles en bÃ³veda (disponibles adicionales: {$stockLibreEnBoveda}).";
                 if ($request->expectsJson()) {
                     return response()->json([
                         'status' => 'error',
@@ -1061,6 +1165,8 @@ class CheckoutSimuladoController extends Controller
 
             DB::transaction(function () use ($varianteSkuId, $diferencia, $expiraEn, &$idsReservasSesion): void {
                 $carritoBd = $this->obtenerOCrearCarritoBaseDatos();
+        $clienteIdRem = $carritoBd?->cliente_id;
+            // [SYNC_CARRITO_TENANT_ANTES_RESERVA]
                 $porDescontar = $diferencia;
 
                 $existencias = Existencia::where('variante_sku_id', $varianteSkuId)
@@ -1071,7 +1177,7 @@ class CheckoutSimuladoController extends Controller
 
                 $totalBloqueado = (int) $existencias->sum('cantidad');
                 if ($totalBloqueado < $diferencia) {
-                    throw new RuntimeException('No hay suficiente stock en bóveda para incrementar la cantidad.');
+                    throw new RuntimeException('No hay suficiente stock en bÃ³veda para incrementar la cantidad.');
                 }
 
                 foreach ($existencias as $existencia) {
@@ -1081,6 +1187,12 @@ class CheckoutSimuladoController extends Controller
 
                     $descuentoSucursal = min((int) $existencia->cantidad, $porDescontar);
                     $existencia->decrement('cantidad', $descuentoSucursal);
+                \Illuminate\Support\Facades\DB::connection('mysql')
+                    ->table('existencias')
+                    ->where('variante_sku_id', $varianteId)
+                    ->where('cantidad', '>=', $descuentoSucursal)
+                    ->limit(1)
+                    ->decrement('cantidad', $descuentoSucursal);
                     $porDescontar -= $descuentoSucursal;
 
                     $reserva = ReservaStock::create([
@@ -1101,6 +1213,8 @@ class CheckoutSimuladoController extends Controller
 
             DB::transaction(function () use ($varianteSkuId, $unidadesALiberar, &$idsReservasSesion): void {
                 $carritoBd = $this->obtenerOCrearCarritoBaseDatos();
+        $clienteIdRem = $carritoBd?->cliente_id;
+            // [SYNC_CARRITO_TENANT_ANTES_RESERVA]
                 $porLiberar = $unidadesALiberar;
 
                 $reservasActivas = ReservaStock::with('existencia')
@@ -1154,20 +1268,21 @@ class CheckoutSimuladoController extends Controller
         ]);
 
         $this->sincronizarCarritoBaseDatos($carrito);
+        \Illuminate\Support\Facades\Cache::forget('archivum_existencias_arr_v2');
 
         if ($request->expectsJson()) {
             return response()->json([
                 'status' => 'success',
-                'message' => "Cantidad de «{$nombrePieza}» actualizada a {$nuevaCantidad} unidades.",
+                'message' => "Cantidad de Â«{$nombrePieza}Â» actualizada a {$nuevaCantidad} unidades.",
                 'carrito' => self::obtenerEstadoCarrito(),
             ]);
         }
 
-        return back()->with('status', "Cantidad de «{$nombrePieza}» actualizada a {$nuevaCantidad}.");
+        return back()->with('status', "Cantidad de Â«{$nombrePieza}Â» actualizada a {$nuevaCantidad}.");
     }
 
     /**
-     * Elimina un artículo del carrito de adquisiciones y libera de inmediato
+     * Elimina un artÃ­culo del carrito de adquisiciones y libera de inmediato
      * su stock reservado de vuelta a la tabla `existencias`.
      */
     public function remover(Request $request, int $varianteSkuId): RedirectResponse|JsonResponse
@@ -1176,7 +1291,7 @@ class CheckoutSimuladoController extends Controller
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'status' => 'unauthenticated',
-                    'message' => 'Inicia sesión o regístrate para agregar productos al carrito.',
+                    'message' => 'Inicia sesiÃ³n o regÃ­strate para agregar productos al carrito.',
                     'login_url' => route('login'),
                     'redirect' => route('login'),
                 ], 401);
@@ -1185,8 +1300,8 @@ class CheckoutSimuladoController extends Controller
             session(['url.intended' => url()->previous() ?: route('public.home')]);
 
             return redirect()->route('login')
-                ->with('status', 'Inicia sesión o regístrate para agregar productos al carrito.')
-                ->with('auth_notice', 'Inicia sesión o regístrate para agregar productos al carrito.');
+                ->with('status', 'Inicia sesiÃ³n o regÃ­strate para agregar productos al carrito.')
+                ->with('auth_notice', 'Inicia sesiÃ³n o regÃ­strate para agregar productos al carrito.');
         }
 
         self::liberarReservasExpiradas();
@@ -1196,48 +1311,68 @@ class CheckoutSimuladoController extends Controller
         /** @var list<int> $idsReservasSesion */
         $idsReservasSesion = array_values(array_map('intval', (array) session('carrito_reservas_ids', [])));
 
-        DB::transaction(function () use ($varianteSkuId, &$idsReservasSesion): void {
-            $carritoBd = $this->obtenerOCrearCarritoBaseDatos();
+        $carritoBd = $this->obtenerOCrearCarritoBaseDatos();
+        $clienteIdRem = $carritoBd?->cliente_id;
+            // [SYNC_CARRITO_TENANT_ANTES_RESERVA]
+        $idsLiberados = [];
+        $dbOrigRem = config('database.connections.sucursal.database');
 
-            $reservasLiberar = ReservaStock::with('existencia')
-                ->where('estado', 'activa')
-                ->whereHas('existencia', fn ($q) => $q->where('variante_sku_id', $varianteSkuId))
-                ->where(function ($q) use ($idsReservasSesion, $carritoBd): void {
-                    if (! empty($idsReservasSesion)) {
-                        $q->whereIn('id', $idsReservasSesion);
+        foreach (\App\Models\Sucursal::on('mysql')->whereNotNull('db_database')->get() as $sucRem) {
+            \App\Services\SucursalTenantService::conectar($sucRem);
+            
+
+            DB::connection('sucursal')->transaction(function () use ($varianteSkuId, $idsReservasSesion, $carritoBd, &$idsLiberados): void {
+                $carritoIdLocalRem = ! empty($clienteIdRem)
+                    ? \Illuminate\Support\Facades\DB::connection('sucursal')->table('carritos')->where('cliente_id', $clienteIdRem)->value('id')
+                    : null;
+
+                $reservasLiberar = ReservaStock::with('existencia')
+                    ->where('estado', 'activa')
+                    ->whereHas('existencia', fn ($q) => $q->where('variante_sku_id', $varianteSkuId))
+                    ->where(function ($q) use ($idsReservasSesion, $carritoIdLocalRem): void {
+                        if (! empty($idsReservasSesion)) {
+                            $q->whereIn('id', $idsReservasSesion);
+                        }
+                        if ($carritoIdLocalRem) {
+                            $q->orWhere('carrito_id', $carritoIdLocalRem);
+                        }
+                    })
+                    ->lockForUpdate()
+                    ->get();
+
+                foreach ($reservasLiberar as $reserva) {
+                    $existencia = Existencia::lockForUpdate()->find($reserva->existencia_id);
+                    if ($existencia) {
+                        $existencia->increment('cantidad', $reserva->cantidad);
+                        \Illuminate\Support\Facades\DB::connection('mysql')
+                            ->table('existencias')
+                            ->where('variante_sku_id', $existencia->variante_sku_id)
+                            ->limit(1)
+                            ->increment('cantidad', $reserva->cantidad);
+
+                        $piezaUnica = PiezaUnica::where('existencia_id', $existencia->id)
+                            ->where('estado', 'reservada')
+                            ->lockForUpdate()
+                            ->first();
+
+                        if ($piezaUnica) {
+                            $piezaUnica->update(['estado' => 'disponible']);
+                        }
                     }
-                    if ($carritoBd) {
-                        $q->orWhere('carrito_id', $carritoBd->id);
-                    }
-                })
-                ->lockForUpdate()
-                ->get();
 
-            $idsLiberados = [];
-
-            foreach ($reservasLiberar as $reserva) {
-                $existencia = Existencia::lockForUpdate()->find($reserva->existencia_id);
-                if ($existencia) {
-                    $existencia->increment('cantidad', $reserva->cantidad);
-
-                    $piezaUnica = PiezaUnica::where('existencia_id', $existencia->id)
-                        ->where('estado', 'reservada')
-                        ->lockForUpdate()
-                        ->first();
-
-                    if ($piezaUnica) {
-                        $piezaUnica->update(['estado' => 'disponible']);
-                    }
+                    $reserva->update(['estado' => 'liberada']);
+                    $idsLiberados[] = (int) $reserva->id;
                 }
+            });
+        }
 
-                $reserva->update(['estado' => 'liberada']);
-                $idsLiberados[] = (int) $reserva->id;
-            }
+        if ($dbOrigRem && ($sucRestoreRem = \App\Models\Sucursal::on('mysql')->where('db_database', $dbOrigRem)->first())) {
+            \App\Services\SucursalTenantService::conectar($sucRestoreRem);
+        }
 
-            if (! empty($idsLiberados)) {
-                $idsReservasSesion = array_values(array_diff($idsReservasSesion, $idsLiberados));
-            }
-        });
+        if (! empty($idsLiberados)) {
+            $idsReservasSesion = array_values(array_diff($idsReservasSesion, $idsLiberados));
+        }
 
         unset($carrito[$varianteSkuId]);
         /** @var array<int, float> $preciosCongelados */
@@ -1255,6 +1390,7 @@ class CheckoutSimuladoController extends Controller
         }
 
         $this->sincronizarCarritoBaseDatos($carrito);
+        \Illuminate\Support\Facades\Cache::forget('archivum_existencias_arr_v2');
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -1264,14 +1400,14 @@ class CheckoutSimuladoController extends Controller
         }
 
         return back()
-            ->with('status', 'Producto eliminado de tu Carrito de Compras y stock restaurado en el catálogo.')
+            ->with('status', 'Producto eliminado de tu Carrito de Compras y stock restaurado en el catÃ¡logo.')
             ->with('abrir_carrito', true);
     }
 
     /**
-     * Libera de forma inmediata únicamente las reservas de Piezas Únicas (5 minutos)
+     * Libera de forma inmediata Ãºnicamente las reservas de Piezas Ãšnicas (5 minutos)
      * cuando su temporizador llega a cero, conservando intactos los Productos Comunes
-     * que tienen vigencia de 7 días en el carrito.
+     * que tienen vigencia de 7 dÃ­as en el carrito.
      */
     public function expirarReservas(Request $request): RedirectResponse|JsonResponse
     {
@@ -1296,59 +1432,75 @@ class CheckoutSimuladoController extends Controller
 
         $idsReservasExpiradas = [];
 
-        DB::transaction(function () use ($idsReservasSesion, $variantesUnicasIds, &$idsReservasExpiradas): void {
-            $carritoBd = $this->obtenerOCrearCarritoBaseDatos();
+        $carritoBd = $this->obtenerOCrearCarritoBaseDatos();
+        $clienteIdRem = $carritoBd?->cliente_id;
+            // [SYNC_CARRITO_TENANT_ANTES_RESERVA]
+        $dbOrigExp = config('database.connections.sucursal.database');
 
-            if (! empty($idsReservasSesion) || $carritoBd) {
-                $reservas = ReservaStock::with('existencia')
-                    ->where('estado', 'activa')
-                    ->where(function ($q) use ($idsReservasSesion, $carritoBd): void {
-                        if (! empty($idsReservasSesion)) {
-                            $q->whereIn('id', $idsReservasSesion);
+        foreach (\App\Models\Sucursal::on('mysql')->whereNotNull('db_database')->get() as $sucExp) {
+            \App\Services\SucursalTenantService::conectar($sucExp);
+            
+
+            DB::connection('sucursal')->transaction(function () use ($idsReservasSesion, $carritoBd, $variantesUnicasIds, &$idsReservasExpiradas): void {
+                if (! empty($idsReservasSesion) || $carritoBd) {
+                    $reservas = ReservaStock::with('existencia')
+                        ->where('estado', 'activa')
+                        ->where(function ($q) use ($idsReservasSesion, $carritoBd): void {
+                            if (! empty($idsReservasSesion)) {
+                                $q->whereIn('id', $idsReservasSesion);
+                            }
+                            if ($carritoBd) {
+                                $q->orWhere('carrito_id', $carritoBd->id);
+                            }
+                        })
+                        ->lockForUpdate()
+                        ->get();
+
+                    foreach ($reservas as $reserva) {
+                        $existencia = $reserva->existencia ?? Existencia::lockForUpdate()->find($reserva->existencia_id);
+                        $varId = (int) ($existencia?->variante_sku_id ?? 0);
+
+                        $esReservaDePiezaUnica = in_array($varId, $variantesUnicasIds, true)
+                            || ($reserva->expira_en instanceof Carbon && $reserva->expira_en->lte(now()->addMinutes(15)));
+                        $yaVencio = $reserva->expira_en instanceof Carbon && $reserva->expira_en->lte(now());
+
+                        if (! $esReservaDePiezaUnica && ! $yaVencio) {
+                            continue;
                         }
-                        if ($carritoBd) {
-                            $q->orWhere('carrito_id', $carritoBd->id);
+
+                        if ($existencia) {
+                            $existenciaLocked = Existencia::lockForUpdate()->find($existencia->id);
+                            if ($existenciaLocked) {
+                                $existenciaLocked->increment('cantidad', $reserva->cantidad);
+                                \Illuminate\Support\Facades\DB::connection('mysql')
+                                    ->table('existencias')
+                                    ->where('variante_sku_id', $existencia->variante_sku_id)
+                                    ->limit(1)
+                                    ->increment('cantidad', $reserva->cantidad);
+                            }
+
+                            $piezaUnica = PiezaUnica::where('existencia_id', $existencia->id)
+                                ->where('estado', 'reservada')
+                                ->lockForUpdate()
+                                ->first();
+
+                            if ($piezaUnica) {
+                                $piezaUnica->update(['estado' => 'disponible']);
+                            }
                         }
-                    })
-                    ->lockForUpdate()
-                    ->get();
 
-                foreach ($reservas as $reserva) {
-                    $existencia = $reserva->existencia ?? Existencia::lockForUpdate()->find($reserva->existencia_id);
-                    $varId = (int) ($existencia?->variante_sku_id ?? 0);
-
-                    // Expirar únicamente si es una Pieza Única (5 min) o si su fecha de expiración ya venció
-                    $esReservaDePiezaUnica = in_array($varId, $variantesUnicasIds, true)
-                        || ($reserva->expira_en instanceof Carbon && $reserva->expira_en->lte(now()->addMinutes(15)));
-                    $yaVencio = $reserva->expira_en instanceof Carbon && $reserva->expira_en->lte(now());
-
-                    if (! $esReservaDePiezaUnica && ! $yaVencio) {
-                        continue;
+                        $reserva->update(['estado' => 'expirada']);
+                        $idsReservasExpiradas[] = (int) $reserva->id;
                     }
-
-                    if ($existencia) {
-                        $existenciaLocked = Existencia::lockForUpdate()->find($existencia->id);
-                        if ($existenciaLocked) {
-                            $existenciaLocked->increment('cantidad', $reserva->cantidad);
-                        }
-
-                        $piezaUnica = PiezaUnica::where('existencia_id', $existencia->id)
-                            ->where('estado', 'reservada')
-                            ->lockForUpdate()
-                            ->first();
-
-                        if ($piezaUnica) {
-                            $piezaUnica->update(['estado' => 'disponible']);
-                        }
-                    }
-
-                    $reserva->update(['estado' => 'expirada']);
-                    $idsReservasExpiradas[] = (int) $reserva->id;
                 }
-            }
-        });
+            });
+        }
 
-        // Retirar del carrito en sesión únicamente las Piezas Únicas expiradas, conservando los Productos Comunes (7 días)
+        if ($dbOrigExp && ($sucRestoreExp = \App\Models\Sucursal::on('mysql')->where('db_database', $dbOrigExp)->first())) {
+            \App\Services\SucursalTenantService::conectar($sucRestoreExp);
+        }
+
+        // Retirar del carrito en sesiÃ³n Ãºnicamente las Piezas Ãšnicas expiradas, conservando los Productos Comunes (7 dÃ­as)
         foreach ($variantesUnicasIds as $varUnicaId) {
             unset($carritoActual[$varUnicaId]);
         }
@@ -1370,8 +1522,8 @@ class CheckoutSimuladoController extends Controller
         self::liberarReservasExpiradas();
 
         $mensaje = empty($carritoActual)
-            ? 'El temporizador de 5 minutos ha expirado por inactividad. Las piezas únicas fueron liberadas y devueltas al catálogo.'
-            : 'El temporizador de 5 minutos para tus Piezas Únicas ha expirado y regresaron al catálogo. Tus Productos Regulares continúan guardados por 7 días.';
+            ? 'El temporizador de 5 minutos ha expirado por inactividad. Las piezas Ãºnicas fueron liberadas y devueltas al catÃ¡logo.'
+            : 'El temporizador de 5 minutos para tus Piezas Ãšnicas ha expirado y regresaron al catÃ¡logo. Tus Productos Regulares continÃºan guardados por 7 dÃ­as.';
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -1386,8 +1538,8 @@ class CheckoutSimuladoController extends Controller
 
     /**
      * Muestra la pantalla de Checkout y Pasarela de Pago Simulada.
-     * Si el cliente tiene artículos en custodia pero no ha iniciado sesión,
-     * se intercepta el acceso y se redirige a autenticación para proteger el lote.
+     * Si el cliente tiene artÃ­culos en custodia pero no ha iniciado sesiÃ³n,
+     * se intercepta el acceso y se redirige a autenticaciÃ³n para proteger el lote.
      */
     public function checkout(): View|RedirectResponse
     {
@@ -1398,7 +1550,7 @@ class CheckoutSimuladoController extends Controller
                 session(['url.intended' => route('checkout.index')]);
 
                 return redirect()->route('public.home', ['login' => '1', 'intended' => 'checkout'])
-                    ->with('warning', 'Identificación requerida: Inicia sesión o crea tu cuenta para formalizar la adquisición notariada de tus piezas reservadas.');
+                    ->with('warning', 'IdentificaciÃ³n requerida: Inicia sesiÃ³n o crea tu cuenta para formalizar la adquisiciÃ³n notariada de tus piezas reservadas.');
             }
 
             return view('public.checkout', [
@@ -1414,9 +1566,9 @@ class CheckoutSimuladoController extends Controller
     }
 
     /**
-     * Procesa la compra con la Pasarela de Pago Simulada (acepta cualquier número de tarjeta
-     * en modo prueba/simulación), confirma las reservas activas de stock, genera el Pedido,
-     * el Pago aprobado y el Envío con rastreo.
+     * Procesa la compra con la Pasarela de Pago Simulada (acepta cualquier nÃºmero de tarjeta
+     * en modo prueba/simulaciÃ³n), confirma las reservas activas de stock, genera el Pedido,
+     * el Pago aprobado y el EnvÃ­o con rastreo.
      */
     public function procesarPago(Request $request): RedirectResponse
     {
@@ -1424,7 +1576,7 @@ class CheckoutSimuladoController extends Controller
             session(['url.intended' => route('checkout.index')]);
 
             return redirect()->route('public.home', ['login' => '1', 'intended' => 'checkout'])
-                ->with('warning', 'Debes iniciar sesión para procesar la adquisición.');
+                ->with('warning', 'Debes iniciar sesiÃ³n para procesar la adquisiciÃ³n.');
         }
 
         $teniaItemsEnSesion = ! empty(session('carrito_archivum', []));
@@ -1432,7 +1584,7 @@ class CheckoutSimuladoController extends Controller
 
         if (empty($estadoCarrito['items'])) {
             if ($teniaItemsEnSesion) {
-                $mensajeExpirado = 'Transacción bloqueada: Tu reserva temporal de 5 minutos ha expirado por inactividad y el stock fue devuelto al catálogo.';
+                $mensajeExpirado = 'TransacciÃ³n bloqueada: Tu reserva temporal de 5 minutos ha expirado por inactividad y el stock fue devuelto al catÃ¡logo.';
 
                 return back()
                     ->withInput()
@@ -1440,7 +1592,7 @@ class CheckoutSimuladoController extends Controller
                     ->withErrors(['stock' => $mensajeExpirado]);
             }
 
-            return redirect()->route('public.home')->with('warning', 'Tu Carrito de Compras está vacío. Selecciona al menos un producto antes de continuar.');
+            return redirect()->route('public.home')->with('warning', 'Tu Carrito de Compras estÃ¡ vacÃ­o. Selecciona al menos un producto antes de continuar.');
         }
 
         $validated = $request->validate([
@@ -1453,7 +1605,7 @@ class CheckoutSimuladoController extends Controller
             'estado' => ['required', 'string', 'max:120'],
             'codigo_postal' => ['required', 'string', 'max:15'],
             'nombre_titular' => ['required', 'string', 'max:150'],
-            // En modo simulación acepta cualquier número de tarjeta ingresado por el usuario
+            // En modo simulaciÃ³n acepta cualquier nÃºmero de tarjeta ingresado por el usuario
             'numero_tarjeta' => ['required', 'string', 'min:4', 'max:35'],
             'expiracion' => ['required', 'string', 'max:10'],
             'cvv' => ['required', 'string', 'min:3', 'max:4'],
@@ -1462,8 +1614,10 @@ class CheckoutSimuladoController extends Controller
         /** @var list<int> $idsReservasSesion */
         $idsReservasSesion = array_values(array_map('intval', (array) session('carrito_reservas_ids', [])));
         $carritoBd = $this->obtenerOCrearCarritoBaseDatos();
+        $clienteIdRem = $carritoBd?->cliente_id;
+            // [SYNC_CARRITO_TENANT_ANTES_RESERVA]
 
-        // Validación estricta de disponibilidad de inventario y preventas antes de procesar el pago
+        // ValidaciÃ³n estricta de disponibilidad de inventario y preventas antes de procesar el pago
         foreach ($estadoCarrito['items'] as $linea) {
             $variante = VarianteSku::with('producto')->find($linea['variante_sku_id']);
             if ($variante?->producto && self::esPiezaPreventa($variante->producto, $variante)) {
@@ -1509,7 +1663,7 @@ class CheckoutSimuladoController extends Controller
                     session(['carrito_archivum' => $carritoActual]);
                     $this->sincronizarCarritoBaseDatos($carritoActual);
 
-                    $mensajeErrorStock = "Transacción bloqueada: El producto «{$linea['nombre']}» no se encuentra disponible en bóveda (stock agotado o insuficiente).";
+                    $mensajeErrorStock = "TransacciÃ³n bloqueada: El producto Â«{$linea['nombre']}Â» no se encuentra disponible en bÃ³veda (stock agotado o insuficiente).";
 
                     return back()
                         ->withInput()
@@ -1542,7 +1696,7 @@ class CheckoutSimuladoController extends Controller
                 );
             }
 
-            // 2. Registrar Dirección de entrega
+            // 2. Registrar DirecciÃ³n de entrega
             $direccion = Direccion::create([
                 'cliente_id' => $cliente->id,
                 'alias' => 'Entrega Custodiada',
@@ -1552,7 +1706,7 @@ class CheckoutSimuladoController extends Controller
                 'municipio' => $validated['ciudad'],
                 'estado' => $validated['estado'],
                 'codigo_postal' => $validated['codigo_postal'],
-                'pais' => 'México',
+                'pais' => 'MÃ©xico',
                 'predeterminada' => true,
             ]);
 
@@ -1611,7 +1765,7 @@ class CheckoutSimuladoController extends Controller
                     }
                 }
 
-                // Si alguna cantidad no provenía de una reserva previa (ej. sesión inyectada en test), descontar de existencias
+                // Si alguna cantidad no provenÃ­a de una reserva previa (ej. sesiÃ³n inyectada en test), descontar de existencias
                 if ($porCubrir > 0) {
                     $existencias = Existencia::where('variante_sku_id', $linea['variante_sku_id'])
                         ->where('cantidad', '>', 0)
@@ -1625,6 +1779,12 @@ class CheckoutSimuladoController extends Controller
                         }
                         $descuentoSucursal = min((int) $existencia->cantidad, $porCubrir);
                         $existencia->decrement('cantidad', $descuentoSucursal);
+                \Illuminate\Support\Facades\DB::connection('mysql')
+                    ->table('existencias')
+                    ->where('variante_sku_id', $varianteId)
+                    ->where('cantidad', '>=', $descuentoSucursal)
+                    ->limit(1)
+                    ->decrement('cantidad', $descuentoSucursal);
                         $porCubrir -= $descuentoSucursal;
 
                         PiezaUnica::where('existencia_id', $existencia->id)
@@ -1634,7 +1794,7 @@ class CheckoutSimuladoController extends Controller
                 }
             }
 
-            // 5. Registrar Pago aprobado en modo simulación con cualquier tarjeta ingresada
+            // 5. Registrar Pago aprobado en modo simulaciÃ³n con cualquier tarjeta ingresada
             $digitosLimpios = preg_replace('/\D/', '', $validated['numero_tarjeta']) ?: '4242';
             $ultimosCuatro = substr(str_pad($digitosLimpios, 4, '0', STR_PAD_LEFT), -4);
             $codigoAutorizacion = 'SIM-AUTH-'.random_int(100000, 999999);
@@ -1660,11 +1820,11 @@ class CheckoutSimuladoController extends Controller
                     'titular' => $validated['nombre_titular'],
                     'terminacion_tarjeta' => $ultimosCuatro,
                     'codigo_autorizacion' => $codigoAutorizacion,
-                    'mensaje' => 'Transacción aprobada satisfactoriamente por Pasarela Simulada ARCHIVUM.',
+                    'mensaje' => 'TransacciÃ³n aprobada satisfactoriamente por Pasarela Simulada ARCHIVUM.',
                 ],
             ]);
 
-            // 6. Inicializar el Envío y el primer hito de seguimiento ("Bóveda Preparando Lote")
+            // 6. Inicializar el EnvÃ­o y el primer hito de seguimiento ("BÃ³veda Preparando Lote")
             $guia = 'GUA-ARC-'.now()->format('ymd').'-'.strtoupper(Str::random(6));
             $envio = Envio::create([
                 'pedido_id' => $pedido->id,
@@ -1711,12 +1871,12 @@ class CheckoutSimuladoController extends Controller
             return $pedido;
         });
 
-        // Evaluar si con esta compra el cliente alcanzó las 5 compras para convertirse en Cliente Frecuente VIP
+        // Evaluar si con esta compra el cliente alcanzÃ³ las 5 compras para convertirse en Cliente Frecuente VIP
         if ($pedido->cliente) {
             app(PromocionDescuentoService::class)->sincronizarMembresiaPorCompras($pedido->cliente);
         }
 
-        // 7. Limpiar el carrito y las referencias de reserva temporal en la sesión del cliente
+        // 7. Limpiar el carrito y las referencias de reserva temporal en la sesiÃ³n del cliente
         session()->forget(['carrito_archivum', 'carrito_precios_congelados', 'carrito_reservas_ids', 'carrito_expira_en']);
         $this->sincronizarCarritoBaseDatos([]);
 
@@ -1727,12 +1887,12 @@ class CheckoutSimuladoController extends Controller
         return redirect()
             ->route('checkout.confirmacion', $pedido)
             ->with('pago_exitoso', true)
-            ->with('status', "¡Pago Exitoso! Tu adquisición con folio {$pedido->folio} ha sido aprobada y registrada.");
+            ->with('status', "Â¡Pago Exitoso! Tu adquisiciÃ³n con folio {$pedido->folio} ha sido aprobada y registrada.");
     }
 
     /**
-     * Muestra la pantalla de confirmación de pago exitoso y el panel interactivo
-     * de seguimiento del paquete (rastreo de envío en tiempo real).
+     * Muestra la pantalla de confirmaciÃ³n de pago exitoso y el panel interactivo
+     * de seguimiento del paquete (rastreo de envÃ­o en tiempo real).
      */
     public function confirmacion(Pedido $pedido): View
     {
@@ -1759,7 +1919,7 @@ class CheckoutSimuladoController extends Controller
     }
 
     /**
-     * Simula interactivamente el avance del paquete a la siguiente etapa (o a una etapa específica)
+     * Simula interactivamente el avance del paquete a la siguiente etapa (o a una etapa especÃ­fica)
      * para que el cliente pueda visualizar el flujo completo desde su panel.
      */
     public function simularAvanceEnvio(Request $request, Pedido $pedido): RedirectResponse
@@ -1768,7 +1928,7 @@ class CheckoutSimuladoController extends Controller
         $envio = $pedido->envios()->first();
 
         if (! $envio) {
-            return back()->with('warning', 'Este pedido no cuenta con una guía de envío asociada.');
+            return back()->with('warning', 'Este pedido no cuenta con una guÃ­a de envÃ­o asociada.');
         }
 
         $ordenEtapas = array_keys(self::ETAPAS_RASTREO);
@@ -1825,11 +1985,11 @@ class CheckoutSimuladoController extends Controller
             }
         });
 
-        return back()->with('status', "Estado del envío actualizado a: «{$metaEtapa['titulo']}».");
+        return back()->with('status', "Estado del envÃ­o actualizado a: Â«{$metaEtapa['titulo']}Â».");
     }
 
     /**
-     * Panel del cliente: historial de adquisiciones, seguimiento interactivo de envíos
+     * Panel del cliente: historial de adquisiciones, seguimiento interactivo de envÃ­os
      * y notificaciones de Preventas Exclusivas para Clientes Frecuentes (5+ compras).
      */
     public function misPedidos(): View
@@ -1952,18 +2112,43 @@ class CheckoutSimuladoController extends Controller
     }
 
     /**
-     * Registra una solicitud de devolución o garantía enviada por el cliente desde su historial de compras
-     * o desde la vista de confirmación/detalle del pedido, adjuntando motivo, comentarios y fotografías de evidencia.
+     * Registra una solicitud de devoluciÃ³n o garantÃ­a enviada por el cliente desde su historial de compras
+     * o desde la vista de confirmaciÃ³n/detalle del pedido, adjuntando motivo, comentarios y fotografÃ­as de evidencia.
      */
-    public function solicitarDevolucion(Request $request, Pedido $pedido): RedirectResponse
+    public function solicitarDevolucion(Request $request, int|string $pedido): RedirectResponse
     {
+        $pedidoId = $pedido instanceof Pedido ? $pedido->id : (int) $pedido;
+        $pedidoObj = Pedido::query()->find($pedidoId);
+
+        if (! $pedidoObj && ! app()->environment('testing')) {
+            foreach (\App\Models\Sucursal::on('mysql')->where('activa', true)->whereNotNull('db_database')->get() as $suc) {
+                \App\Services\SucursalTenantService::conectar($suc);
+                $encontrado = Pedido::query()->find($pedidoId);
+                if ($encontrado) {
+                    $pedidoObj = $encontrado;
+                    break;
+                }
+            }
+        }
+
+        if (! $pedidoObj) {
+            return back()->with('error', 'No se localizÃ³ el pedido en ninguna sucursal.');
+        }
+
+        $pedido = $pedidoObj;
+
         $validated = $request->validate([
-            'detalle_pedido_id' => ['required', 'integer', 'exists:detalle_pedidos,id'],
+            'detalle_pedido_id' => [
+                'required',
+                'integer',
+                \Illuminate\Validation\Rule::exists(\App\Models\DetallePedido::class, 'id')
+                    ->where('pedido_id', $pedido->id),
+            ],
             'cantidad' => ['nullable', 'integer', 'min:1'],
             'motivo' => ['required', 'string', 'max:255'],
             'comentarios_cliente' => ['nullable', 'string', 'max:2000'],
             'evidencias' => ['nullable', 'array', 'max:5'],
-            'evidencias.*' => ['file', 'mimes:jpg,jpeg,png,webp,gif,pdf', 'max:5120'],
+            'evidencias.*' => ['file', 'max:8192'],
             'evidencia_urls' => ['nullable', 'array', 'max:5'],
             'evidencia_urls.*' => ['nullable', 'string', 'max:500'],
         ]);
@@ -1998,13 +2183,13 @@ class CheckoutSimuladoController extends Controller
 
         return back()->with(
             'status',
-            "Solicitud de devolución y garantía registrada con folio {$devolucion->folio_devolucion} (Estado: Pendiente de revisión)."
+            "Solicitud de devoluciÃ³n y garantÃ­a registrada con folio {$devolucion->folio_devolucion} (Estado: Pendiente de revisiÃ³n)."
         );
     }
 
     /**
-     * Sirve los archivos públicos almacenados en `storage/app/public` (como las fotografías
-     * de evidencia de devoluciones) garantizando su visualización sin errores 404.
+     * Sirve los archivos pÃºblicos almacenados en `storage/app/public` (como las fotografÃ­as
+     * de evidencia de devoluciones) garantizando su visualizaciÃ³n sin errores 404.
      */
     public function servirArchivoPublico(string $path): BinaryFileResponse|StreamedResponse
     {
@@ -2042,17 +2227,19 @@ class CheckoutSimuladoController extends Controller
             return null;
         }
 
-        return Carrito::firstOrCreate(['cliente_id' => $cliente->id]);
+        return Carrito::on('mysql')->firstOrCreate(['cliente_id' => $cliente->id]);
     }
 
     /**
-     * Sincroniza el arreglo del carrito en sesión con la tabla `carrito_items` si el usuario tiene perfil de Cliente.
+     * Sincroniza el arreglo del carrito en sesiÃ³n con la tabla `carrito_items` si el usuario tiene perfil de Cliente.
      *
      * @param  array<int, int>  $carritoSesion
      */
     private function sincronizarCarritoBaseDatos(array $carritoSesion): void
     {
         $carritoBd = $this->obtenerOCrearCarritoBaseDatos();
+        $clienteIdRem = $carritoBd?->cliente_id;
+            // [SYNC_CARRITO_TENANT_ANTES_RESERVA]
         if (! $carritoBd) {
             return;
         }
@@ -2064,7 +2251,7 @@ class CheckoutSimuladoController extends Controller
 
         // Conservar cualquier precio congelado que ya existiera en BD para productos comunes vigentes
         if ($tieneColumnaPrecioCongelado) {
-            $existentesBd = CarritoItem::where('carrito_id', $carritoBd->id)->get();
+            $existentesBd = CarritoItem::on('mysql')->where('carrito_id', $carritoBd->id)->get();
             foreach ($existentesBd as $itemExistente) {
                 $varIdExistente = (int) $itemExistente->variante_sku_id;
                 if ($itemExistente->precio_unitario_congelado !== null && ! isset($preciosCongelados[$varIdExistente])) {
@@ -2073,7 +2260,7 @@ class CheckoutSimuladoController extends Controller
             }
         }
 
-        CarritoItem::where('carrito_id', $carritoBd->id)->delete();
+        CarritoItem::on('mysql')->where('carrito_id', $carritoBd->id)->delete();
 
         if (empty($carritoSesion)) {
             return;
@@ -2111,15 +2298,15 @@ class CheckoutSimuladoController extends Controller
                 $atributosItem['precio_unitario_congelado'] = $precioCongelado;
             }
 
-            CarritoItem::create($atributosItem);
+            CarritoItem::on('mysql')->create($atributosItem);
         }
 
         session(['carrito_precios_congelados' => $preciosCongelados]);
     }
 
     /**
-     * Vincula el carrito en sesión y sus reservas activas al perfil de Cliente
-     * y su carrito en base de datos al momento de iniciar sesión o registrarse.
+     * Vincula el carrito en sesiÃ³n y sus reservas activas al perfil de Cliente
+     * y su carrito en base de datos al momento de iniciar sesiÃ³n o registrarse.
      */
     public static function sincronizarCarritoTrasLogin(Usuario $user): void
     {
@@ -2137,7 +2324,7 @@ class CheckoutSimuladoController extends Controller
             ]);
         }
 
-        $carritoBd = Carrito::firstOrCreate(['cliente_id' => $cliente->id]);
+        $carritoBd = Carrito::on('mysql')->firstOrCreate(['cliente_id' => $cliente->id]);
 
         /** @var array<int, int> $carritoSesion */
         $carritoSesion = session('carrito_archivum', []);
@@ -2149,7 +2336,7 @@ class CheckoutSimuladoController extends Controller
         /** @var list<int> $idsReservasSesion */
         $idsReservasSesion = array_values(array_map('intval', (array) session('carrito_reservas_ids', [])));
 
-        // 1. Si hay reservas activas en la sesión del invitado, asociarlas al carrito_id en BD
+        // 1. Si hay reservas activas en la sesiÃ³n del invitado, asociarlas al carrito_id en BD
         if (! empty($idsReservasSesion) && Schema::hasTable('reservas_stock')) {
             ReservaStock::whereIn('id', $idsReservasSesion)
                 ->where('estado', 'activa')
@@ -2157,9 +2344,9 @@ class CheckoutSimuladoController extends Controller
                 ->update(['carrito_id' => $carritoBd->id]);
         }
 
-        // 2. Si la sesión tiene artículos, persistirlos en `carrito_items`
+        // 2. Si la sesiÃ³n tiene artÃ­culos, persistirlos en `carrito_items`
         if (! empty($carritoSesion) && Schema::hasTable('carrito_items')) {
-            CarritoItem::where('carrito_id', $carritoBd->id)->delete();
+            CarritoItem::on('mysql')->where('carrito_id', $carritoBd->id)->delete();
 
             $variantesMap = VarianteSku::with(['producto.coleccionable', 'existencias'])
                 ->whereIn('id', array_map('intval', array_keys($carritoSesion)))
@@ -2191,12 +2378,12 @@ class CheckoutSimuladoController extends Controller
                     $atributosItem['precio_unitario_congelado'] = $precioCongelado;
                 }
 
-                CarritoItem::create($atributosItem);
+                CarritoItem::on('mysql')->create($atributosItem);
             }
             session(['carrito_precios_congelados' => $preciosCongelados]);
         } elseif (empty($carritoSesion) && Schema::hasTable('carrito_items')) {
-            // Si la sesión no tenía nada pero la BD sí, cargar desde la BD a la sesión (incluyendo precios congelados)
-            $itemsBd = CarritoItem::where('carrito_id', $carritoBd->id)->get();
+            // Si la sesiÃ³n no tenÃ­a nada pero la BD sÃ­, cargar desde la BD a la sesiÃ³n (incluyendo precios congelados)
+            $itemsBd = CarritoItem::on('mysql')->where('carrito_id', $carritoBd->id)->get();
             if ($itemsBd->isNotEmpty()) {
                 $nuevoMapa = [];
                 foreach ($itemsBd as $itemBd) {
