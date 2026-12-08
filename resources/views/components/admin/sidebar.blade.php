@@ -6,6 +6,7 @@
     /** @var \App\Models\Usuario|null $authUser */
     $authUser = auth()->user();
     $esAdmin = $authUser?->hasRole('administrador') ?? false;
+    $esGerente = $authUser?->esGerente() ?? false;
     $esVentas = $authUser?->hasRole('ventas') ?? false;
     $esAlmacen = $authUser?->hasRole('almacen', 'encargado') ?? false;
     $esCompras = $authUser?->hasRole('compras') ?? false;
@@ -37,30 +38,23 @@
 
             <nav class="flex flex-col gap-space-xs" aria-label="Menú administrativo por rol">
 
-                {{-- 1. DASHBOARD FINANCIERO GENERAL (Exclusivo Administrador) O PANEL OPERATIVO DE SEDE (Empleados) --}}
-                @if ($esAdmin)
+                {{-- 1. DASHBOARD GENERAL Y REPORTES: Solo Administrador (y Gerente de sede) --}}
+                @if ($esAdmin || $esGerente)
                     <a href="{{ route('admin.dashboard') }}"
                        class="flex items-center gap-space-sm px-space-md py-2.5 rounded-xl transition-all duration-200 active:scale-95 {{ $activeRoute === 'dashboard' || request()->routeIs('admin.dashboard') ? 'sidebar-link-glossy-active font-label-md shadow-xs' : 'sidebar-link-glossy-idle font-body-md text-sm' }}">
                         <span class="material-symbols-outlined text-[20px]">dashboard</span>
                         <span>Dashboard General</span>
                     </a>
 
-                    {{-- 1.B REPORTES FINANCIEROS Y EXPORTACIÓN DE DATOS (CSV Y PDF): Exclusivo Administrador --}}
                     <a href="{{ route('admin.reportes') }}"
                        class="flex items-center gap-space-sm px-space-md py-2.5 rounded-xl transition-all duration-200 active:scale-95 {{ $activeRoute === 'reportes' || request()->routeIs('admin.reportes*') ? 'sidebar-link-glossy-active font-label-md shadow-xs' : 'sidebar-link-glossy-idle font-body-md text-sm' }}">
                         <span class="material-symbols-outlined text-[20px]">analytics</span>
                         <span>Reportes &amp; Exportación</span>
                     </a>
-                @elseif ($esAlmacen || $esVentas || $esCompras || $authUser?->esEmpleado())
-                    <a href="{{ $rutaInicioRol }}"
-                       class="flex items-center gap-space-sm px-space-md py-2.5 rounded-xl transition-all duration-200 active:scale-95 {{ request()->routeIs('almacen.dashboard', 'ventas.dashboard', 'compras.dashboard') ? 'sidebar-link-glossy-active font-label-md shadow-xs' : 'sidebar-link-glossy-idle font-body-md text-sm' }}">
-                        <span class="material-symbols-outlined text-[20px]">storefront</span>
-                        <span>Panel Operativo de Sede</span>
-                    </a>
                 @endif
 
-                {{-- 2. INVENTARIO UNIFICADO: Personal Operativo y Administrador --}}
-                @if ($esAdmin || $esAlmacen || $esCompras || $esVentas || $authUser?->esEmpleado())
+                {{-- 2. INVENTARIO UNIFICADO: Permitido para Administrador, Gerente, Almacén y Compras (Denegado a Ventas) --}}
+                @if ($esAdmin || $esGerente || $esAlmacen || $esCompras)
                     <a href="{{ route('admin.productos.index') }}"
                        class="flex items-center gap-space-sm px-space-md py-2.5 rounded-xl transition-all duration-200 active:scale-95 {{ $activeRoute === 'productos' || request()->routeIs('admin.productos*') ? 'sidebar-link-glossy-active font-label-md shadow-xs' : 'sidebar-link-glossy-idle font-body-md text-sm' }}">
                         <span class="material-symbols-outlined text-[20px]">library_add</span>
@@ -73,7 +67,7 @@
                         <span>Inventario Unificado</span>
                     </a>
 
-                    @if ($esAdmin || $authUser?->esGerente())
+                    @if ($esAdmin || $esGerente)
                         @php
                             $totalBajasSidebar = \App\Models\Producto::on('mysql')->where('activo', false)->count()
                                 + \App\Models\Usuario::on('mysql')->where('activo', false)->whereHas('roles', fn ($q) => $q->whereNotIn('nombre', ['cliente', 'Cliente']))->count();
@@ -93,8 +87,8 @@
                     @endif
                 @endif
 
-                {{-- Submódulos de Almacén: Ajustes de Stock, Recepciones, Transferencias y Envíos --}}
-                @if ($esAdmin || $esAlmacen)
+                {{-- Submódulos de Almacén: Ajustes, Recepciones, Transferencias y Envíos (Solo Administrador, Gerente y Almacén; Denegado a Ventas y Compras) --}}
+                @if ($esAdmin || $esGerente || $esAlmacen)
                     <a href="{{ route('almacen.ajustes') }}"
                        class="flex items-center gap-space-sm px-space-md py-2 rounded-xl transition-all duration-200 active:scale-95 pl-8 {{ $activeRoute === 'almacen-ajustes' || request()->routeIs('almacen.ajustes*', 'almacen.recepciones*', 'admin.ajustes*', 'admin.recepciones*') ? 'sidebar-link-glossy-active font-label-md shadow-xs text-xs' : 'sidebar-link-glossy-idle font-body-md text-xs' }}">
                         <span class="material-symbols-outlined text-[18px]">tune</span>
@@ -112,18 +106,10 @@
                         <span class="material-symbols-outlined text-[18px]">local_shipping</span>
                         <span>Envíos &amp; Despacho</span>
                     </a>
-
-                    @if (! $esAdmin && ! $esVentas)
-                        <a href="{{ route('ventas.devoluciones') }}"
-                           class="flex items-center gap-space-sm px-space-md py-2 rounded-xl transition-all duration-200 active:scale-95 pl-8 {{ $activeRoute === 'ventas-devoluciones' || request()->routeIs('ventas.devoluciones*', 'admin.devoluciones*') ? 'sidebar-link-glossy-active font-label-md shadow-xs text-xs' : 'sidebar-link-glossy-idle font-body-md text-xs' }}">
-                            <span class="material-symbols-outlined text-[18px]">assignment_return</span>
-                            <span>Devoluciones &amp; Garantías</span>
-                        </a>
-                    @endif
                 @endif
 
-                {{-- 3. ADMINISTRACIÓN DE VENTAS: Administrador y Ventas --}}
-                @if ($esAdmin || $esVentas)
+                {{-- 3. ADMINISTRACIÓN DE VENTAS: Solo Administrador, Gerente y Ventas (Denegado a Almacén y Compras) --}}
+                @if ($esAdmin || $esGerente || $esVentas)
                     <a href="{{ route('admin.ventas') }}"
                        class="flex items-center gap-space-sm px-space-md py-2.5 rounded-xl transition-all duration-200 active:scale-95 {{ $activeRoute === 'ventas' && ! request()->routeIs('ventas.devoluciones*', 'admin.devoluciones*', 'ventas.pagos*', 'ventas.promociones*') ? 'sidebar-link-glossy-active font-label-md shadow-xs' : 'sidebar-link-glossy-idle font-body-md text-sm' }}">
                         <span class="material-symbols-outlined text-[20px]">point_of_sale</span>
@@ -162,8 +148,8 @@
                     </a>
                 @endif
 
-                {{-- 4. COMPRAS Y PROVEEDORES: Administrador y Compras --}}
-                @if ($esAdmin || $esCompras)
+                {{-- 4. COMPRAS Y PROVEEDORES: Solo Administrador, Gerente y Compras (Denegado a Ventas y Almacén) --}}
+                @if ($esAdmin || $esGerente || $esCompras)
                     <a href="{{ route('compras.proveedores') }}"
                        class="flex items-center gap-space-sm px-space-md py-2.5 rounded-xl transition-all duration-200 active:scale-95 {{ $activeRoute === 'proveedores' || request()->routeIs('compras.proveedores*') ? 'sidebar-link-glossy-active font-label-md shadow-xs' : 'sidebar-link-glossy-idle font-body-md text-sm' }}">
                         <span class="material-symbols-outlined text-[20px]">handshake</span>

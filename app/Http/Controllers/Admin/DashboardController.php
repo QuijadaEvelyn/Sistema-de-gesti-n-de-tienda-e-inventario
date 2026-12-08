@@ -34,14 +34,29 @@ class DashboardController extends Controller
      * logística, certificados COA y bitácora de lotes/movimientos) según la sucursal activa
      * y el rango de temporalidad seleccionado (hoy, 7d, 30d, 2026).
      */
-    public function index(Request $request, SucursalContextoService $contextoService): View
+    public function index(Request $request, SucursalContextoService $contextoService): View|RedirectResponse
     {
+        /** @var Usuario|null $usuario */
+        $usuario = $request->user()?->loadMissing('roles');
+
+        // VENTAS, ALMACEN y COMPRAS tienen denegado el Dashboard General: redirigir a su módulo principal autorizado
+        if ($usuario && ! $usuario->esAdmin() && ! $usuario->esGerente()) {
+            if ($usuario->esVentas()) {
+                return redirect()->route('ventas.dashboard');
+            }
+            if ($usuario->esAlmacen()) {
+                return redirect()->route('almacen.dashboard');
+            }
+            if ($usuario->esCompras()) {
+                return redirect()->route('compras.dashboard');
+            }
+
+            return redirect()->route('public.home');
+        }
+
         if (! app()->runningUnitTests() && Schema::hasTable('productos') && Producto::count() === 0) {
             app(CatalogoProductoSeeder::class)->run();
         }
-
-        /** @var Usuario|null $usuario */
-        $usuario = $request->user()?->loadMissing('roles');
 
         // Protección estricta en controlador: El Dashboard Financiero General es exclusivo para el rol Administrador
         if (! $usuario || ! $usuario->esAdmin()) {
