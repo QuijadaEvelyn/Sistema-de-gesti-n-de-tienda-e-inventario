@@ -247,7 +247,8 @@
                 {{ $meta['subtitulo'] }}
             </h2>
             <p class="text-xs text-primary font-label-code mt-1 font-semibold uppercase tracking-wider">
-                Mostrando {{ $productos->count() }} {{ $productos->count() === 1 ? 'producto disponible' : 'productos disponibles' }} en esta sección
+                @php $totalProductosCat = method_exists($productos, 'total') ? $productos->total() : $productos->count(); @endphp
+                Mostrando {{ $totalProductosCat }} {{ $totalProductosCat === 1 ? 'producto disponible' : 'productos disponibles' }} en esta sección
             </p>
         </div>
 
@@ -329,11 +330,12 @@
 
     <!-- Cuadrícula Exclusiva de la Categoría -->
     @if ($productos->isNotEmpty())
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5 mb-12">
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5 mb-6">
             @foreach ($productos as $producto)
                 <x-public.product-card :producto="$producto" />
             @endforeach
         </div>
+        <x-public.paginacion :paginator="$productos" />
     @else
         <div class="bg-white rounded-2xl border border-purple-200/80 p-12 text-center space-y-3 mb-12">
             <span class="material-symbols-outlined text-[42px] text-outline">{{ $meta['icono'] }}</span>

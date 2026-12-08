@@ -29,7 +29,7 @@
                     <span>Estante 3D Activo</span>
                 </span>
                 <a href="#acervo-libros-grid" class="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold uppercase tracking-wider transition shadow-sm">
-                    Ver Catálogo Completo ({{ $coleccionLibros->count() }})
+                    Ver Catálogo Completo ({{ method_exists($coleccionLibros, 'total') ? $coleccionLibros->total() : $coleccionLibros->count() }})
                 </a>
             </div>
         </div>
@@ -554,11 +554,12 @@
          relative z-10 para asegurar que el dropdown (z-50) flote siempre encima
          ========================================================================= -->
     @if ($coleccionLibros->isNotEmpty())
-        <div class="relative z-10 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5 mb-12">
+        <div class="relative z-10 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5 mb-6">
             @foreach ($coleccionLibros as $producto)
                 <x-public.product-card :producto="$producto" />
             @endforeach
         </div>
+        <x-public.paginacion :paginator="$coleccionLibros" />
     @else
         <div class="bg-white dark:bg-[#1a1228] rounded-2xl border border-purple-200/80 dark:border-purple-500/30 p-12 text-center space-y-3 mb-12 shadow-sm">
             <span class="material-symbols-outlined text-[48px] text-primary dark:text-purple-400">auto_stories</span>

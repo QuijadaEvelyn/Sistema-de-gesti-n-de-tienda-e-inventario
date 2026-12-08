@@ -14,6 +14,7 @@ use App\Models\Promocion;
 use App\Models\Sucursal;
 use App\Services\SucursalContextoService;
 use App\Services\SucursalTenantService;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -277,7 +278,7 @@ class CatalogoPublicoController extends Controller
      */
     public function libros(Request $request): View
     {
-        $productos = $this->consultarProductos($request, 'libros');
+        $productos = $this->consultarProductos($request, 'libros', 10);
 
         $filtroActivoRaw = $request->string('genero')->lower()->toString();
         $filtroActivoSlug = $filtroActivoRaw ? str_replace(['-', ' '], '_', $filtroActivoRaw) : 'todos';
@@ -456,7 +457,7 @@ class CatalogoPublicoController extends Controller
      */
     public function vinilos(Request $request): View
     {
-        $productos = $this->consultarProductos($request, 'vinilos');
+        $productos = $this->consultarProductos($request, 'vinilos', 10);
 
         $formatosDisponibles = [
             'todos' => 'Todos los Discos',
@@ -480,7 +481,7 @@ class CatalogoPublicoController extends Controller
      */
     public function memorabilia(Request $request): View
     {
-        $productos = $this->consultarProductos($request, 'memorabilia');
+        $productos = $this->consultarProductos($request, 'memorabilia', 10);
 
         // Seleccionar los coleccionables destacados / piezas únicas para el Carrusel Horizontal con Desenfoque Lateral
         $coleccionablesDestacados = Schema::hasTable('productos') && Schema::hasTable('catalogos')
@@ -502,12 +503,12 @@ class CatalogoPublicoController extends Controller
                 ->orderByDesc('precio')
                 ->limit(10)
                 ->get()
-            : $productos->take(10);
+            : ($productos instanceof LengthAwarePaginator ? $productos->getCollection() : $productos)->take(10);
 
         SucursalTenantService::hidratarExistenciasConsolidadas($coleccionablesDestacados);
 
         if ($coleccionablesDestacados->isEmpty()) {
-            $coleccionablesDestacados = $productos->take(10);
+            $coleccionablesDestacados = ($productos instanceof LengthAwarePaginator ? $productos->getCollection() : $productos)->take(10);
         }
 
         $subcategoriasDisponibles = [
@@ -656,9 +657,9 @@ class CatalogoPublicoController extends Controller
      * Consulta los productos activos aplicando filtro estricto de categoría,
      * búsqueda por término y ordenamiento.
      *
-     * @return Collection<int, Producto>
+     * @return Collection<int, Producto>|LengthAwarePaginator<int, Producto>
      */
-    protected function consultarProductos(Request $request, ?string $categoria = null): Collection
+    protected function consultarProductos(Request $request, ?string $categoria = null, ?int $porPagina = null): Collection|LengthAwarePaginator
     {
         if (! Schema::hasTable('productos') || ! Schema::hasTable('catalogos')) {
             return collect();
@@ -791,6 +792,13 @@ class CatalogoPublicoController extends Controller
             $query->orderBy('precio');
         } else {
             $query->orderByDesc('precio');
+        }
+
+        if ($porPagina !== null) {
+            $resultados = $query->paginate($porPagina)->withQueryString();
+            SucursalTenantService::hidratarExistenciasConsolidadas($resultados->getCollection(), $sucursalId);
+
+            return $resultados;
         }
 
         $resultados = $query->get();

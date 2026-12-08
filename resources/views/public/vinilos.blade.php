@@ -549,11 +549,12 @@
     </div>
 
     @if ($coleccionDiscos->isNotEmpty())
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5 mb-12">
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-5 mb-6">
             @foreach ($coleccionDiscos as $producto)
                 <x-public.product-card :producto="$producto" />
             @endforeach
         </div>
+        <x-public.paginacion :paginator="$coleccionDiscos" />
     @else
         <div class="bg-surface-container-lowest rounded-2xl border border-purple-200/80 p-12 text-center space-y-3 mb-12">
             <span class="material-symbols-outlined text-[42px] text-outline">album</span>
