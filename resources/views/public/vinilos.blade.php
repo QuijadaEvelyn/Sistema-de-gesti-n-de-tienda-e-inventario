@@ -362,24 +362,6 @@
                                 ></div>
                             </div>
                         </div>
-
-                        <!-- Selector Rápido de Discos en la Galería -->
-                        <div class="flex flex-wrap items-center justify-center gap-2">
-                            @foreach ($discosShowcase as $idx => $disco)
-                                <button
-                                    type="button"
-                                    class="disc-selector-pill px-3 py-1.5 rounded-full text-[11px] font-label-code transition flex items-center gap-1.5 cursor-pointer {{ $disco['es_pieza_unica'] ? 'border-2 border-purple-500 shadow-sm' : 'border border-purple-200 dark:border-white/15' }} {{ $idx === 0 ? 'bg-purple-600 text-white font-bold' : 'bg-white dark:bg-white/10 text-slate-800 dark:text-purple-200 hover:bg-purple-50 dark:hover:bg-white/20' }}"
-                                    data-select-disc="{{ $idx }}"
-                                    data-unique-piece="{{ $disco['es_pieza_unica'] ? '1' : '0' }}"
-                                >
-                                    <span class="material-symbols-outlined text-[14px]">{{ $disco['formato'] === 'CD' ? 'disc_full' : 'album' }}</span>
-                                    <span class="max-w-[130px] truncate">{{ $disco['nombre'] }}</span>
-                                    @if ($disco['es_pieza_unica'])
-                                        <span class="px-1.5 py-0.5 rounded bg-purple-600 text-white text-[9px] font-bold uppercase">1/1</span>
-                                    @endif
-                                </button>
-                            @endforeach
-                        </div>
                     </div>
 
                 </div>
