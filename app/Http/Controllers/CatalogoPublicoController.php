@@ -593,7 +593,7 @@ class CatalogoPublicoController extends Controller
         $validated = $request->validate([
             'nombre' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email', 'max:150'],
-            'telefono' => ['nullable', 'string', 'max:50'],
+            'telefono' => ['nullable', 'string', 'regex:/^[0-9]+$/', 'digits_between:7,15'],
             'sucursal_id' => ['nullable', 'integer', 'exists:sucursales,id'],
             'asunto' => ['required', 'string', 'max:200'],
             'mensaje' => ['required', 'string', 'min:10', 'max:2000'],
@@ -601,6 +601,8 @@ class CatalogoPublicoController extends Controller
             'nombre.required' => 'Por favor ingrese su nombre o seudónimo de coleccionista.',
             'email.required' => 'El correo electrónico es indispensable para remitir nuestra respuesta.',
             'email.email' => 'Ingrese una dirección de correo electrónico válida.',
+            'telefono.regex' => 'Este campo solo acepta números, no se permiten letras.',
+            'telefono.digits_between' => 'El teléfono debe contener entre 7 y 15 dígitos numéricos.',
             'asunto.required' => 'El asunto de la comunicación es obligatorio.',
             'mensaje.required' => 'El cuerpo del mensaje no puede estar vacío.',
             'mensaje.min' => 'El mensaje debe contener al menos 10 caracteres explicativos.',

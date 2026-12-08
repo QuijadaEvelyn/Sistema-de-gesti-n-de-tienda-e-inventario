@@ -675,8 +675,11 @@ class ComprasController extends Controller
             'rfc' => ['nullable', 'string', 'max:20', 'unique:proveedores,rfc'],
             'contacto_nombre' => ['nullable', 'string', 'max:150'],
             'email' => ['nullable', 'email', 'max:150'],
-            'telefono' => ['nullable', 'string', 'max:50'],
+            'telefono' => ['nullable', 'string', 'regex:/^[0-9]+$/', 'digits_between:7,15'],
             'direccion' => ['nullable', 'string', 'max:500'],
+        ], [
+            'telefono.regex' => 'Este campo solo acepta números, no se permiten letras.',
+            'telefono.digits_between' => 'El teléfono debe contener entre 7 y 15 dígitos numéricos.',
         ]);
 
         $proveedor = DB::transaction(function () use ($validated, $request): Proveedor {
@@ -716,8 +719,11 @@ class ComprasController extends Controller
             'rfc' => ['nullable', 'string', 'max:20', Rule::unique('proveedores', 'rfc')->ignore($proveedor->id)],
             'contacto_nombre' => ['nullable', 'string', 'max:150'],
             'email' => ['nullable', 'email', 'max:150'],
-            'telefono' => ['nullable', 'string', 'max:50'],
+            'telefono' => ['nullable', 'string', 'regex:/^[0-9]+$/', 'digits_between:7,15'],
             'direccion' => ['nullable', 'string', 'max:500'],
+        ], [
+            'telefono.regex' => 'Este campo solo acepta números, no se permiten letras.',
+            'telefono.digits_between' => 'El teléfono debe contener entre 7 y 15 dígitos numéricos.',
         ]);
 
         DB::transaction(function () use ($proveedor, $validated, $request): void {

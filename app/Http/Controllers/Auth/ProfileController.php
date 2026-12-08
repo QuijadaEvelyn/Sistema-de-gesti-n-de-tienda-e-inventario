@@ -65,7 +65,10 @@ class ProfileController extends Controller
             'nombre' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('usuarios', 'email')->ignore($usuario->id)],
             'apellidos' => ['nullable', 'string', 'max:120'],
-            'telefono' => ['nullable', 'string', 'max:20'],
+            'telefono' => ['nullable', 'string', 'regex:/^[0-9]+$/', 'digits_between:7,15'],
+        ], [
+            'telefono.regex' => 'Este campo solo acepta números, no se permiten letras.',
+            'telefono.digits_between' => 'El teléfono debe contener entre 7 y 15 dígitos numéricos.',
         ]);
 
         $emailLimpio = Str::lower($validated['email']);

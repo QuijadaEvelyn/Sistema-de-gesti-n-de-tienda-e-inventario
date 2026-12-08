@@ -63,11 +63,13 @@ class RegisterController extends Controller
             'apellidos' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:usuarios,email', 'unique:clientes,email'],
             'password' => ['required', 'string', 'confirmed', Password::min(8)],
-            'telefono' => ['nullable', 'string', 'max:20'],
+            'telefono' => ['nullable', 'string', 'regex:/^[0-9]+$/', 'digits_between:7,15'],
         ], [
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
             'password.confirmed' => 'La confirmación de contraseña no coincide.',
             'email.unique' => 'Este correo electrónico ya se encuentra registrado en ARCHIVUM.',
+            'telefono.regex' => 'Este campo solo acepta números, no se permiten letras.',
+            'telefono.digits_between' => 'El teléfono debe contener entre 7 y 15 dígitos numéricos.',
         ]);
 
         /** @var Usuario $usuario */

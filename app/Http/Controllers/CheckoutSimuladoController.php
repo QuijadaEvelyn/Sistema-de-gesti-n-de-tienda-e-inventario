@@ -1598,17 +1598,24 @@ class CheckoutSimuladoController extends Controller
         $validated = $request->validate([
             'nombre_completo' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email', 'max:150'],
-            'telefono' => ['nullable', 'string', 'max:25'],
+            'telefono' => ['nullable', 'string', 'regex:/^[0-9]+$/', 'digits_between:7,15'],
             'calle' => ['required', 'string', 'max:200'],
             'colonia' => ['nullable', 'string', 'max:120'],
             'ciudad' => ['required', 'string', 'max:120'],
             'estado' => ['required', 'string', 'max:120'],
-            'codigo_postal' => ['required', 'string', 'max:15'],
+            'codigo_postal' => ['required', 'string', 'regex:/^[0-9]+$/', 'digits:5'],
             'nombre_titular' => ['required', 'string', 'max:150'],
             // En modo simulaciÃ³n acepta cualquier nÃºmero de tarjeta ingresado por el usuario
             'numero_tarjeta' => ['required', 'string', 'min:4', 'max:35'],
             'expiracion' => ['required', 'string', 'max:10'],
-            'cvv' => ['required', 'string', 'min:3', 'max:4'],
+            'cvv' => ['required', 'string', 'regex:/^[0-9]+$/', 'digits_between:3,4'],
+        ], [
+            'telefono.regex' => 'Este campo solo acepta números, no se permiten letras.',
+            'telefono.digits_between' => 'El teléfono debe contener entre 7 y 15 dígitos numéricos.',
+            'codigo_postal.regex' => 'Este campo solo acepta números, no se permiten letras.',
+            'codigo_postal.digits' => 'El código postal debe tener exactamente 5 dígitos numéricos.',
+            'cvv.regex' => 'Este campo solo acepta números, no se permiten letras.',
+            'cvv.digits_between' => 'El CVV debe contener 3 o 4 dígitos numéricos.',
         ]);
 
         /** @var list<int> $idsReservasSesion */

@@ -103,5 +103,6 @@
 
     @stack('scripts')
 <x-ui.confirm-modal />
+<x-ui.numeric-input-guard />
 </body>
 </html>

@@ -99,7 +99,10 @@ class SucursalController extends Controller
         $validated = $request->validate([
             'nombre' => ['required', 'string', 'max:150', 'unique:sucursales,nombre'],
             'direccion' => ['nullable', 'string', 'max:255'],
-            'telefono' => ['nullable', 'string', 'max:20'],
+            'telefono' => ['nullable', 'string', 'regex:/^[0-9]+$/', 'digits_between:7,15'],
+        ], [
+            'telefono.regex' => 'Este campo solo acepta números, no se permiten letras.',
+            'telefono.digits_between' => 'El teléfono debe contener entre 7 y 15 dígitos numéricos.',
         ]);
 
         $sucursal = Sucursal::on('mysql')->create([
