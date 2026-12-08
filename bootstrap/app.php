@@ -61,17 +61,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 return route('public.home');
             }
 
-            $targetUrl = route('public.home');
-
-            if ($user->esAdmin()) {
-                $targetUrl = route('admin.dashboard');
-            } elseif ($user->tieneRol('almacen', 'encargado')) {
-                $targetUrl = route('almacen.dashboard');
-            } elseif ($user->esVentas()) {
-                $targetUrl = route('ventas.dashboard');
-            } elseif ($user->esCompras()) {
-                $targetUrl = route('compras.dashboard');
-            }
+            $targetUrl = $user->rutaPanelPorRol();
 
             return $activeTabId !== ''
                 ? IsolateTabSession::appendTabQueryToUrl($targetUrl, $activeTabId)

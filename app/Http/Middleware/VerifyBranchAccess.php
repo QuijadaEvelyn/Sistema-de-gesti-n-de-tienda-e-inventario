@@ -77,15 +77,15 @@ class VerifyBranchAccess
             return $next($request);
         }
 
-        // Caso 2: Si existe la columna sucursal_id en la tabla usuarios pero el usuario no tiene ninguna asignada
-        if ($tieneColumnaSucursal && $sucursalAsignadaExplicita === null) {
+        // Caso 2: Un Gerente de Sucursal siempre debe tener una sucursal asignada explícitamente
+        if ($tieneColumnaSucursal && method_exists($user, 'esGerente') && $user->esGerente()) {
             return $this->responderForbidden(
                 $request,
-                'Tu usuario no tiene una sucursal asignada. Contacta al administrador del sistema.'
+                'Tu cuenta de gerente no tiene una sucursal asignada. Contacta al administrador del sistema.'
             );
         }
 
-        // Caso 3: El sistema gestiona la sede activa mediante SucursalContextoService (sesión / selector de sede)
+        // Caso 3: Empleados operativos sin sede fija (ej. cuentas de demostración o multi-sede en sesión) operan sobre la sede activa resuelta
         $sucursalActiva = app(SucursalContextoService::class)->resolverSucursalAdmin($request, $user);
         if ($sucursalActiva !== null && ! $request->filled('sucursal_id')) {
             $request->merge(['sucursal_id' => $sucursalActiva->id]);

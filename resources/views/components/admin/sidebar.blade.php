@@ -5,17 +5,26 @@
 @php
     /** @var \App\Models\Usuario|null $authUser */
     $authUser = auth()->user();
-    $esAdmin = $authUser?->hasRole('administrador') ?? false;
-    $esGerente = $authUser?->esGerente() ?? false;
-    $esVentas = $authUser?->hasRole('ventas') ?? false;
-    $esAlmacen = $authUser?->hasRole('almacen', 'encargado') ?? false;
-    $esCompras = $authUser?->hasRole('compras') ?? false;
+    $esAdmin = $authUser?->esAdmin() ?? false;
+    $esGerente = ! $esAdmin && ($authUser?->esGerente() ?? false);
+    $esVentas = ! $esAdmin && ! $esGerente && ($authUser?->esVentas() ?? false);
+    $esAlmacen = ! $esAdmin && ! $esGerente && ($authUser?->tieneRol('almacen', 'encargado') ?? false);
+    $esCompras = ! $esAdmin && ! $esGerente && ($authUser?->esCompras() ?? false);
 
+    $sucursalUsuarioSidebar = (! $esAdmin && $authUser?->sucursal_id) ? $authUser->sucursal : null;
     $rutaInicioRol = $authUser?->rutaPanelPorRol() ?? route('public.home');
 
-    $mensajesPendientesCount = \Illuminate\Support\Facades\Schema::hasTable('mensajes_contacto')
-        ? \App\Models\MensajeContacto::where('estatus', 'pendiente')->count()
-        : 0;
+    $mensajesPendientesCount = 0;
+    if (($esAdmin || $esGerente || $esVentas) && \Illuminate\Support\Facades\Schema::hasTable('mensajes_contacto')) {
+        $mensajesQuery = \App\Models\MensajeContacto::where('estatus', 'pendiente');
+        if (! $esAdmin && $authUser?->sucursal_id) {
+            $mensajesQuery->where(function ($q) use ($authUser): void {
+                $q->where('sucursal_id', $authUser->sucursal_id)
+                    ->orWhereNull('sucursal_id');
+            });
+        }
+        $mensajesPendientesCount = $mensajesQuery->count();
+    }
 @endphp
 
 <aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-lowest dark:bg-[#140d20] z-50 flex flex-col justify-between border-r border-purple-200/70 dark:border-purple-500/30 shadow-xs">
@@ -30,16 +39,22 @@
             </div>
         </a>
 
-        <!-- Navegación Administrativa Principal con Control de Acceso por Rol -->
+        <!-- Navegación Administrativa Principal con Lista Blanca Estricta por Rol -->
         <div class="px-space-md py-space-sm">
             <span class="font-label-sm uppercase tracking-wider text-outline px-space-sm block mb-space-xs font-semibold">
-                Panel de Administración
+                @if ($esAdmin)
+                    Panel de Administración
+                @elseif ($esGerente)
+                    Gerencia · {{ $sucursalUsuarioSidebar?->nombre ?? 'Sucursal Asignada' }}
+                @else
+                    Operación de Sede
+                @endif
             </span>
 
             <nav class="flex flex-col gap-space-xs" aria-label="Menú administrativo por rol">
 
-                {{-- 1. DASHBOARD GENERAL Y REPORTES: Solo Administrador (y Gerente de sede) --}}
-                @if ($esAdmin || $esGerente)
+                {{-- 1. DASHBOARD GENERAL Y REPORTES: EXCLUSIVO DE ADMINISTRADOR --}}
+                @if ($esAdmin)
                     <a href="{{ route('admin.dashboard') }}"
                        class="flex items-center gap-space-sm px-space-md py-2.5 rounded-xl transition-all duration-200 active:scale-95 {{ $activeRoute === 'dashboard' || request()->routeIs('admin.dashboard') ? 'sidebar-link-glossy-active font-label-md shadow-xs' : 'sidebar-link-glossy-idle font-body-md text-sm' }}">
                         <span class="material-symbols-outlined text-[20px]">dashboard</span>
@@ -53,10 +68,10 @@
                     </a>
                 @endif
 
-                {{-- 2. INVENTARIO UNIFICADO: Permitido para Administrador, Gerente, Almacén y Compras (Denegado a Ventas) --}}
+                {{-- 2. INVENTARIO UNIFICADO Y PRODUCTOS: Administrador, Gerente, Almacén y Compras (Denegado a Ventas) --}}
                 @if ($esAdmin || $esGerente || $esAlmacen || $esCompras)
                     <a href="{{ route('admin.productos.index') }}"
-                       class="flex items-center gap-space-sm px-space-md py-2.5 rounded-xl transition-all duration-200 active:scale-95 {{ $activeRoute === 'productos' || request()->routeIs('admin.productos*') ? 'sidebar-link-glossy-active font-label-md shadow-xs' : 'sidebar-link-glossy-idle font-body-md text-sm' }}">
+                       class="flex items-center gap-space-sm px-space-md py-2.5 rounded-xl transition-all duration-200 active:scale-95 {{ $activeRoute === 'productos' || $activeRoute === 'admin-productos' || request()->routeIs('admin.productos*') ? 'sidebar-link-glossy-active font-label-md shadow-xs' : 'sidebar-link-glossy-idle font-body-md text-sm' }}">
                         <span class="material-symbols-outlined text-[20px]">library_add</span>
                         <span>Altas &amp; Bajas de Productos</span>
                     </a>
@@ -69,8 +84,15 @@
 
                     @if ($esAdmin || $esGerente)
                         @php
+                            $empleadosBajaQuery = \App\Models\Usuario::on('mysql')
+                                ->where('activo', false)
+                                ->whereHas('roles', fn ($q) => $q->whereNotIn('nombre', ['cliente', 'Cliente']));
+                            if (! $esAdmin && $authUser?->sucursal_id) {
+                                $empleadosBajaQuery->where('sucursal_id', $authUser->sucursal_id)
+                                    ->whereDoesntHave('roles', fn ($q) => $q->whereIn('nombre', ['administrador', 'Administrador', 'admin', 'gerente', 'Gerente']));
+                            }
                             $totalBajasSidebar = \App\Models\Producto::on('mysql')->where('activo', false)->count()
-                                + \App\Models\Usuario::on('mysql')->where('activo', false)->whereHas('roles', fn ($q) => $q->whereNotIn('nombre', ['cliente', 'Cliente']))->count();
+                                + $empleadosBajaQuery->count();
                         @endphp
                         <a href="{{ route('admin.bajas.index') }}"
                            class="flex items-center justify-between gap-space-sm px-space-md py-2.5 rounded-xl transition-all duration-200 active:scale-95 {{ $activeRoute === 'admin-bajas' || request()->routeIs('admin.bajas.*') ? 'sidebar-link-glossy-active font-label-md shadow-xs' : 'sidebar-link-glossy-idle font-body-md text-sm' }}">
@@ -169,8 +191,8 @@
                     </a>
                 @endif
 
-                {{-- 5. GESTIÓN DE EMPLEADOS (Administrador y Gerente de Sucursal) --}}
-                @if ($esAdmin || $authUser?->esGerente())
+                {{-- 5. GESTIÓN DE EMPLEADOS (Administrador: global; Gerente: solo personal operativo de su sucursal) --}}
+                @if ($esAdmin || $esGerente)
                     <!-- Alta de Empleado -->
                     <a href="{{ route('admin.empleados.alta') }}"
                        class="flex items-center gap-space-sm px-space-md py-2.5 rounded-xl transition-all duration-200 active:scale-95 {{ $activeRoute === 'alta-empleado' ? 'sidebar-link-glossy-active font-label-md shadow-xs' : 'sidebar-link-glossy-idle font-body-md text-sm' }}">

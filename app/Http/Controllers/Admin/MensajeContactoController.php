@@ -21,7 +21,21 @@ class MensajeContactoController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = MensajeContacto::query()->with('sucursal');
+        $usuario = $request->user();
+        $esAdmin = $usuario && $usuario->esAdmin();
+        $sucursalFijaId = (! $esAdmin && ! empty($usuario?->sucursal_id))
+            ? (int) $usuario->sucursal_id
+            : null;
+
+        $baseQuery = MensajeContacto::query()
+            ->when($sucursalFijaId !== null, function (Builder $q) use ($sucursalFijaId): void {
+                $q->where(function (Builder $sub) use ($sucursalFijaId): void {
+                    $sub->where('sucursal_id', $sucursalFijaId)
+                        ->orWhereNull('sucursal_id');
+                });
+            });
+
+        $query = (clone $baseQuery)->with('sucursal');
 
         if ($request->filled('buscar')) {
             $buscar = $request->string('buscar')->trim()->value();
@@ -37,21 +51,24 @@ class MensajeContactoController extends Controller
             $query->where('estatus', $request->string('estatus')->value());
         }
 
-        if ($request->filled('sucursal_id')) {
+        if ($sucursalFijaId === null && $request->filled('sucursal_id')) {
             $query->where('sucursal_id', $request->integer('sucursal_id'));
         }
 
         $mensajes = $query->latest('created_at')->paginate(15)->withQueryString();
 
         $sucursales = Schema::hasTable('sucursales')
-            ? Sucursal::where('activa', true)->orderBy('nombre')->get()
+            ? Sucursal::where('activa', true)
+                ->when($sucursalFijaId !== null, fn (Builder $q) => $q->where('id', $sucursalFijaId))
+                ->orderBy('nombre')
+                ->get()
             : collect();
 
         $totales = [
-            'total' => MensajeContacto::count(),
-            'pendientes' => MensajeContacto::where('estatus', 'pendiente')->count(),
-            'leidos' => MensajeContacto::where('estatus', 'leido')->count(),
-            'respondidos' => MensajeContacto::where('estatus', 'respondido')->count(),
+            'total' => (clone $baseQuery)->count(),
+            'pendientes' => (clone $baseQuery)->where('estatus', 'pendiente')->count(),
+            'leidos' => (clone $baseQuery)->where('estatus', 'leido')->count(),
+            'respondidos' => (clone $baseQuery)->where('estatus', 'respondido')->count(),
         ];
 
         return view('admin.mensajes.index', [

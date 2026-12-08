@@ -1,14 +1,14 @@
 [0] Config.pm:328> INFO - This is Biber 2.21
 [0] Config.pm:331> INFO - Logfile is 'Proeycto.blg'
-[68] biber-MSWIN64:342> INFO - === 
-[134] Biber.pm:421> INFO - Reading 'Proeycto.bcf'
-[256] Biber.pm:999> INFO - Using all citekeys in bib section 0
-[274] Biber.pm:4487> INFO - Processing section 0
-[289] Biber.pm:4678> INFO - Looking for bibtex file 'Referencias.bib' for section 0
-[292] bibtex.pm:1713> INFO - LaTeX decoding ...
-[318] bibtex.pm:1519> INFO - Found BibTeX data source 'Referencias.bib'
-[466] UCollate.pm:68> INFO - Overriding locale 'es-ES' defaults 'variable = shifted' with 'variable = non-ignorable'
-[467] UCollate.pm:68> INFO - Overriding locale 'es-ES' defaults 'normalization = NFD' with 'normalization = prenormalized'
-[490] Biber.pm:4307> INFO - Sorting list 'none/global//global/global/global' of type 'entry' with template 'none' and locale 'es-ES'
-[520] bbl.pm:676> INFO - Writing 'Proeycto.bbl' with encoding 'UTF-8'
-[534] bbl.pm:779> INFO - Output to Proeycto.bbl
+[97] biber-MSWIN64:342> INFO - === 
+[193] Biber.pm:421> INFO - Reading 'Proeycto.bcf'
+[314] Biber.pm:999> INFO - Using all citekeys in bib section 0
+[343] Biber.pm:4487> INFO - Processing section 0
+[367] Biber.pm:4678> INFO - Looking for bibtex file 'Referencias.bib' for section 0
+[385] bibtex.pm:1713> INFO - LaTeX decoding ...
+[426] bibtex.pm:1519> INFO - Found BibTeX data source 'Referencias.bib'
+[641] UCollate.pm:68> INFO - Overriding locale 'es-ES' defaults 'variable = shifted' with 'variable = non-ignorable'
+[641] UCollate.pm:68> INFO - Overriding locale 'es-ES' defaults 'normalization = NFD' with 'normalization = prenormalized'
+[641] Biber.pm:4307> INFO - Sorting list 'none/global//global/global/global' of type 'entry' with template 'none' and locale 'es-ES'
+[711] bbl.pm:676> INFO - Writing 'Proeycto.bbl' with encoding 'UTF-8'
+[725] bbl.pm:779> INFO - Output to Proeycto.bbl

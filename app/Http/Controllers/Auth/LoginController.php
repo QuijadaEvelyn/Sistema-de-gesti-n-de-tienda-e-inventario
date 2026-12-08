@@ -374,23 +374,7 @@ class LoginController extends Controller
      */
     protected function determinarRedireccionPorRol(Usuario $user): string
     {
-        if ($user->esAdmin()) {
-            return route('admin.dashboard');
-        }
-
-        if ($user->tieneRol('almacen', 'encargado')) {
-            return route('almacen.dashboard');
-        }
-
-        if ($user->esVentas()) {
-            return route('ventas.dashboard');
-        }
-
-        if ($user->esCompras()) {
-            return route('compras.dashboard');
-        }
-
-        return route('public.home');
+        return $user->rutaPanelPorRol();
     }
 
     /**

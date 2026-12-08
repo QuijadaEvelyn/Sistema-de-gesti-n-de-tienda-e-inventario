@@ -18,11 +18,14 @@ class RolController extends Controller
      */
     public const MATRIZ_PERMISOS = [
         'Dashboard General' => ['administrador'],
-        'Inventario Unificado' => ['administrador', 'almacen', 'compras'],
-        'Ajustes, Recepciones y Transferencias' => ['administrador', 'almacen'],
-        'Administración de Ventas' => ['administrador', 'ventas'],
-        'Proveedores y Órdenes de Compra' => ['administrador', 'compras'],
-        'Alta / Baja de Empleados' => ['administrador'],
+        'Reportes & Exportación' => ['administrador'],
+        'Altas & Bajas de Productos' => ['administrador', 'gerente', 'almacen', 'compras'],
+        'Inventario Unificado' => ['administrador', 'gerente', 'almacen', 'compras'],
+        'Archivo de Bajas' => ['administrador', 'gerente'],
+        'Ajustes, Recepciones, Transferencias y Envíos' => ['administrador', 'gerente', 'almacen'],
+        'Administración de Ventas, Pagos, Devoluciones y Mensajes' => ['administrador', 'gerente', 'ventas'],
+        'Proveedores, Órdenes de Compra y Nuevos SKUs' => ['administrador', 'gerente', 'compras'],
+        'Alta / Baja de Empleados' => ['administrador', 'gerente'],
         'Sucursales & Sedes' => ['administrador'],
         'Bitácora del Sistema' => ['administrador'],
         'Roles y Permisos' => ['administrador'],
@@ -36,7 +39,7 @@ class RolController extends Controller
         return view('admin.roles.index', [
             'roles' => Rol::query()->withCount('usuarios')->orderBy('nombre')->get(),
             'matriz' => self::MATRIZ_PERMISOS,
-            'columnas' => ['administrador', 'ventas', 'almacen', 'compras'],
+            'columnas' => ['administrador', 'gerente', 'ventas', 'almacen', 'compras'],
         ]);
     }
 }

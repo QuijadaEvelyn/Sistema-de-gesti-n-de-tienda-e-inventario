@@ -3,6 +3,8 @@
     if (window.__archivumNumericGuardInitialized) return;
     window.__archivumNumericGuardInitialized = true;
 
+    const ALLOWED_INPUT_TYPES = ['text', 'tel', 'number'];
+
     const INT_NAME_PATTERNS = [
         'telefono', 'tel', 'celular', 'codigo_postal', 'cp', 'cvv',
         'cantidad', 'stock', 'paginas', 'anio', 'year', 'minimo', 'maximo'
@@ -13,25 +15,40 @@
 
     function detectarModoNumerico(input) {
         if (!(input instanceof HTMLInputElement)) return null;
-        if (input.type === 'hidden' || input.disabled || input.readOnly) return null;
+        if (input.disabled || input.readOnly) return null;
         if (input.dataset.numericGuard === 'off') return null;
+
+        const type = (input.getAttribute('type') || input.type || 'text').toLowerCase();
+
+        // Excluir estrictamente checkbox, radio, hidden, file, search, email, password, button, submit, etc.
+        if (!ALLOWED_INPUT_TYPES.includes(type)) return null;
 
         if (input.dataset.onlyNumbers === 'decimal') return 'decimal';
         if (input.dataset.onlyNumbers === 'integer' || input.hasAttribute('data-only-numbers')) return 'integer';
 
-        const name = (input.name || input.id || '').toLowerCase();
-        const type = (input.type || '').toLowerCase();
-        const step = (input.getAttribute('step') || '').toLowerCase();
-
-        if (type === 'tel' || INT_NAME_PATTERNS.some((p) => name.includes(p))) {
+        if (type === 'tel') {
             return 'integer';
         }
-        if (DEC_NAME_PATTERNS.some((p) => name.includes(p)) || (type === 'number' && (step === 'any' || step.includes('.')))) {
+
+        const step = (input.getAttribute('step') || '').toLowerCase();
+        if (type === 'number') {
+            return (step === 'any' || step.includes('.')) ? 'decimal' : 'integer';
+        }
+
+        // Para input[type="text"], activar solo si está marcado explícitamente con inputmode numérico
+        // o coincide de forma exacta/específica con campos numéricos (sin afectar textos libres ni checkboxes)
+        const inputMode = (input.getAttribute('inputmode') || '').toLowerCase();
+        if (inputMode === 'decimal') return 'decimal';
+        if (inputMode === 'numeric') return 'integer';
+
+        const name = (input.name || input.id || '').toLowerCase();
+        if (INT_NAME_PATTERNS.some((p) => name === p || name.endsWith('_' + p) || name.startsWith(p + '_'))) {
+            return 'integer';
+        }
+        if (DEC_NAME_PATTERNS.some((p) => name === p || name.endsWith('_' + p) || name.startsWith(p + '_'))) {
             return 'decimal';
         }
-        if (type === 'number') {
-            return 'integer';
-        }
+
         return null;
     }
 
@@ -138,7 +155,7 @@
     }
 
     function escanearInputs(root) {
-        (root || document).querySelectorAll('input').forEach(aplicarGuard);
+        (root || document).querySelectorAll('input[type="text"], input[type="tel"], input[type="number"], input:not([type])').forEach(aplicarGuard);
     }
 
     if (document.readyState === 'loading') {

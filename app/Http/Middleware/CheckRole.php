@@ -10,22 +10,21 @@ use Symfony\Component\HttpFoundation\Response;
 class CheckRole
 {
     /**
-     * Mapeo de sinónimos y alias comunes para roles del sistema.
+     * Lista blanca estricta de sinónimos por rol del sistema.
+     * Cualquier rol nuevo o no reconocido que no coincida explícitamente será rechazado (403).
      *
      * @var array<string, list<string>>
      */
     protected array $aliasMap = [
         'admin' => ['admin', 'administrador'],
         'administrador' => ['admin', 'administrador'],
+        'gerente' => ['gerente'],
         'ventas' => ['ventas', 'vendedor'],
         'almacen' => ['almacen', 'almacenista', 'encargado', 'bodega'],
         'almacenista' => ['almacenista', 'almacen', 'encargado'],
         'compras' => ['compras', 'comprador', 'adquisiciones'],
-        'encargado' => ['encargado', 'supervisor', 'almacenista', 'almacen', 'gerente'],
-        'empleado' => ['empleado', 'trabajador', 'operador', 'almacen', 'almacenista', 'ventas', 'vendedor', 'compras', 'comprador', 'encargado', 'supervisor', 'administrador', 'admin'],
-        'trabajador' => ['trabajador', 'empleado', 'operador', 'almacen', 'almacenista', 'ventas', 'vendedor', 'compras', 'comprador', 'encargado', 'supervisor', 'administrador', 'admin'],
-        'operador' => ['operador', 'empleado', 'trabajador', 'almacen', 'almacenista', 'ventas', 'vendedor', 'compras', 'comprador', 'encargado'],
-        'cliente' => ['cliente', 'comprador', 'consumidor'],
+        'encargado' => ['encargado', 'supervisor', 'almacenista', 'almacen'],
+        'cliente' => ['cliente', 'consumidor'],
     ];
 
     /**
@@ -111,7 +110,7 @@ class CheckRole
 
             // Redirección amigable para usuarios con sesión activa de cliente
             // que intenten acceder al panel /admin o rutas restringidas sin mostrar pantalla 403 directa
-            if ($user->esCliente() && ! $user->tieneRol('administrador', 'encargado', 'ventas', 'almacen', 'compras')) {
+            if ($user->esCliente() && ! $user->tieneRol('administrador', 'gerente', 'encargado', 'ventas', 'almacen', 'compras')) {
                 $mensaje = $request->is('admin*')
                     ? 'Acceso denegado: Tu cuenta de cliente no tiene permisos para acceder al panel de administración.'
                     : 'Acceso denegado: Tu cuenta de cliente no tiene permisos para acceder a esta sección.';

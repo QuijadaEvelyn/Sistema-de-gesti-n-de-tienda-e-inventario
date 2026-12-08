@@ -117,18 +117,25 @@
                 <label for="sucursal_id" class="block font-label-code text-[10px] uppercase tracking-widest text-secondary dark:text-purple-300 mb-1">
                     Sucursal
                 </label>
-                <select
-                    id="sucursal_id"
-                    name="sucursal_id"
-                    class="w-full px-3.5 py-2 rounded-xl border border-purple-200 dark:border-purple-500/40 bg-surface-container-low/50 dark:bg-[#140d20] text-sm text-on-surface dark:text-stone-100 focus:outline-none focus:border-primary cursor-pointer"
-                >
-                    <option value="">Todas las Sedes</option>
-                    @foreach ($sucursales as $s)
-                        <option value="{{ $s->id }}" @selected(($filtros['sucursal_id'] ?? '') == (string) $s->id)>
-                            {{ $s->nombre }}
-                        </option>
-                    @endforeach
-                </select>
+                @if (auth()->user()?->esAdmin() || empty(auth()->user()?->sucursal_id))
+                    <select
+                        id="sucursal_id"
+                        name="sucursal_id"
+                        class="w-full px-3.5 py-2 rounded-xl border border-purple-200 dark:border-purple-500/40 bg-surface-container-low/50 dark:bg-[#140d20] text-sm text-on-surface dark:text-stone-100 focus:outline-none focus:border-primary cursor-pointer"
+                    >
+                        <option value="">Todas las Sedes</option>
+                        @foreach ($sucursales as $s)
+                            <option value="{{ $s->id }}" @selected(($filtros['sucursal_id'] ?? '') == (string) $s->id)>
+                                {{ $s->nombre }}
+                            </option>
+                        @endforeach
+                    </select>
+                @else
+                    <div class="w-full px-3.5 py-2 rounded-xl border border-purple-200 dark:border-purple-500/40 bg-purple-50/70 dark:bg-[#140d20] text-sm text-on-surface dark:text-stone-100 font-semibold flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[15px] text-primary">lock</span>
+                        <span class="truncate">{{ auth()->user()?->sucursal?->nombre ?? 'Sucursal Asignada' }}</span>
+                    </div>
+                @endif
             </div>
 
             <div class="flex items-center gap-2 pt-1 md:pt-0">

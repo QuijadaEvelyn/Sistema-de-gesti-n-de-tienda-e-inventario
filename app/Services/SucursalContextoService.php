@@ -101,6 +101,19 @@ class SucursalContextoService
         $usuario ??= $request->user();
         $esAdmin = $this->puedeVerVistaGlobal($usuario);
 
+        // Si el usuario NO es administrador y tiene una sucursal fija asignada en su cuenta (ej. Gerente de Sucursal Texcoco o personal de sede),
+        // siempre queda anclado estrictamente a su propia sucursal sin poder cambiar de sede por sesión o query string.
+        if (! $esAdmin && $usuario !== null && ! empty($usuario->sucursal_id)) {
+            $asignadaFija = $this->resolverSucursal($usuario->sucursal_id)
+                ?? (Schema::hasTable('sucursales') ? Sucursal::find((int) $usuario->sucursal_id) : null);
+
+            if ($asignadaFija !== null) {
+                $request->session()->put(self::SESSION_SUCURSAL_KEY, $asignadaFija->id);
+
+                return $asignadaFija;
+            }
+        }
+
         $parametroExplicito = $request->input('sucursal_id', $request->input('sucursal'));
 
         if ($parametroExplicito !== null && $parametroExplicito !== '') {

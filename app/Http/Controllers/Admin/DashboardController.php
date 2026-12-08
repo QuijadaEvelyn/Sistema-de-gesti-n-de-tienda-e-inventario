@@ -39,28 +39,13 @@ class DashboardController extends Controller
         /** @var Usuario|null $usuario */
         $usuario = $request->user()?->loadMissing('roles');
 
-        // VENTAS, ALMACEN y COMPRAS tienen denegado el Dashboard General: redirigir a su módulo principal autorizado
-        if ($usuario && ! $usuario->esAdmin() && ! $usuario->esGerente()) {
-            if ($usuario->esVentas()) {
-                return redirect()->route('ventas.dashboard');
-            }
-            if ($usuario->esAlmacen()) {
-                return redirect()->route('almacen.dashboard');
-            }
-            if ($usuario->esCompras()) {
-                return redirect()->route('compras.dashboard');
-            }
-
-            return redirect()->route('public.home');
+        // Protección estricta en controlador: El Dashboard Financiero General es EXCLUSIVO para el rol Administrador
+        if (! $usuario || ! $usuario->esAdmin()) {
+            abort(403, 'Acceso denegado: El Dashboard Financiero General es exclusivo para el rol de Administrador.');
         }
 
         if (! app()->runningUnitTests() && Schema::hasTable('productos') && Producto::count() === 0) {
             app(CatalogoProductoSeeder::class)->run();
-        }
-
-        // Protección estricta en controlador: El Dashboard Financiero General es exclusivo para el rol Administrador
-        if (! $usuario || ! $usuario->esAdmin()) {
-            abort(403, 'Acceso denegado: El Dashboard Financiero General es exclusivo para el rol de Administrador.');
         }
 
         $sucursales = $contextoService->obtenerSucursalesActivas();

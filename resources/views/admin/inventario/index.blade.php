@@ -17,7 +17,7 @@
                 </p>
             </div>
             <div class="flex flex-wrap gap-2">
-                @if (auth()->user()?->esAdmin() || auth()->user()?->esEmpleado())
+                @if (auth()->user()?->can('gestionar-productos'))
                     <a href="{{ route('admin.productos.create') }}" class="btn-glass-purple px-4 py-2 rounded-xl text-white text-xs font-label-md font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-sm transition">
                         <span class="material-symbols-outlined text-[16px]">add_circle</span>
                         <span>+ Dar de Alta Producto</span>

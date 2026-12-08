@@ -46,7 +46,20 @@ class VentasController extends Controller
      */
     public function pedidos(Request $request): View
     {
-        $pedidos = Pedido::query()
+        $usuario = $request->user();
+        $sucursalFijaId = ($usuario && ! $usuario->esAdmin() && ! empty($usuario->sucursal_id))
+            ? (int) $usuario->sucursal_id
+            : null;
+
+        $basePedidosQuery = Pedido::query()
+            ->when($sucursalFijaId !== null, function (Builder $q) use ($sucursalFijaId): void {
+                $q->where(function (Builder $sub) use ($sucursalFijaId): void {
+                    $sub->whereHas('envios', fn (Builder $env) => $env->where('sucursal_id', $sucursalFijaId))
+                        ->orWhereHas('reservasStock.existencia', fn (Builder $ex) => $ex->where('sucursal_id', $sucursalFijaId));
+                });
+            });
+
+        $pedidos = (clone $basePedidosQuery)
             ->with(['cliente', 'envios'])
             ->when($request->filled('estatus'), fn (Builder $q) => $q->where('estatus', $request->string('estatus')))
             ->when($request->filled('buscar'), fn (Builder $q) => $q->where('folio', 'like', '%'.$request->string('buscar')->trim().'%'))
@@ -57,7 +70,7 @@ class VentasController extends Controller
         return view('admin.ventas.index', [
             'seccion' => 'pedidos',
             'registros' => $pedidos,
-            'resumen' => Pedido::query()->select('estatus', DB::raw('count(*) as total'))->groupBy('estatus')->pluck('total', 'estatus'),
+            'resumen' => (clone $basePedidosQuery)->select('estatus', DB::raw('count(*) as total'))->groupBy('estatus')->pluck('total', 'estatus'),
             'transiciones' => self::TRANSICIONES,
         ]);
     }
@@ -115,10 +128,21 @@ class VentasController extends Controller
      */
     public function pagos(Request $request): View
     {
+        $usuario = $request->user();
+        $sucursalFijaId = ($usuario && ! $usuario->esAdmin() && ! empty($usuario->sucursal_id))
+            ? (int) $usuario->sucursal_id
+            : null;
+
         return view('admin.ventas.index', [
             'seccion' => 'pagos',
             'registros' => Pago::query()
                 ->with('pedido')
+                ->when($sucursalFijaId !== null, function (Builder $q) use ($sucursalFijaId): void {
+                    $q->whereHas('pedido', function (Builder $ped) use ($sucursalFijaId): void {
+                        $ped->whereHas('envios', fn (Builder $env) => $env->where('sucursal_id', $sucursalFijaId))
+                            ->orWhereHas('reservasStock.existencia', fn (Builder $ex) => $ex->where('sucursal_id', $sucursalFijaId));
+                    });
+                })
                 ->when($request->filled('estatus'), fn (Builder $q) => $q->where('estatus', $request->string('estatus')))
                 ->latest()
                 ->paginate(20)
@@ -131,13 +155,31 @@ class VentasController extends Controller
      */
     public function devoluciones(Request $request): View
     {
-        $sucursalActiva = app(SucursalContextoService::class)->resolverSucursalAdmin($request, $request->user());
-        $sucursales = Sucursal::query()->where('activa', true)->orderBy('id')->get();
+        $usuario = $request->user();
+        $esAdmin = $usuario && $usuario->esAdmin();
+        $sucursalFijaId = (! $esAdmin && ! empty($usuario?->sucursal_id))
+            ? (int) $usuario->sucursal_id
+            : null;
+
+        $sucursalActiva = app(SucursalContextoService::class)->resolverSucursalAdmin($request, $usuario);
+        $sucursales = Sucursal::query()
+            ->where('activa', true)
+            ->when($sucursalFijaId !== null, fn (Builder $q) => $q->where('id', $sucursalFijaId))
+            ->orderBy('id')
+            ->get();
         $filtroEstado = $request->filled('etapa')
             ? $request->string('etapa')->toString()
             : ($request->filled('estatus') ? $request->string('estatus')->toString() : null);
 
-        $query = Devolucion::query()
+        $baseDevQuery = Devolucion::query()
+            ->when($sucursalFijaId !== null, function (Builder $q) use ($sucursalFijaId): void {
+                $q->where(function (Builder $sub) use ($sucursalFijaId): void {
+                    $sub->where('sucursal_destino_id', $sucursalFijaId)
+                        ->orWhereHas('pedido.envios', fn (Builder $env) => $env->where('sucursal_id', $sucursalFijaId));
+                });
+            });
+
+        $query = (clone $baseDevQuery)
             ->with([
                 'pedido.envios.sucursal',
                 'cliente',
@@ -160,7 +202,7 @@ class VentasController extends Controller
                 });
             });
 
-        $todas = Devolucion::query()->get();
+        $todas = (clone $baseDevQuery)->get();
         $resumenDevoluciones = [
             'solicitada' => $todas->filter(fn (Devolucion $d) => $d->estadoOperativo() === 'solicitada')->count(),
             'aprobada' => $todas->filter(fn (Devolucion $d) => $d->estadoOperativo() === 'aprobada')->count(),

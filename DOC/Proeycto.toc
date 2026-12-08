@@ -1,6 +1,6 @@
 \babel@toc {spanish}{}\relax 
-\contentsline {chapter}{Resumen}{II}{chapter*.1}%
-\contentsline {chapter}{Abstract}{III}{chapter*.2}%
+\contentsline {chapter}{Resumen}{VII}{chapter*.1}%
+\contentsline {chapter}{Abstract}{VIII}{chapter*.2}%
 \contentsline {chapter}{\numberline {1}MARCO DE REFERENCIA}{1}{chapter.1}%
 \contentsline {section}{\numberline {1.1}Introducción}{4}{section.1.1}%
 \contentsline {section}{\numberline {1.2}Antecedentes}{5}{section.1.2}%

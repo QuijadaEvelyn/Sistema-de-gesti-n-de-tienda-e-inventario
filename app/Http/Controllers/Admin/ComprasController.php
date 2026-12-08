@@ -55,12 +55,21 @@ class ComprasController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        $usuario = $request->user();
+        $esAdmin = $usuario && $usuario->esAdmin();
+        $sucursalFijaId = (! $esAdmin && ! empty($usuario?->sucursal_id))
+            ? (int) $usuario->sucursal_id
+            : null;
+
         $sucursales = Schema::hasTable('sucursales')
-            ? Sucursal::where('activa', true)->orderBy('id')->get()
+            ? Sucursal::where('activa', true)
+                ->when($sucursalFijaId !== null, fn (Builder $q) => $q->where('id', $sucursalFijaId))
+                ->orderBy('id')
+                ->get()
             : collect();
 
-        $sucursalActivaId = $request->session()->get(SucursalContextoService::SESSION_SUCURSAL_KEY)
-            ?: $sucursales->first()?->id;
+        $sucursalActivaId = $sucursalFijaId
+            ?: ($request->session()->get(SucursalContextoService::SESSION_SUCURSAL_KEY) ?: $sucursales->first()?->id);
 
         $vista = view()->exists('compras.productos.index')
             ? 'compras.productos.index'
@@ -81,6 +90,11 @@ class ComprasController extends Controller
     {
         if ($request->has('isbn') && (! is_string($request->input('isbn')) || trim((string) $request->input('isbn')) === '')) {
             $request->merge(['isbn' => null]);
+        }
+
+        $usuario = $request->user();
+        if ($usuario && ! $usuario->esAdmin() && ! empty($usuario->sucursal_id)) {
+            $request->merge(['sucursal_id' => (int) $usuario->sucursal_id]);
         }
 
         $validated = $request->validate([
@@ -777,12 +791,21 @@ class ComprasController extends Controller
     /**
      * Órdenes de compra / recepciones de mercancía de proveedor.
      */
-    public function ordenes(): View
+    public function ordenes(Request $request): View
     {
+        $usuario = $request->user();
+        $esAdmin = $usuario && $usuario->esAdmin();
+        $sucursalFijaId = (! $esAdmin && ! empty($usuario?->sucursal_id))
+            ? (int) $usuario->sucursal_id
+            : null;
+
         $recepciones = MovimientoInventario::query()
             ->with(['existencia.varianteSku', 'existencia.sucursal', 'usuario', 'proveedor'])
             ->where('tipo', 'entrada')
             ->where('motivo', 'like', 'Recepci%')
+            ->when($sucursalFijaId !== null, function (Builder $q) use ($sucursalFijaId): void {
+                $q->whereHas('existencia', fn (Builder $ex) => $ex->where('sucursal_id', $sucursalFijaId));
+            })
             ->latest('created_at')
             ->limit(50)
             ->get();
@@ -793,7 +816,10 @@ class ComprasController extends Controller
 
         return view($vista, [
             'recepciones' => $recepciones,
-            'sucursales' => Sucursal::where('activa', true)->orderBy('nombre')->get(),
+            'sucursales' => Sucursal::where('activa', true)
+                ->when($sucursalFijaId !== null, fn (Builder $q) => $q->where('id', $sucursalFijaId))
+                ->orderBy('nombre')
+                ->get(),
             'variantes' => VarianteSku::where('activa', true)->orderBy('sku')->get(),
             'proveedores' => Proveedor::where('activo', true)->orderBy('nombre')->get(),
         ]);
@@ -804,6 +830,11 @@ class ComprasController extends Controller
      */
     public function recepcionar(Request $request, OrdenCompraProveedorService $ordenes): RedirectResponse
     {
+        $usuario = $request->user();
+        if ($usuario && ! $usuario->esAdmin() && ! empty($usuario->sucursal_id)) {
+            $request->merge(['sucursal_id' => (int) $usuario->sucursal_id]);
+        }
+
         $validated = $request->validate([
             'proveedor_id' => ['nullable', 'integer', 'exists:proveedores,id'],
             'proveedor' => ['nullable', 'string', 'max:150'],

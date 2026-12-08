@@ -101,15 +101,13 @@ class Usuario extends Authenticatable
         $aliasMap = [
             'admin' => ['admin', 'administrador'],
             'administrador' => ['admin', 'administrador'],
+            'gerente' => ['gerente'],
             'ventas' => ['ventas', 'vendedor'],
             'almacen' => ['almacen', 'almacenista', 'encargado', 'bodega'],
             'almacenista' => ['almacenista', 'almacen', 'encargado'],
             'compras' => ['compras', 'comprador', 'adquisiciones'],
-            'encargado' => ['encargado', 'supervisor', 'almacenista', 'almacen', 'gerente'],
-            'empleado' => ['empleado', 'trabajador', 'operador', 'almacen', 'almacenista', 'ventas', 'vendedor', 'compras', 'comprador', 'encargado', 'supervisor', 'administrador', 'admin'],
-            'trabajador' => ['trabajador', 'empleado', 'operador', 'almacen', 'almacenista', 'ventas', 'vendedor', 'compras', 'comprador', 'encargado', 'supervisor', 'administrador', 'admin'],
-            'operador' => ['operador', 'empleado', 'trabajador', 'almacen', 'almacenista', 'ventas', 'vendedor', 'compras', 'comprador', 'encargado'],
-            'cliente' => ['cliente', 'comprador', 'consumidor'],
+            'encargado' => ['encargado', 'supervisor', 'almacenista', 'almacen'],
+            'cliente' => ['cliente', 'consumidor'],
         ];
 
         $rolesPermitidos = collect($rolesSolicitados)
@@ -175,11 +173,12 @@ class Usuario extends Authenticatable
     }
 
     /**
-     * Comprueba si el usuario es empleado o personal operativo (admin, gerente, ventas, almacén, compras, etc.).
+     * Comprueba si el usuario es empleado o personal operativo autorizado en la lista blanca
+     * (administrador, gerente, ventas, almacén, compras o encargado).
      */
     public function esEmpleado(): bool
     {
-        return $this->tieneRol('administrador', 'admin', 'gerente', 'ventas', 'almacen', 'almacenista', 'compras', 'encargado', 'empleado', 'trabajador', 'operador');
+        return $this->tieneRol('administrador', 'admin', 'gerente', 'ventas', 'almacen', 'almacenista', 'compras', 'encargado');
     }
 
     /**
@@ -225,16 +224,20 @@ class Usuario extends Authenticatable
     /**
      * Determina la URL de destino del panel operativo según el rol del usuario:
      * - Administrador -> /admin (admin.dashboard)
+     * - Gerente -> /admin/inventario (admin.inventario, limitado a su sucursal)
      * - Almacén / Encargado -> /almacen (almacen.dashboard)
      * - Ventas -> /ventas (ventas.dashboard)
      * - Compras -> /compras (compras.dashboard)
-     * - Otros empleados -> /admin/inventario (admin.inventario)
-     * - Cliente -> / (public.home)
+     * - Cliente o rol no administrativo -> / (public.home)
      */
     public function rutaPanelPorRol(): string
     {
         if ($this->esAdmin()) {
             return route('admin.dashboard');
+        }
+
+        if ($this->esGerente()) {
+            return route('admin.inventario');
         }
 
         if ($this->tieneRol('almacen', 'encargado')) {
@@ -247,10 +250,6 @@ class Usuario extends Authenticatable
 
         if ($this->esCompras()) {
             return route('compras.dashboard');
-        }
-
-        if ($this->esEmpleado()) {
-            return route('admin.inventario');
         }
 
         return route('public.home');
@@ -266,6 +265,7 @@ class Usuario extends Authenticatable
             : $rol;
 
         $this->roles()->syncWithoutDetaching([$rolModel->id]);
+        $this->unsetRelation('roles');
 
         return $this;
     }

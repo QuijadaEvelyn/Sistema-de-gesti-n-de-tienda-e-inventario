@@ -145,26 +145,25 @@ Route::middleware('auth')->group(function (): void {
 // 4. Módulos y Portales Protegidos por Rol (5 Roles de Negocio)
 // =========================================================================
 
-// Panel General Backoffice /admin: Acceso para personal (administrador, encargado, ventas, almacen, compras, empleados y trabajadores)
+// Panel General Backoffice /admin: Lista blanca estricta de roles autorizados (administrador, gerente, encargado, ventas, almacen, compras).
+// Cualquier otro rol nuevo o no reconocido recibe 403 Forbidden.
 Route::prefix('admin')
-    ->middleware(['auth', 'rol:administrador,gerente,encargado,ventas,almacen,compras,empleado,trabajador,operador'])
+    ->middleware(['auth', 'rol:administrador,gerente,encargado,ventas,almacen,compras'])
     ->group(function (): void {
-        // Entrada principal /admin: Dashboard General para Administrador/Gerente; redirección automática a su módulo para Ventas, Almacén y Compras
-        Route::get('/', [DashboardController::class, 'index'])->name('admin.dashboard');
-
-        // Reportes Monetarios y Exportación: Acceso exclusivo para Administrador y Gerente de Sucursal
-        Route::middleware('rol:administrador,gerente')->group(function (): void {
+        // Dashboard General y Reportes Monetarios / Exportación: Acceso EXCLUSIVO para Administrador
+        Route::middleware('rol:administrador')->group(function (): void {
+            Route::get('/', [DashboardController::class, 'index'])->name('admin.dashboard');
             Route::get('/reportes', [ReporteController::class, 'index'])->name('admin.reportes');
             Route::get('/reportes/exportar/csv', [ReporteController::class, 'exportarCsv'])->name('admin.reportes.csv');
             Route::get('/reportes/exportar/ventas-csv', [ReporteController::class, 'exportarVentasCsv'])->name('admin.reportes.ventas.csv');
             Route::get('/reportes/exportar/pdf', [ReporteController::class, 'exportarPdf'])->name('admin.reportes.pdf');
         });
 
-        // Estado Técnico de Terminal Operativa
+        // Estado Técnico de Terminal Operativa (solo roles de la lista blanca de personal)
         Route::get('/terminal', [DashboardController::class, 'terminal'])->name('admin.terminal');
 
         // Gestión de Productos: Altas, Bajas, Edición y Catálogo Maestro (Administrador, Gerente, Almacén y Compras; denegado a Ventas)
-        Route::middleware('rol:administrador,gerente,almacen,compras')->group(function (): void {
+        Route::middleware(['rol:administrador,gerente,almacen,compras', 'sucursal.acceso'])->group(function (): void {
             Route::prefix('productos')->group(function (): void {
                 Route::get('/', [ProductoController::class, 'index'])->name('admin.productos.index');
                 Route::get('/plantilla-excel', [ProductoController::class, 'descargarPlantillaExcel'])->name('admin.productos.plantilla-excel');
@@ -185,18 +184,18 @@ Route::prefix('admin')
             Route::get('/catalogo-productos', [ProductoController::class, 'index'])->name('admin.productos');
         });
 
-        Route::middleware(['rol:administrador,gerente'])->group(function (): void {
+        Route::middleware(['rol:administrador,gerente', 'sucursal.acceso'])->group(function (): void {
             Route::get('/bajas', [\App\Http\Controllers\Admin\BajasController::class, 'index'])->name('admin.bajas.index');
             Route::post('/bajas/{tipo}/{id}/reactivar', [\App\Http\Controllers\Admin\BajasController::class, 'reactivar'])->name('admin.bajas.reactivar');
         });
 
         // Inventario Unificado (Permitido: Administrador, Gerente, Almacén, Compras; Denegado: Ventas)
-        Route::middleware('rol:administrador,gerente,almacen,compras')->group(function (): void {
+        Route::middleware(['rol:administrador,gerente,almacen,compras', 'sucursal.acceso'])->group(function (): void {
             Route::get('/inventario', [InventarioController::class, 'index'])->name('admin.inventario');
         });
 
         // Ajustes, Recepciones, Transferencias y Envíos (Permitido: Administrador, Gerente, Almacén; Denegado: Ventas y Compras)
-        Route::middleware('rol:administrador,gerente,almacen')->group(function (): void {
+        Route::middleware(['rol:administrador,gerente,almacen', 'sucursal.acceso'])->group(function (): void {
             Route::get('/ajustes', [InventarioController::class, 'movimientos'])->name('admin.ajustes');
             Route::get('/recepciones', [InventarioController::class, 'movimientos'])->name('admin.recepciones');
             Route::get('/transferencias', [InventarioController::class, 'transferencias'])->name('admin.transferencias');
@@ -204,7 +203,7 @@ Route::prefix('admin')
         });
 
         // Administración de Ventas, Devoluciones y Bandeja de Mensajes (Permitido: Administrador, Gerente, Ventas; Denegado: Almacén y Compras)
-        Route::middleware('rol:administrador,gerente,ventas')->group(function (): void {
+        Route::middleware(['rol:administrador,gerente,ventas', 'sucursal.acceso'])->group(function (): void {
             Route::get('/ventas', [VentasController::class, 'pedidos'])->name('admin.ventas');
             Route::get('/devoluciones', [VentasController::class, 'devoluciones'])->name('admin.devoluciones');
             Route::get('/mensajes', [MensajeContactoController::class, 'index'])->name('admin.mensajes');
@@ -212,7 +211,7 @@ Route::prefix('admin')
         });
 
         // Proveedores y Órdenes de Compra desde el prefijo /admin (Permitido: Administrador, Gerente, Compras; Denegado: Ventas y Almacén)
-        Route::middleware('rol:administrador,gerente,compras')->group(function (): void {
+        Route::middleware(['rol:administrador,gerente,compras', 'sucursal.acceso'])->group(function (): void {
             Route::get('/proveedores', [ComprasController::class, 'proveedores'])->name('admin.proveedores');
             Route::get('/ordenes-compra', [ComprasController::class, 'ordenes'])->name('admin.ordenes');
         });
@@ -252,7 +251,7 @@ Route::prefix('admin')
 
 // Rol 2: VENTAS (Confirmar/cancelar pedidos, registrar pagos, devoluciones, precios y promociones — Permitido: Administrador, Gerente, Ventas)
 Route::prefix('ventas')
-    ->middleware(['auth', 'rol:ventas,administrador,gerente'])
+    ->middleware(['auth', 'rol:ventas,administrador,gerente', 'sucursal.acceso'])
     ->group(function (): void {
         Route::get('/', [VentasController::class, 'pedidos'])->name('ventas.dashboard');
         Route::get('/pedidos', [VentasController::class, 'pedidos'])->name('ventas.pedidos');
@@ -288,7 +287,7 @@ Route::prefix('almacen')
 
 // Rol 4: COMPRAS (Proveedores, Órdenes de Compra y Catálogo/SKUs — Permitido: Administrador, Gerente, Compras; Denegado: Ventas y Almacén)
 Route::prefix('compras')
-    ->middleware(['auth', 'rol:compras,administrador,gerente'])
+    ->middleware(['auth', 'rol:compras,administrador,gerente', 'sucursal.acceso'])
     ->group(function (): void {
         Route::get('/', [ComprasController::class, 'ordenes'])->name('compras.dashboard');
         Route::get('/proveedores', [ComprasController::class, 'proveedores'])->name('compras.proveedores');

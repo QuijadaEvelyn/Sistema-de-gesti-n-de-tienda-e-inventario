@@ -43,7 +43,7 @@ class InventarioController extends Controller
             ], 401);
         }
 
-        if (! $usuario->esAdmin() && ! $usuario->esEmpleado() && ! Gate::forUser($usuario)->allows('ver-inventario')) {
+        if (! Gate::forUser($usuario)->allows('ver-inventario')) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'No tienes autorización para consultar el resumen de inventario.',

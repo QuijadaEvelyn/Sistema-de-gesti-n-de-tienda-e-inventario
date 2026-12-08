@@ -57,6 +57,14 @@
 \renewcommand{\algorithmicensure}{\textbf{Output:}}
 \renewcommand{\lstlistlistingname}{Índice de Códigos}
 
+\newenvironment{agradecimientos}
+  {\cleardoublepage\thispagestyle{plain}\vspace*{\stretch{1}}\begin{center}\bfseries Agradecimientos\end{center}}
+  {\vspace*{\stretch{2}}}
+
+\newenvironment{dedicatoria}
+  {\cleardoublepage\thispagestyle{plain}\vspace*{\stretch{1}}\begin{center}\bfseries Dedicatoria\end{center}}
+  {\vspace*{\stretch{2}}}
+
 \newenvironment{resumen}
   {\cleardoublepage\thispagestyle{plain}\vspace*{\stretch{1}}\begin{center}\bfseries Resumen.\end{center}}
   {\vspace*{\stretch{2}}}
@@ -120,6 +128,16 @@ TEXCOCO, EDO. MÉX. \hspace{3cm}ENERO 2026 \\
 \setstretch{1.5}
 \pagenumbering{Roman} \setcounter{page}{2}
 
+\newpage
+\input{capitulos/_agradecimientos}
+\newpage
+\input{capitulos/_agradecimientos2}
+\newpage
+\input{capitulos/_agradecimientos3}
+\newpage
+\input{capitulos/_autorizacion}
+\newpage
+\input{capitulos/_dedicatoria}
 \newpage
 \input{capitulos/_resumen}\addcontentsline{toc}{chapter}{Resumen}
 \newpage

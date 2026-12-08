@@ -49,24 +49,26 @@ class AppServiceProvider extends ServiceProvider
 
         // Gates de Rol Base
         Gate::define('administrador', fn (Usuario $user): bool => $user->esAdmin());
+        Gate::define('gerente', fn (Usuario $user): bool => $user->esGerente());
         Gate::define('ventas', fn (Usuario $user): bool => $user->esVentas());
         Gate::define('almacen', fn (Usuario $user): bool => $user->esAlmacen());
         Gate::define('compras', fn (Usuario $user): bool => $user->esCompras());
         Gate::define('cliente', fn (Usuario $user): bool => $user->esCliente());
 
         // Gates de Dominios Operativos
-        Gate::define('gestionar-usuarios', fn (Usuario $user): bool => $user->esAdmin());
+        Gate::define('gestionar-usuarios', fn (Usuario $user): bool => $user->esAdmin() || $user->esGerente());
         Gate::define('gestionar-sucursales', fn (Usuario $user): bool => $user->esAdmin());
-        Gate::define('gestionar-ventas', fn (Usuario $user): bool => $user->esVentas());
-        Gate::define('gestionar-almacen', fn (Usuario $user): bool => $user->esAlmacen() || $user->esEncargado() || $user->esCompras());
-        Gate::define('gestionar-compras', fn (Usuario $user): bool => $user->esCompras());
-        Gate::define('gestionar-productos', fn (Usuario $user): bool => $user->esEmpleado() || $user->esAdmin());
-        Gate::define('dar-alta-productos', fn (Usuario $user): bool => $user->esEmpleado() || $user->esAdmin());
-        Gate::define('dar-baja-productos', fn (Usuario $user): bool => $user->esEmpleado() || $user->esAdmin());
+        Gate::define('gestionar-ventas', fn (Usuario $user): bool => $user->esVentas() || $user->esGerente());
+        Gate::define('gestionar-almacen', fn (Usuario $user): bool => $user->esAlmacen() || $user->esEncargado() || $user->esGerente());
+        Gate::define('gestionar-compras', fn (Usuario $user): bool => $user->esCompras() || $user->esGerente());
+        Gate::define('gestionar-productos', fn (Usuario $user): bool => $user->esAdmin() || $user->esGerente() || $user->esAlmacen() || $user->esEncargado() || $user->esCompras());
+        Gate::define('dar-alta-productos', fn (Usuario $user): bool => $user->esAdmin() || $user->esGerente() || $user->esAlmacen() || $user->esEncargado() || $user->esCompras());
+        Gate::define('dar-baja-productos', fn (Usuario $user): bool => $user->esAdmin() || $user->esGerente() || $user->esAlmacen() || $user->esEncargado() || $user->esCompras());
 
         // Gates de navegación del panel administrativo (sidebar)
         Gate::define('ver-dashboard-general', fn (Usuario $user): bool => $user->esAdmin());
-        Gate::define('ver-inventario', fn (Usuario $user): bool => $user->esAlmacen() || $user->esCompras() || $user->esVentas() || $user->esEncargado());
+        Gate::define('ver-reportes', fn (Usuario $user): bool => $user->esAdmin());
+        Gate::define('ver-inventario', fn (Usuario $user): bool => $user->esAdmin() || $user->esGerente() || $user->esAlmacen() || $user->esEncargado() || $user->esCompras());
 
         // Aislamiento de Datos de Cliente (Seguridad y Privacidad Estricta)
         Gate::define('ver-pedido-propio', function (Usuario $user, Pedido $pedido): bool {

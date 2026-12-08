@@ -177,14 +177,35 @@ class EmpleadoController extends Controller
 
         $rolesPermitidos = $esAdmin ? self::ROLES_EMPLEADOS : self::ROLES_OPERATIVOS_GERENTE;
 
+        if ($request->filled('rol_id') && ! $request->filled('rol')) {
+            $rolPorId = Rol::on('mysql')->find((int) $request->input('rol_id'));
+            if ($rolPorId !== null) {
+                $request->merge(['rol' => mb_strtolower(trim((string) $rolPorId->nombre))]);
+            }
+        } elseif ($request->filled('rol') && is_string($request->input('rol'))) {
+            $request->merge(['rol' => mb_strtolower(trim((string) $request->input('rol')))]);
+        }
+
+        $rolSolicitado = (string) $request->input('rol', '');
+        $reglasSucursal = ($esAdmin && $rolSolicitado === 'gerente')
+            ? ['required', 'integer', 'exists:sucursales,id']
+            : ['nullable', 'integer', 'exists:sucursales,id'];
+
         $validated = $request->validate([
             'nombre' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:usuarios,email'],
             'password' => ['required', 'string', Password::min(8)],
             'rol' => ['required', 'string', Rule::in($rolesPermitidos)],
-            'sucursal_id' => ['nullable', 'integer', 'exists:sucursales,id'],
+            'sucursal_id' => $reglasSucursal,
             'activo' => ['nullable', 'boolean'],
+        ], [
+            'sucursal_id.required' => 'Debes asignar una sucursal específica para una cuenta con rol de Gerente.',
         ]);
+
+        $rolCanonico = mb_strtolower(trim((string) $validated['rol']));
+        if (! $esAdmin && in_array($rolCanonico, ['administrador', 'admin', 'gerente'], true)) {
+            abort(403, 'Acceso denegado: no tienes autorización para asignar ese rol.');
+        }
 
         $sucursalIdAsignada = $esAdmin
             ? (! empty($validated['sucursal_id']) ? (int) $validated['sucursal_id'] : null)
@@ -193,7 +214,19 @@ class EmpleadoController extends Controller
         $emailLimpio = Str::lower($validated['email']);
 
         /** @var Usuario $empleado */
-        $empleado = DB::connection('mysql')->transaction(function () use ($validated, $emailLimpio, $sucursalIdAsignada, $request): Usuario {
+        $empleado = DB::connection('mysql')->transaction(function () use ($validated, $rolCanonico, $emailLimpio, $sucursalIdAsignada, $request): Usuario {
+            // Resolver el rol específico solicitado (Gerente, Ventas, Almacén, Compras o Administrador) sin caer jamás en Administrador por defecto
+            $rolModel = Rol::on('mysql')
+                ->whereRaw('LOWER(nombre) = ?', [$rolCanonico])
+                ->first();
+
+            if (! $rolModel) {
+                $rolModel = Rol::on('mysql')->create([
+                    'nombre' => $rolCanonico,
+                    'descripcion' => 'Rol de personal: '.Str::headline($rolCanonico),
+                ]);
+            }
+
             $datosUsuario = [
                 'nombre' => $validated['nombre'],
                 'email' => $emailLimpio,
@@ -205,21 +238,15 @@ class EmpleadoController extends Controller
                 $datosUsuario['sucursal_id'] = $sucursalIdAsignada;
             }
 
-            $usuario = Usuario::on('mysql')->create($datosUsuario);
-
-            // Buscar rol existente sin duplicar por mayúsculas/minúsculas
-            $rolModel = Rol::on('mysql')
-                ->whereRaw('LOWER(nombre) = ?', [mb_strtolower($validated['rol'])])
-                ->first();
-
-            if (! $rolModel) {
-                $rolModel = Rol::on('mysql')->create([
-                    'nombre' => $validated['rol'],
-                    'descripcion' => 'Rol de personal: '.Str::headline($validated['rol']),
-                ]);
+            if (Schema::connection('mysql')->hasColumn('usuarios', 'rol_id')) {
+                $datosUsuario['rol_id'] = (int) $rolModel->id;
             }
 
-            $usuario->roles()->attach($rolModel->id);
+            $usuario = Usuario::on('mysql')->create($datosUsuario);
+
+            // Sincronizar exclusivamente el rol_id específico en usuario_rol (eliminando cualquier rol espurio)
+            $usuario->roles()->sync([(int) $rolModel->id]);
+            $usuario->load('roles');
 
             return $usuario;
         });
@@ -315,18 +342,50 @@ class EmpleadoController extends Controller
         $esAdmin = $authUser && $authUser->esAdmin();
         $rolesPermitidos = $esAdmin ? self::ROLES_EMPLEADOS : self::ROLES_OPERATIVOS_GERENTE;
 
+        if ($request->filled('rol_id') && ! $request->filled('rol')) {
+            $rolPorId = Rol::on('mysql')->find((int) $request->input('rol_id'));
+            if ($rolPorId !== null) {
+                $request->merge(['rol' => mb_strtolower(trim((string) $rolPorId->nombre))]);
+            }
+        } elseif ($request->filled('rol') && is_string($request->input('rol'))) {
+            $request->merge(['rol' => mb_strtolower(trim((string) $request->input('rol')))]);
+        }
+
+        $rolSolicitado = (string) $request->input('rol', '');
+        $reglasSucursalUpdate = ($esAdmin && $rolSolicitado === 'gerente' && empty($empleado->sucursal_id))
+            ? ['required', 'integer', 'exists:sucursales,id']
+            : ['nullable', 'integer', 'exists:sucursales,id'];
+
         $validated = $request->validate([
             'nombre' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('usuarios', 'email')->ignore($empleado->id)],
             'password' => ['nullable', 'string', Password::min(8)],
             'rol' => ['required', 'string', Rule::in($rolesPermitidos)],
-            'sucursal_id' => ['nullable', 'integer', 'exists:sucursales,id'],
+            'sucursal_id' => $reglasSucursalUpdate,
             'activo' => ['required', 'boolean'],
+        ], [
+            'sucursal_id.required' => 'Debes asignar una sucursal específica para una cuenta con rol de Gerente.',
         ]);
+
+        $rolCanonico = mb_strtolower(trim((string) $validated['rol']));
+        if (! $esAdmin && in_array($rolCanonico, ['administrador', 'admin', 'gerente'], true)) {
+            abort(403, 'Acceso denegado: no tienes autorización para asignar ese rol.');
+        }
 
         $emailLimpio = Str::lower($validated['email']);
 
-        DB::connection('mysql')->transaction(function () use ($empleado, $validated, $emailLimpio, $esAdmin, $authUser): void {
+        DB::connection('mysql')->transaction(function () use ($empleado, $validated, $rolCanonico, $emailLimpio, $esAdmin, $authUser): void {
+            $rolModel = Rol::on('mysql')
+                ->whereRaw('LOWER(nombre) = ?', [$rolCanonico])
+                ->first();
+
+            if (! $rolModel) {
+                $rolModel = Rol::on('mysql')->create([
+                    'nombre' => $rolCanonico,
+                    'descripcion' => 'Rol de personal: '.Str::headline($rolCanonico),
+                ]);
+            }
+
             $datosActualizar = [
                 'nombre' => $validated['nombre'],
                 'email' => $emailLimpio,
@@ -335,8 +394,12 @@ class EmpleadoController extends Controller
 
             if (Schema::connection('mysql')->hasColumn('usuarios', 'sucursal_id')) {
                 $datosActualizar['sucursal_id'] = $esAdmin
-                    ? (! empty($validated['sucursal_id']) ? (int) $validated['sucursal_id'] : $empleado->sucursal_id)
+                    ? (! empty($validated['sucursal_id']) ? (int) $validated['sucursal_id'] : ($rolCanonico === 'administrador' ? null : $empleado->sucursal_id))
                     : (int) $authUser->sucursal_id;
+            }
+
+            if (Schema::connection('mysql')->hasColumn('usuarios', 'rol_id')) {
+                $datosActualizar['rol_id'] = (int) $rolModel->id;
             }
 
             if (! empty($validated['password'])) {
@@ -345,19 +408,8 @@ class EmpleadoController extends Controller
             }
 
             $empleado->update($datosActualizar);
-
-            $rolModel = Rol::on('mysql')
-                ->whereRaw('LOWER(nombre) = ?', [mb_strtolower($validated['rol'])])
-                ->first();
-
-            if (! $rolModel) {
-                $rolModel = Rol::on('mysql')->create([
-                    'nombre' => $validated['rol'],
-                    'descripcion' => 'Rol de personal: '.Str::headline($validated['rol']),
-                ]);
-            }
-
-            $empleado->roles()->sync([$rolModel->id]);
+            $empleado->roles()->sync([(int) $rolModel->id]);
+            $empleado->unsetRelation('roles');
         });
 
         try {

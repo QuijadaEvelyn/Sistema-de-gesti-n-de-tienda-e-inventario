@@ -30,6 +30,10 @@ class ReporteController extends Controller
      */
     public function index(Request $request): View
     {
+        if (! $request->user()?->esAdmin()) {
+            abort(403, 'Acceso denegado: Reportes & Exportación es exclusivo para el rol de Administrador.');
+        }
+
         $sucursalActiva = $this->sucursalContextoService->resolverSucursalAdmin($request, $request->user());
         $sucursalId = $sucursalActiva?->id;
         $tipoCatalogo = $request->filled('tipo_catalogo') ? (string) $request->input('tipo_catalogo') : null;
