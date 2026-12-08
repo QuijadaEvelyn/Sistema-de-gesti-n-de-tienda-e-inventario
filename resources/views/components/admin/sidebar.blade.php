@@ -183,8 +183,8 @@
                     </a>
                 @endif
 
-                {{-- 5. OPCIONES EXCLUSIVAS DE ADMINISTRADOR --}}
-                @if ($esAdmin)
+                {{-- 5. GESTIÓN DE EMPLEADOS (Administrador y Gerente de Sucursal) --}}
+                @if ($esAdmin || $authUser?->esGerente())
                     <!-- Alta de Empleado -->
                     <a href="{{ route('admin.empleados.alta') }}"
                        class="flex items-center gap-space-sm px-space-md py-2.5 rounded-xl transition-all duration-200 active:scale-95 {{ $activeRoute === 'alta-empleado' ? 'sidebar-link-glossy-active font-label-md shadow-xs' : 'sidebar-link-glossy-idle font-body-md text-sm' }}">
@@ -198,7 +198,10 @@
                         <span class="material-symbols-outlined text-[20px]">person_remove</span>
                         <span>Baja de Empleado</span>
                     </a>
+                @endif
 
+                {{-- 6. OPCIONES EXCLUSIVAS DE ADMINISTRADOR --}}
+                @if ($esAdmin)
                     <!-- Gestión de Sucursales -->
                     <a href="{{ route('admin.sucursales') }}"
                        class="flex items-center gap-space-sm px-space-md py-2.5 rounded-xl transition-all duration-200 active:scale-95 {{ $activeRoute === 'sucursales' ? 'sidebar-link-glossy-active font-label-md shadow-xs' : 'sidebar-link-glossy-idle font-body-md text-sm' }}">

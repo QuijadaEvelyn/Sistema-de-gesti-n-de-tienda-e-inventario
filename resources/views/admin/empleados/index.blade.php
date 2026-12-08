@@ -82,7 +82,12 @@
                                         <a href="{{ route('admin.empleados.edit', $emp) }}" class="text-xs text-primary font-semibold hover:underline">Editar</a>
                                     @endif
                                     @if ((int) $emp->id !== (int) auth()->id())
-                                        <form method="POST" action="{{ route('admin.empleados.destroy', $emp) }}" class="inline">
+                                        <form method="POST"
+                                              action="{{ route('admin.empleados.destroy', $emp) }}"
+                                              class="inline"
+                                              data-confirm="{{ $emp->activo ? '¿Confirma que desea DESACTIVAR a «' . addslashes($emp->nombre) . '»? Se conservará intacto su historial.' : '¿Confirma que desea REACTIVAR a «' . addslashes($emp->nombre) . '»?' }}"
+                                              data-confirm-title="{{ $emp->activo ? 'Desactivar empleado' : 'Reactivar empleado' }}"
+                                              data-confirm-type="{{ $emp->activo ? 'danger' : 'primary' }}">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="px-2.5 py-1 rounded-lg border text-xs font-label-code font-bold cursor-pointer {{ $emp->activo ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 dark:bg-rose-950/30 dark:text-rose-300 dark:border-rose-800/60' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800/60' }}">

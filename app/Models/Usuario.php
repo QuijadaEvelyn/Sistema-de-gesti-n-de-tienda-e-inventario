@@ -30,6 +30,7 @@ class Usuario extends Authenticatable
         'email',
         'password',
         'activo',
+        'sucursal_id',
         'email_verificado_en',
     ];
 

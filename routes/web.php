@@ -147,10 +147,10 @@ Route::middleware('auth')->group(function (): void {
 
 // Panel General Backoffice /admin: Acceso para personal (administrador, encargado, ventas, almacen, compras, empleados y trabajadores)
 Route::prefix('admin')
-    ->middleware(['auth', 'rol:administrador,encargado,ventas,almacen,compras,empleado,trabajador,operador'])
+    ->middleware(['auth', 'rol:administrador,gerente,encargado,ventas,almacen,compras,empleado,trabajador,operador'])
     ->group(function (): void {
-        // Dashboard Financiero General y Reportes Monetarios: Acceso EXCLUSIVO para el rol Administrador
-        Route::middleware('rol:administrador')->group(function (): void {
+        // Dashboard Financiero General y Reportes Monetarios: Acceso para Administrador y Gerente de Sucursal
+        Route::middleware('rol:administrador,gerente')->group(function (): void {
             Route::get('/', [DashboardController::class, 'index'])->name('admin.dashboard');
             Route::get('/reportes', [ReporteController::class, 'index'])->name('admin.reportes');
             Route::get('/reportes/exportar/csv', [ReporteController::class, 'exportarCsv'])->name('admin.reportes.csv');
@@ -213,21 +213,8 @@ Route::prefix('admin')
             Route::get('/ordenes-compra', [ComprasController::class, 'ordenes'])->name('admin.ordenes');
         });
 
-        // Áreas exclusivas de Administrador: Empleados, Sucursales, Bitácoras y Roles
-        Route::middleware('rol:administrador')->group(function (): void {
-            // Bitácora del Sistema (soporta /admin/bitacora y /admin/bitacoras)
-            Route::get('/bitacoras', [BitacoraController::class, 'index'])->name('admin.bitacoras');
-            Route::get('/bitacora', [BitacoraController::class, 'index'])->name('admin.bitacora');
-
-            // Gestión de Sucursales y Sedes
-            Route::get('/sucursales', [SucursalController::class, 'index'])->name('admin.sucursales');
-            Route::post('/sucursales', [SucursalController::class, 'store'])->name('admin.sucursales.store');
-            Route::patch('/sucursales/{sucursal}/toggle', [SucursalController::class, 'toggle'])->name('admin.sucursales.toggle');
-
-            // Roles y Permisos del Sistema
-            Route::get('/roles', [RolController::class, 'index'])->name('admin.roles');
-
-            // Gestión de Cuentas de Empleados (Alta, Baja, Edición y Desactivación de Personal)
+        // Gestión de Cuentas de Empleados (Administrador: global; Gerente: solo su sucursal)
+        Route::middleware(['rol:administrador,gerente', 'sucursal.acceso'])->group(function (): void {
             Route::prefix('empleados')->group(function (): void {
                 Route::get('/', [EmpleadoController::class, 'index'])->name('admin.empleados.index');
                 Route::get('/crear', [EmpleadoController::class, 'create'])->name('admin.empleados.create');
@@ -241,6 +228,21 @@ Route::prefix('admin')
 
             // Alias para compatibilidad de rutas de usuarios administrativos
             Route::get('/usuarios', [EmpleadoController::class, 'index'])->name('admin.usuarios');
+        });
+
+        // Áreas exclusivas de Administrador: Sucursales, Bitácoras y Roles
+        Route::middleware('rol:administrador')->group(function (): void {
+            // Bitácora del Sistema (soporta /admin/bitacora y /admin/bitacoras)
+            Route::get('/bitacoras', [BitacoraController::class, 'index'])->name('admin.bitacoras');
+            Route::get('/bitacora', [BitacoraController::class, 'index'])->name('admin.bitacora');
+
+            // Gestión de Sucursales y Sedes
+            Route::get('/sucursales', [SucursalController::class, 'index'])->name('admin.sucursales');
+            Route::post('/sucursales', [SucursalController::class, 'store'])->name('admin.sucursales.store');
+            Route::patch('/sucursales/{sucursal}/toggle', [SucursalController::class, 'toggle'])->name('admin.sucursales.toggle');
+
+            // Roles y Permisos del Sistema
+            Route::get('/roles', [RolController::class, 'index'])->name('admin.roles');
         });
     });
 
