@@ -1,30 +1,4 @@
-\chapter{MARCO DE REFERENCIA}
 
-En la actualidad, los negocios que venden artículos culturales y de colección —como librerías de viejo, tiendas de discos de vinilo y espacios de coleccionismo— necesitan herramientas digitales para controlar sus existencias y vender por internet. Sin embargo, administrar estos artículos es distinto a manejar una tienda convencional: aquí conviven productos que se venden por cantidad (ejemplares comunes) junto con piezas únicas cuyo valor depende de su estado de conservación, su edición.
-
-Para diseñar ARCHIVUM y definir qué funciones debía incluir, se revisaron cinco plataformas y sistemas existentes en el mercado que resuelven partes de este problema, analizando sus ventajas y limitaciones frente a las necesidades de una tienda especializada con varias sucursales:
-
-\begin{itemize}
-    \item \textbf{WooCommerce:} Es una de las herramientas más usadas para crear tiendas en línea sobre WordPress. Permite publicar catálogos y procesar pagos fácilmente, pero está pensada para ventas minoristas comunes. No aparta una pieza única en el momento en que un cliente la mete al carrito (lo que provoca riesgo de vender dos veces el mismo artículo) y requiere instalar complementos externos para manejar varias sucursales o inventarios especiales~\cite{ref1}.
-    \item \textbf{Odoo (Inventario y Comercio Electrónico):} Es un sistema empresarial muy completo que permite controlar varios almacenes y rastrear productos por lotes o números de serie. No obstante, al estar diseñado para grandes empresas de todo tipo, resulta muy complejo de configurar y operar para una tienda cultural especializada, además de que no bloquea el producto mientras el cliente apenas navega en la web~\cite{ref2}.
-    \item \textbf{Snipe-IT:} Es un sistema enfocado en llevar el control interno de equipos o piezas únicas mediante números de serie y documentos adjuntos. Aunque es muy bueno para saber qué pasó con cada artículo individual, no cuenta con una tienda en línea para vender al público ni permite administrar productos que se venden por volumen~\cite{ref3}.
-    \item \textbf{Discogs:} Es la plataforma más conocida a nivel mundial para catalogar y vender discos de vinilo, ya que permite detallar la edición, el año y el estado físico del disco (Mint, Near Mint, etc.). Su limitación es que funciona como un mercado externo compartido que cobra comisiones por venta, por lo que no sirve como un sistema propio para controlar almacenes internos, compras a proveedores ni ventas en mostrador~\cite{ref4}.
-    \item \textbf{AbeBooks:} Es un portal especializado en la venta de libros antiguos, primeras ediciones y ejemplares difíciles de conseguir. Al igual que Discogs, funciona como un escaparate externo para conectar compradores y vendedores, pero no ofrece herramientas internas para gestionar distintas sucursales, asignar permisos por puesto de trabajo ni mostrar los libros de forma interactiva~\cite{ref5}.
-\end{itemize}
-
-A partir de esta revisión, se confirma que ninguna de estas herramientas reúne en un solo lugar el comercio en línea, el control interno de almacén para inventario mixto (volumen y pieza única) y la operación por sucursales. Esta brecha técnica se resume en la comparativa de la Tabla~\ref{tab:comparativa_plataformas}, la cual sirvió de base para construir ARCHIVUM.
-
-\begin{table}[H]
-    \centering
-    \includegraphics[width=0.95\textwidth]{imagenes/tabla1_1_comparativa.png}
-    \caption{Comparativa de plataformas y sistemas existentes frente a ARCHIVUM.}
-    \label{tab:comparativa_plataformas}
-\end{table}
-
-
-
-
-\newpage
 \section{Introducción}
 
 El comercio especializado de artículos culturales y de colección —como primeras ediciones bibliográficas, libros comunes, discos de vinilo originales y artículos coleccionables tales como figuras de acción o monedas, entre otros— demanda mecanismos de control mucho más precisos que el comercio minorista convencional. Mientras que un producto comercial puede contabilizarse simplemente por volumen total, una pieza única o numerada exige trazabilidad individual desde su registro y resguardo en bóveda hasta su cierre de venta, manteniendo intacta su ficha técnica y su estado de conservación.
@@ -32,6 +6,55 @@ El comercio especializado de artículos culturales y de colección —como prime
 El propósito de este proyecto es diseñar y construir ARCHIVUM — Bibliotheca \& Discos, un sistema web integral que unifica en una sola plataforma el portal público de comercio electrónico y la terminal operativa interna del establecimiento. Por un lado, brinda a los usuarios un catálogo interactivo organizado por colecciones (Inicio, Libros, Discos, Coleccionables, Ediciones Especiales, Conoce más de nosotros y Contacto y Horarios) con búsqueda rápida, visualización detallada de lomos editoriales, reproducción de muestras sonoras y apartado inmediato en carrito con bloqueo temporal para evitar sobreventas. Por otro lado, dota al personal interno de herramientas específicas según su rol operativo (Admin, Compras, Ventas y Almacén) para administrar el inventario híbrido entre sucursales, gestionar órdenes de abastecimiento a proveedores, registrar ventas y preventas, validar transacciones y emitir reportes auditables con historial de precios congelados.
 
 En cuanto a su alcance, la presente memoria abarca desde el diagnóstico de la problemática y la fundamentación teórica hasta el modelado formal y la implementación funcional del sistema en un entorno contenerizado. Se documenta la arquitectura completa en Laravel 13, la estructura relacional de la base de datos en MariaDB, las reglas de negocio que protegen la integridad de las existencias y las evidencias reales de funcionamiento de cada módulo operativo.
+
+\section{Objetivos}
+
+\subsection{Objetivo General}
+
+Desarrollar un sistema web de gestión de inventario y punto de venta en línea para libros, discos y coleccionables, utilizando el framework Laravel y arquitectura MVC, con el propósito eficaz del control de existencias y mejora de procesos administrativos de las sucursales.
+
+\subsection{Objetivos Específicos}
+
+\begin{itemize}
+    \item Recopilar las necesidades de la tienda para la mejora de funciones clave del sistema, como las ventas diarias, la administración de productos y el control entre las sucursales.
+    \item Diseñar la estructura del sistema y el modelo de la base de datos, para la precisión de la información de manera clara y el buen funcionamiento del sistema.
+    \item Programar el sistema web utilizando la tecnología necesaria para la gestión de los usuarios, permisos y el catálogo de libros, discos y coleccionables.
+    \item Crear una interfaz sencilla y visual para el usuario, donde el punto de venta sea ágil y las búsquedas sean rápidas.
+    \item Realizar pruebas de funcionamiento para la corrección de errores, asegurando la cantidad exacta del inventario.
+\end{itemize}
+
+\section{Justificación}
+
+El desarrollo de esta plataforma en Laravel se justifica por la necesidad de ofrecer un entorno moderno, seguro y automatizado que resuelva de manera eficiente la administración de tiendas especializadas en libros, vinilos y artículos de colección.
+
+Al estructurar la información de forma flexible, el sistema optimiza el almacenamiento de los detalles propios de cada producto sin desperdiciar espacio. Asimismo, cuenta con mecanismos de control estrictos que garantizan que los precios acordados al momento de la compra se conserven intactos en el historial de los pedidos, y que las piezas exclusivas de edición limitada no sufran problemas de sobreventa.
+
+Finalmente, la integración de servicios automatizados reduce significativamente la carga de trabajo manual, encargándose de tareas rutinarias como la liberación de apartados expirados, la actualización del inventario en tiempo real y el envío automático de notificaciones a los clientes tras confirmar su pago. Esto no solo mejora la experiencia de compra en línea, sino que asegura un control administrativo confiable y transparente en cada una de las sucursales.
+
+La implementación de ARCHIVUM — Bibliotheca \& Discos genera un impacto directo tanto en el personal operativo del comercio como en los compradores finales, estructurando los beneficios según cada perfil de usuario:
+
+\begin{itemize}
+    \item \textbf{Clientes y coleccionistas:} Se benefician de una experiencia de consulta interactiva que integra fichas técnicas detalladas, visualización tridimensional de lomos editoriales y reproducción de muestras sonoras de vinilos. Asimismo, el mecanismo de reserva temporal en el carrito protege su compra de piezas únicas frente a sobreventas concurrentes.
+    \item \textbf{Personal de Almacén y Compras:} Optimizan el registro, clasificación y resguardo del inventario híbrido (existencias por volumen y piezas únicas), reduciendo discrepancias entre sucursales y agilizando el seguimiento de órdenes a proveedores.
+    \item \textbf{Personal de Ventas:} Disponen de información sincronizada en tiempo real sobre la disponibilidad real de cada ejemplar, preventas activas e historial de pedidos sin alteraciones posteriores en los precios pactados.
+    \item \textbf{Administradores y dirección del comercio:} Cuentan con control de acceso basado en roles (RBAC), trazabilidad completa de operaciones y reportes auditables que respaldan la toma de decisiones comerciales y administrativas.
+\end{itemize}
+
+\section{Alcance}
+
+\begin{itemize}
+    \item \textbf{Gestión de Tienda y Sucursales:} Catálogo de productos especializado para libros, discos de vinilo y piezas de colección. Manejo de inventario híbrido: control por volumen para productos comunes y control individual para piezas únicas o de edición limitada. Panel de acceso privado donde el personal administra únicamente el inventario y los pedidos de su sucursal asignada.
+    \item \textbf{Tienda en Línea (E-Commerce):} Portal público para clientes con catálogo interactivo (Inicio, Libros, Discos, Coleccionables, Ediciones Especiales, Conoce más de nosotros y Contacto y Horarios), filtros de búsqueda rápidos, carrito de compras y registro de usuarios. Panel interno para que los trabajadores procesen, preparen y gestionen las compras recibidas por la plataforma web.
+    \item \textbf{Seguridad en las Compras e Inventarios:} Congelamiento inmediato del producto exclusivo durante el proceso de compra para evitar que dos personas adquieran la misma pieza única al mismo tiempo. Registro permanente del precio, descuentos y totales aplicados en el momento exacto en que el cliente realiza su pedido.
+    \item \textbf{Automatización del Sistema:} Cancelación automática de fichas de pago y liberación de productos apartados cuando vence el tiempo límite sin requerir intervención manual. Envío automático de correos electrónicos al cliente para confirmar su pago, notificar la salida del almacén y compartir su número de guía.
+\end{itemize}
+
+\section{Limitaciones}
+
+\begin{itemize}
+    \item \textbf{Delimitación operativa (Procesos simulados):} El alcance funcional de ARCHIVUM se centra en la gestión del catálogo interactivo, el control de inventario híbrido multi-sucursal, el bloqueo temporal de piezas únicas y la trazabilidad documental. Por alcance académico y operativo, el sistema no integra pasarelas de pago bancarias reales ni servicios externos de paquetería; tanto el registro de pago como el cierre de entrega se ejecutan mediante flujos internos simulados validados por el personal de Ventas.
+\end{itemize}
+
 
 \section{Antecedentes}
 
@@ -52,50 +75,3 @@ En conjunto, estos antecedentes evidencian que los tres sectores comparten una e
     \item \textbf{Gestión empírica de precios y multi-sucursal:} Fijación manual de tarifas y dificultad para coordinar inventarios, lotes e importaciones entre distintas sedes o canales de venta~\cite{ref9,ref11}.
 \end{itemize}
 
-\section{Justificación}
-
-El desarrollo de esta plataforma en Laravel se justifica por la necesidad de ofrecer un entorno moderno, seguro y automatizado que resuelva de manera eficiente la administración de tiendas especializadas en libros, vinilos y artículos de colección.
-
-Al estructurar la información de forma flexible, el sistema optimiza el almacenamiento de los detalles propios de cada producto sin desperdiciar espacio. Asimismo, cuenta con mecanismos de control estrictos que garantizan que los precios acordados al momento de la compra se conserven intactos en el historial de los pedidos, y que las piezas exclusivas de edición limitada no sufran problemas de sobreventa.
-
-Finalmente, la integración de servicios automatizados reduce significativamente la carga de trabajo manual, encargándose de tareas rutinarias como la liberación de apartados expirados, la actualización del inventario en tiempo real y el envío automático de notificaciones a los clientes tras confirmar su pago. Esto no solo mejora la experiencia de compra en línea, sino que asegura un control administrativo confiable y transparente en cada una de las sucursales.
-
-La implementación de ARCHIVUM — Bibliotheca \& Discos genera un impacto directo tanto en el personal operativo del comercio como en los compradores finales, estructurando los beneficios según cada perfil de usuario:
-
-\begin{itemize}
-    \item \textbf{Clientes y coleccionistas:} Se benefician de una experiencia de consulta interactiva que integra fichas técnicas detalladas, visualización tridimensional de lomos editoriales y reproducción de muestras sonoras de vinilos. Asimismo, el mecanismo de reserva temporal en el carrito protege su compra de piezas únicas frente a sobreventas concurrentes.
-    \item \textbf{Personal de Almacén y Compras:} Optimizan el registro, clasificación y resguardo del inventario híbrido (existencias por volumen y piezas únicas), reduciendo discrepancias entre sucursales y agilizando el seguimiento de órdenes a proveedores.
-    \item \textbf{Personal de Ventas:} Disponen de información sincronizada en tiempo real sobre la disponibilidad real de cada ejemplar, preventas activas e historial de pedidos sin alteraciones posteriores en los precios pactados.
-    \item \textbf{Administradores y dirección del comercio:} Cuentan con control de acceso basado en roles (RBAC), trazabilidad completa de operaciones y reportes auditables que respaldan la toma de decisiones comerciales y administrativas.
-\end{itemize}
-
-\section{Objetivos}
-
-\subsection{Objetivo General}
-
-Desarrollar un sistema web de gestión de inventario y punto de venta en línea para libros, discos y coleccionables, utilizando el framework Laravel y arquitectura MVC, con el propósito eficaz del control de existencias y mejora de procesos administrativos de las sucursales.
-
-\subsection{Objetivos Específicos}
-
-\begin{itemize}
-    \item Recopilar las necesidades de la tienda para la mejora de funciones clave del sistema, como las ventas diarias, la administración de productos y el control entre las sucursales.
-    \item Diseñar la estructura del sistema y el modelo de la base de datos, para la precisión de la información de manera clara y el buen funcionamiento del sistema.
-    \item Programar el sistema web utilizando la tecnología necesaria para la gestión de los usuarios, permisos y el catálogo de libros, discos y coleccionables.
-    \item Crear una interfaz sencilla y visual para el usuario, donde el punto de venta sea ágil y las búsquedas sean rápidas.
-    \item Realizar pruebas de funcionamiento para la corrección de errores, asegurando la cantidad exacta del inventario.
-\end{itemize}
-
-\section{Alcance}
-
-\begin{itemize}
-    \item \textbf{Gestión de Tienda y Sucursales:} Catálogo de productos especializado para libros, discos de vinilo y piezas de colección. Manejo de inventario híbrido: control por volumen para productos comunes y control individual para piezas únicas o de edición limitada. Panel de acceso privado donde el personal administra únicamente el inventario y los pedidos de su sucursal asignada.
-    \item \textbf{Tienda en Línea (E-Commerce):} Portal público para clientes con catálogo interactivo (Inicio, Libros, Discos, Coleccionables, Ediciones Especiales, Conoce más de nosotros y Contacto y Horarios), filtros de búsqueda rápidos, carrito de compras y registro de usuarios. Panel interno para que los trabajadores procesen, preparen y gestionen las compras recibidas por la plataforma web.
-    \item \textbf{Seguridad en las Compras e Inventarios:} Congelamiento inmediato del producto exclusivo durante el proceso de compra para evitar que dos personas adquieran la misma pieza única al mismo tiempo. Registro permanente del precio, descuentos y totales aplicados en el momento exacto en que el cliente realiza su pedido.
-    \item \textbf{Automatización del Sistema:} Cancelación automática de fichas de pago y liberación de productos apartados cuando vence el tiempo límite sin requerir intervención manual. Envío automático de correos electrónicos al cliente para confirmar su pago, notificar la salida del almacén y compartir su número de guía.
-\end{itemize}
-
-\section{Limitaciones}
-
-\begin{itemize}
-    \item \textbf{Delimitación operativa (Procesos simulados):} El alcance funcional de ARCHIVUM se centra en la gestión del catálogo interactivo, el control de inventario híbrido multi-sucursal, el bloqueo temporal de piezas únicas y la trazabilidad documental. Por alcance académico y operativo, el sistema no integra pasarelas de pago bancarias reales ni servicios externos de paquetería; tanto el registro de pago como el cierre de entrega se ejecutan mediante flujos internos simulados validados por el personal de Ventas.
-\end{itemize}
