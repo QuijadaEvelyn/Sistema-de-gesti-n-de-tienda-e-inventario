@@ -4,45 +4,48 @@ namespace App\Http\Middleware;
 
 use App\Models\Sucursal;
 use App\Services\SucursalContextoService;
+use App\Services\SucursalTenantService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 class SwitchBranchDatabase
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (app()->environment('testing')) {
+        if (app()->environment('testing') || $request->is('storage/*', 'up')) {
             return $next($request);
         }
 
-        $sucursalId = $this->resolveSucursalId($request);
+        $sucursal = $this->resolveSucursal($request);
 
-        if ($sucursalId) {
-            $sucursal = Sucursal::on('mysql')->find($sucursalId);
-
-            if ($sucursal && $sucursal->db_database && $sucursal->db_username && $sucursal->db_password) {
-                try {
-                    $password = Crypt::decryptString($sucursal->db_password);
-                } catch (\Throwable) {
-                    $password = $sucursal->db_password;
-                }
-
-                config([
-                    'database.connections.sucursal.database' => $sucursal->db_database,
-                    'database.connections.sucursal.username' => $sucursal->db_username,
-                    'database.connections.sucursal.password' => $password,
-                ]);
-
-                DB::purge('sucursal');
-                DB::reconnect('sucursal');
-            }
+        if ($sucursal !== null) {
+            // Configura la conexión `sucursal` de forma perezosa (sin DB::reconnect() anticipado)
+            // para evitar abrir conexiones MySQL en peticiones que no consultan `sucursal`.
+            SucursalTenantService::conectar($sucursal);
         }
 
         return $next($request);
+    }
+
+    protected function resolveSucursal(Request $request): ?Sucursal
+    {
+        $sucursalId = $this->resolveSucursalId($request);
+        $sucursales = SucursalTenantService::obtenerSucursalesActivasConBd();
+
+        if ($sucursalId !== null) {
+            $encontrada = $sucursales->firstWhere('id', $sucursalId);
+            if ($encontrada instanceof Sucursal) {
+                return $encontrada;
+            }
+
+            return Sucursal::on('mysql')->find($sucursalId);
+        }
+
+        $primera = $sucursales->first();
+
+        return $primera instanceof Sucursal ? $primera : null;
     }
 
     protected function resolveSucursalId(Request $request): ?int
@@ -74,12 +77,6 @@ class SwitchBranchDatabase
             return (int) $publicBranch;
         }
 
-        $default = Sucursal::on('mysql')
-            ->where('activa', true)
-            ->whereNotNull('db_database')
-            ->orderBy('id')
-            ->value('id');
-
-        return $default ? (int) $default : null;
+        return null;
     }
 }

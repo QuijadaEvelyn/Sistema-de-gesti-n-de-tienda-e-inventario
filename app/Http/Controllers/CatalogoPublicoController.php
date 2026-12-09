@@ -251,14 +251,16 @@ class CatalogoPublicoController extends Controller
      */
     public function home(Request $request): View
     {
-        // Liberar reservas vencidas antes de evaluar disponibilidad
-        CheckoutSimuladoController::liberarReservasExpiradas();
+        // Liberar reservas vencidas solo si el middleware no las verificó ya en esta petición
+        if (! $request->attributes->get('archivum_reservas_verificadas', false)) {
+            CheckoutSimuladoController::liberarReservasExpiradas();
+        }
 
         $sucursalActiva = app(SucursalContextoService::class)->resolverSucursalPublica($request);
         $sucursalId = $sucursalActiva?->id;
 
         // 1. Selección curatorial de hasta 6 piezas balanceadas para el carrusel 3D superior (2 libros, 2 discos, 2 coleccionables)
-        $productosCarrusel = $this->obtenerPiezasCarruselDestacadas(null, $sucursalId);
+        $productosCarrusel = $this->obtenerPiezasCarruselDestacadas(null, $sucursalId, false);
         $idsCarrusel = $productosCarrusel
             ->pluck('id')
             ->filter()
@@ -269,16 +271,25 @@ class CatalogoPublicoController extends Controller
 
         // 2. Selección acotada para el Catálogo General de Inicio: hasta 3 Libros, 3 Coleccionables y 3 Discos (máx. 9 en total)
         //    excluyendo estrictamente los productos ya exhibidos en el carrusel superior (whereNotIn('id', $idsCarrusel))
-        $librosDestacadosInicio = $this->consultarSeleccionCategoriaInicio($request, 'libros', $idsCarrusel, 3, $sucursalId);
-        $coleccionablesDestacadosInicio = $this->consultarSeleccionCategoriaInicio($request, 'memorabilia', $idsCarrusel, 3, $sucursalId);
-        $discosDestacadosInicio = $this->consultarSeleccionCategoriaInicio($request, 'vinilos', $idsCarrusel, 3, $sucursalId);
+        $librosDestacadosInicio = $this->consultarSeleccionCategoriaInicio($request, 'libros', $idsCarrusel, 3, $sucursalId, false);
+        $coleccionablesDestacadosInicio = $this->consultarSeleccionCategoriaInicio($request, 'memorabilia', $idsCarrusel, 3, $sucursalId, false);
+        $discosDestacadosInicio = $this->consultarSeleccionCategoriaInicio($request, 'vinilos', $idsCarrusel, 3, $sucursalId, false);
 
         $productos = $librosDestacadosInicio
             ->concat($coleccionablesDestacadosInicio)
             ->concat($discosDestacadosInicio)
             ->values();
 
-        $promocionesDestacadas = $this->consultarPromocionesDestacadas();
+        $promocionesDestacadas = $this->consultarPromocionesDestacadas(false);
+
+        // Hidratar existencias de todas las colecciones de portada en una sola pasada por sucursal
+        $todosLosProductosPortada = $productosCarrusel
+            ->concat($productos)
+            ->concat($promocionesDestacadas->pluck('producto')->filter())
+            ->unique('id')
+            ->values();
+
+        SucursalTenantService::hidratarExistenciasConsolidadas($todosLosProductosPortada, $sucursalId);
 
         $clienteActual = auth()->check() && Schema::hasTable('clientes')
             ? Cliente::with(['pedidos', 'clienteFrecuente'])->where('usuario_id', auth()->id())->first()
@@ -696,21 +707,12 @@ class CatalogoPublicoController extends Controller
         }
 
         // Liberar automáticamente cualquier reserva de carrito cuyo temporizador de 5 minutos haya expirado
-        CheckoutSimuladoController::liberarReservasExpiradas();
-
-        // Sincronizar imágenes conocidas para discos existentes que aún no tengan imagen asignada
-        if (Schema::hasTable('discos') && Schema::hasColumn('discos', 'imagen')) {
-            static $imagenesSincronizadas = false;
-            if (! $imagenesSincronizadas) {
-                $imagenesSincronizadas = true;
-                foreach (Producto::IMAGENES_CONOCIDAS as $nombreProd => $rutaImg) {
-                    $prodExistente = Producto::where('nombre', $nombreProd)->first();
-                    if ($prodExistente && $prodExistente->disco && empty($prodExistente->disco->getRawOriginal('imagen'))) {
-                        $prodExistente->disco->update(['imagen' => $rutaImg]);
-                    }
-                }
-            }
+        if (! $request->attributes->get('archivum_reservas_verificadas', false)) {
+            CheckoutSimuladoController::liberarReservasExpiradas();
         }
+
+        // Sincronizar imágenes conocidas para discos existentes como máximo una vez cada 6 horas
+        $this->sincronizarImagenesDiscosConocidasSiAplica();
 
         $sucursalActiva = app(SucursalContextoService::class)->resolverSucursalPublica($request);
         $sucursalId = $sucursalActiva?->id;
@@ -842,7 +844,7 @@ class CatalogoPublicoController extends Controller
      *
      * @return Collection<int, Promocion>
      */
-    protected function consultarPromocionesDestacadas(): Collection
+    protected function consultarPromocionesDestacadas(bool $hidratarExistencias = true): Collection
     {
         if (! Schema::hasTable('promociones')) {
             return collect();
@@ -866,7 +868,9 @@ class CatalogoPublicoController extends Controller
             ->filter(fn (Promocion $p): bool => in_array($p->faseActual(), ['preventa_exclusiva', 'abierta_publico', 'programada'], true))
             ->values();
 
-        SucursalTenantService::hidratarExistenciasConsolidadas($promociones->pluck('producto')->filter());
+        if ($hidratarExistencias) {
+            SucursalTenantService::hidratarExistenciasConsolidadas($promociones->pluck('producto')->filter());
+        }
 
         return $promociones;
     }
@@ -883,24 +887,16 @@ class CatalogoPublicoController extends Controller
         string $categoria,
         array $idsExcluir = [],
         int $limite = 3,
-        ?int $sucursalId = null
+        ?int $sucursalId = null,
+        bool $hidratarExistencias = true
     ): Collection {
         if (! Schema::hasTable('productos') || ! Schema::hasTable('catalogos')) {
             return collect();
         }
 
-        // Sincronizar imágenes conocidas para discos existentes que aún no tengan imagen asignada
-        if ($categoria === 'vinilos' && Schema::hasTable('discos') && Schema::hasColumn('discos', 'imagen')) {
-            static $imagenesSincronizadasInicio = false;
-            if (! $imagenesSincronizadasInicio) {
-                $imagenesSincronizadasInicio = true;
-                foreach (Producto::IMAGENES_CONOCIDAS as $nombreProd => $rutaImg) {
-                    $prodExistente = Producto::where('nombre', $nombreProd)->first();
-                    if ($prodExistente && $prodExistente->disco && empty($prodExistente->disco->getRawOriginal('imagen'))) {
-                        $prodExistente->disco->update(['imagen' => $rutaImg]);
-                    }
-                }
-            }
+        // Sincronizar imágenes conocidas para discos existentes como máximo una vez cada 6 horas
+        if ($categoria === 'vinilos') {
+            $this->sincronizarImagenesDiscosConocidasSiAplica();
         }
 
         $relaciones = [
@@ -980,9 +976,58 @@ class CatalogoPublicoController extends Controller
         }
 
         $resultados = $query->limit($limite)->get();
-        SucursalTenantService::hidratarExistenciasConsolidadas($resultados, $sucursalId);
+        if ($hidratarExistencias) {
+            SucursalTenantService::hidratarExistenciasConsolidadas($resultados, $sucursalId);
+        }
 
         return $resultados->values();
+    }
+
+    /**
+     * Sincroniza imágenes conocidas de discos con throttle basado en archivo (máx. 1 vez cada 6 horas)
+     * para evitar N consultas innecesarias en cada carga de la portada o catálogo.
+     */
+    protected function sincronizarImagenesDiscosConocidasSiAplica(): void
+    {
+        if (app()->environment('testing')) {
+            return;
+        }
+
+        $markerPath = storage_path('framework/cache/archivum_discos_img_sync.txt');
+        $now = time();
+
+        if (is_file($markerPath)) {
+            $lastRun = (int) @file_get_contents($markerPath);
+            if ($lastRun > 0 && ($now - $lastRun) < 21600) {
+                return;
+            }
+        }
+
+        if (! Schema::hasTable('discos') || ! Schema::hasColumn('discos', 'imagen')) {
+            return;
+        }
+
+        $dir = dirname($markerPath);
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        @file_put_contents($markerPath, (string) $now, LOCK_EX);
+
+        $nombres = array_keys(Producto::IMAGENES_CONOCIDAS);
+        if (empty($nombres)) {
+            return;
+        }
+
+        $productos = Producto::with('disco')
+            ->whereIn('nombre', $nombres)
+            ->get();
+
+        foreach ($productos as $prodExistente) {
+            $rutaImg = Producto::IMAGENES_CONOCIDAS[$prodExistente->nombre] ?? null;
+            if ($rutaImg && $prodExistente->disco && empty($prodExistente->disco->getRawOriginal('imagen'))) {
+                $prodExistente->disco->update(['imagen' => $rutaImg]);
+            }
+        }
     }
 
     /**
@@ -992,7 +1037,7 @@ class CatalogoPublicoController extends Controller
      * @param  Collection<int, Producto>|null  $productosBase
      * @return Collection<int, Producto>
      */
-    protected function obtenerPiezasCarruselDestacadas(?Collection $productosBase = null, ?int $sucursalId = null): Collection
+    protected function obtenerPiezasCarruselDestacadas(?Collection $productosBase = null, ?int $sucursalId = null, bool $hidratarExistencias = true): Collection
     {
         if (! Schema::hasTable('productos') || ! Schema::hasTable('catalogos')) {
             return collect();
@@ -1079,7 +1124,9 @@ class CatalogoPublicoController extends Controller
             }
         }
 
-        SucursalTenantService::hidratarExistenciasConsolidadas($intercalados, $sucursalId);
+        if ($hidratarExistencias) {
+            SucursalTenantService::hidratarExistenciasConsolidadas($intercalados, $sucursalId);
+        }
 
         return $intercalados->take(6)->values();
     }

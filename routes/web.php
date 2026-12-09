@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\BajasController;
 use App\Http\Controllers\Admin\BitacoraController;
 use App\Http\Controllers\Admin\ComprasController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\CatalogoPublicoController;
 use App\Http\Controllers\CheckoutSimuladoController;
+use App\Http\Controllers\EnvioSimuladoController;
 use App\Http\Controllers\PedidoController;
 use App\Http\Middleware\IsolateTabSession;
 use App\Models\Usuario;
@@ -47,7 +49,7 @@ Route::middleware('reservas.liberar')->group(function (): void {
     Route::get('/contacto', [CatalogoPublicoController::class, 'contacto'])->name('public.contacto');
     Route::post('/contacto', [CatalogoPublicoController::class, 'enviarMensajeContacto'])->name('public.contacto.enviar');
     Route::get('/aviso-de-privacidad', [CatalogoPublicoController::class, 'privacidad'])->name('public.privacidad');
-    Route::post('/api/envios/cotizar', [\App\Http\Controllers\EnvioSimuladoController::class, 'cotizar'])->name('api.envios.cotizar');
+    Route::post('/api/envios/cotizar', [EnvioSimuladoController::class, 'cotizar'])->name('api.envios.cotizar');
 
     // Selector global síncrono de Sucursal Activa y Temporalidad (Público y Panel de Gestión)
     Route::post('/contexto/sucursal', [DashboardController::class, 'cambiarContexto'])->name('sucursal.cambiar');
@@ -64,11 +66,13 @@ Route::middleware('reservas.liberar')->group(function (): void {
         Route::post('/checkout/pedidos/{pedido}/simular-envio', [CheckoutSimuladoController::class, 'simularAvanceEnvio'])->name('checkout.simular-envio');
         Route::post('/checkout/pedidos/{pedido}/devoluciones', [CheckoutSimuladoController::class, 'solicitarDevolucion'])->name('cliente.devoluciones.store');
     });
-
-    Route::get('/storage/{path}', [CheckoutSimuladoController::class, 'servirArchivoPublico'])
-        ->where('path', '.*')
-        ->name('storage.public.fallback');
 });
+
+// Fallback de archivos públicos sin sesión ni conexión a base de datos (evita picos de conexiones MySQL al cargar imágenes)
+Route::get('/storage/{path}', [CheckoutSimuladoController::class, 'servirArchivoPublico'])
+    ->where('path', '.*')
+    ->withoutMiddleware(['web'])
+    ->name('storage.public.fallback');
 
 // =========================================================================
 // 2. Rutas de Invitados (Autenticación y Recuperación de Contraseña)
@@ -185,8 +189,8 @@ Route::prefix('admin')
         });
 
         Route::middleware(['rol:administrador,gerente', 'sucursal.acceso'])->group(function (): void {
-            Route::get('/bajas', [\App\Http\Controllers\Admin\BajasController::class, 'index'])->name('admin.bajas.index');
-            Route::post('/bajas/{tipo}/{id}/reactivar', [\App\Http\Controllers\Admin\BajasController::class, 'reactivar'])->name('admin.bajas.reactivar');
+            Route::get('/bajas', [BajasController::class, 'index'])->name('admin.bajas.index');
+            Route::post('/bajas/{tipo}/{id}/reactivar', [BajasController::class, 'reactivar'])->name('admin.bajas.reactivar');
         });
 
         // Inventario Unificado (Permitido: Administrador, Gerente, Almacén, Compras; Denegado: Ventas)

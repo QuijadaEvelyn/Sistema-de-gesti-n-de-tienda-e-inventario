@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Models\Usuario;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -226,12 +227,16 @@ class IsolateTabSession
         $authenticatedForThisTab = false;
 
         if ($tabId !== null) {
+            if ($request->session()->get(self::FLASH_BOUND_TAB_KEY) === $tabId) {
+                $request->session()->forget(self::FLASH_BOUND_TAB_KEY);
+            }
+
             $tabState = self::getTabState($request, $tabId);
 
             if ($tabState !== null && isset($tabState['user_id'])) {
                 $userId = (int) $tabState['user_id'];
                 /** @var Usuario|null $user */
-                $user = Usuario::find($userId);
+                $user = Usuario::with('roles')->find($userId);
 
                 if ($user !== null && $user->activo) {
                     $authenticatedForThisTab = true;
@@ -291,15 +296,37 @@ class IsolateTabSession
             $currentUser = $guard->user();
             $existingState = self::getTabState($request, $activeTabId) ?? [];
 
-            self::putTabState($request, $activeTabId, [
+            $nuevoEstado = [
                 'user_id' => (int) $currentUser->getAuthIdentifier(),
                 'carrito_archivum' => $request->session()->get('carrito_archivum', []),
                 'carrito_precios_congelados' => $request->session()->get('carrito_precios_congelados', []),
                 'carrito_reservas_ids' => $request->session()->get('carrito_reservas_ids', []),
                 'carrito_expira_en' => $request->session()->get('carrito_expira_en'),
                 'authenticated_at' => $existingState['authenticated_at'] ?? now()->toIso8601String(),
-                'updated_at' => now()->toIso8601String(),
-            ]);
+                'updated_at' => $existingState['updated_at'] ?? now()->toIso8601String(),
+            ];
+
+            $estadoCambio = empty($existingState)
+                || ($existingState['user_id'] ?? null) !== $nuevoEstado['user_id']
+                || ($existingState['carrito_archivum'] ?? []) !== $nuevoEstado['carrito_archivum']
+                || ($existingState['carrito_precios_congelados'] ?? []) !== $nuevoEstado['carrito_precios_congelados']
+                || ($existingState['carrito_reservas_ids'] ?? []) !== $nuevoEstado['carrito_reservas_ids']
+                || ($existingState['carrito_expira_en'] ?? null) !== $nuevoEstado['carrito_expira_en'];
+
+            $requiereRefrescoTtl = false;
+            if (! $estadoCambio && ! empty($existingState['updated_at'])) {
+                try {
+                    $requiereRefrescoTtl = Carbon::parse((string) $existingState['updated_at'])
+                        ->lt(now()->subMinutes(15));
+                } catch (\Throwable) {
+                    $requiereRefrescoTtl = true;
+                }
+            }
+
+            if ($estadoCambio || $requiereRefrescoTtl) {
+                $nuevoEstado['updated_at'] = now()->toIso8601String();
+                self::putTabState($request, $activeTabId, $nuevoEstado);
+            }
         }
 
         // Limpiar la clave global raíz del guard al finalizar la respuesta para que cualquier

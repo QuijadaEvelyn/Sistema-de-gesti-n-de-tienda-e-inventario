@@ -537,6 +537,10 @@
 
             form.addEventListener('submit', async function (e) {
                 e.preventDefault();
+                if (form.dataset.submitting === '1') {
+                    return;
+                }
+                form.dataset.submitting = '1';
                 try {
                     sessionStorage.setItem('archivum_tab_ok', '1');
                     sessionStorage.removeItem('archivum_tab_logout_done');
@@ -601,7 +605,16 @@
                         body: formData
                     });
 
-                    const data = await response.json();
+                    let data = {};
+                    try {
+                        data = await response.json();
+                    } catch (parseErr) {
+                        data = {
+                            message: response.status >= 500
+                                ? 'El servidor está temporalmente ocupado. Intenta de nuevo en unos segundos.'
+                                : 'No fue posible procesar la respuesta del servidor.'
+                        };
+                    }
 
                     if (response.ok && data.status === 'success') {
                         const boundTabId = data.tab_token || data.tab_session_id || currentTabId;
@@ -663,9 +676,15 @@
                         alertBox.classList.remove('hidden');
                     }
                 } catch (error) {
-                    form.submit();
+                    if (errorList && alertBox) {
+                        const li = document.createElement('li');
+                        li.textContent = 'No fue posible conectar con el servidor. Intenta nuevamente en unos segundos.';
+                        errorList.appendChild(li);
+                        alertBox.classList.remove('hidden');
+                    }
                     return;
                 } finally {
+                    form.dataset.submitting = '0';
                     if (submitBtn) {
                         submitBtn.disabled = false;
                     }
@@ -705,7 +724,16 @@
                         body: formData
                     });
 
-                    const data = await response.json();
+                    let data = {};
+                    try {
+                        data = await response.json();
+                    } catch (parseErr) {
+                        data = {
+                            message: response.status >= 500
+                                ? 'El servidor está temporalmente ocupado. Intenta de nuevo en unos segundos.'
+                                : 'No fue posible procesar la respuesta del servidor.'
+                        };
+                    }
 
                     if (response.ok && data.status === 'success') {
                         if (successBox && successText) {
