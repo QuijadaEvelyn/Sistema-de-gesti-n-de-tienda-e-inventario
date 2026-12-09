@@ -73,9 +73,9 @@ class RegisterController extends Controller
         ]);
 
         /** @var Usuario $usuario */
-        $usuario = DB::transaction(function () use ($validated, $request): Usuario {
+        $usuario = DB::connection('mysql')->transaction(function () use ($validated, $request): Usuario {
             // 1. Crear la cuenta de Usuario con contraseña cifrada (Hash::make)
-            $usuario = Usuario::create([
+            $usuario = Usuario::on('mysql')->create([
                 'nombre' => $validated['nombre'],
                 'email' => Str::lower($validated['email']),
                 'password' => Hash::make($validated['password']),
@@ -83,14 +83,14 @@ class RegisterController extends Controller
             ]);
 
             // 2. Asignar estrictamente el rol 'cliente'
-            $rolCliente = Rol::firstOrCreate(
+            $rolCliente = Rol::on('mysql')->firstOrCreate(
                 ['nombre' => 'cliente'],
                 ['descripcion' => 'Cliente de la tienda y catálogo público']
             );
             $usuario->roles()->sync([$rolCliente->id]);
 
-            // 3. Crear el perfil de Cliente vinculado a la cuenta
-            $cliente = Cliente::create([
+            // 3. Crear y persistir el perfil de Cliente vinculado a la cuenta en la misma conexión/transacción
+            $cliente = Cliente::on('mysql')->create([
                 'usuario_id' => $usuario->id,
                 'nombre' => $validated['nombre'],
                 'apellidos' => $validated['apellidos'],
@@ -98,13 +98,13 @@ class RegisterController extends Controller
                 'telefono' => $validated['telefono'] ?? null,
             ]);
 
-            // 4. Inicializar el carrito personal del nuevo cliente
-            Carrito::create([
+            // 4. Inicializar el carrito personal del nuevo cliente usando el cliente->id persistido en `mysql`
+            Carrito::on('mysql')->firstOrCreate([
                 'cliente_id' => $cliente->id,
             ]);
 
-            // 5. Registro de auditoría en Bitácora
-            Bitacora::create([
+            // 5. Registro de auditoría en Bitácora dentro de la misma conexión/transacción `mysql`
+            Bitacora::on('mysql')->create([
                 'usuario_id' => $usuario->id,
                 'accion' => 'CLIENTE_REGISTRADO',
                 'tabla_afectada' => 'usuarios',

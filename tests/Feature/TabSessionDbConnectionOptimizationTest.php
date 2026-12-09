@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Http\Middleware\IsolateTabSession;
+use App\Models\Carrito;
+use App\Models\CarritoItem;
+use App\Models\Cliente;
 use App\Models\Rol;
 use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,6 +19,45 @@ use Tests\TestCase;
 class TabSessionDbConnectionOptimizationTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_carrito_and_carrito_item_use_mysql_connection_matching_cliente(): void
+    {
+        $this->assertSame('mysql', (new Usuario)->getConnectionName());
+        $this->assertSame('mysql', (new Cliente)->getConnectionName());
+        $this->assertSame('mysql', (new Carrito)->getConnectionName());
+        $this->assertSame('mysql', (new CarritoItem)->getConnectionName());
+    }
+
+    public function test_register_creates_usuario_cliente_and_carrito_atomically_on_mysql(): void
+    {
+        $tabToken = 'tab_reg_test_123456';
+
+        $response = $this->postJson('/register', [
+            'nombre' => 'Elena',
+            'apellidos' => 'Ramirez',
+            'email' => 'elena.registro@archivum.com',
+            'telefono' => '5512345678',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+            'tab_token' => $tabToken,
+        ], [
+            'X-Tab-Token' => $tabToken,
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('tab_token', $tabToken);
+
+        $usuario = Usuario::on('mysql')->where('email', 'elena.registro@archivum.com')->first();
+        $this->assertNotNull($usuario);
+
+        $cliente = Cliente::on('mysql')->where('usuario_id', $usuario->id)->first();
+        $this->assertNotNull($cliente);
+
+        $carrito = Carrito::on('mysql')->where('cliente_id', $cliente->id)->first();
+        $this->assertNotNull($carrito);
+        $this->assertSame((int) $cliente->id, (int) $carrito->cliente_id);
+    }
 
     public function test_storage_fallback_route_has_no_web_or_database_middleware(): void
     {

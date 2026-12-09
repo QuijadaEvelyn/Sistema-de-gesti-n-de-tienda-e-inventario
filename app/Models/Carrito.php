@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Carrito extends Model
 {
-    protected $connection = 'sucursal';
+    protected $connection = 'mysql';
 
     use HasFactory;
 

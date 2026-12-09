@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Http\Controllers\CheckoutSimuladoController;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CarritoItem extends Model
 {
-    protected $connection = 'sucursal';
+    protected $connection = 'mysql';
 
     use HasFactory;
 
@@ -51,7 +52,7 @@ class CarritoItem extends Model
         $precioActual = (float) ($variante?->precio ?? $variante?->producto?->precio ?? 0.0);
 
         if ($esPiezaUnica === null && $variante !== null) {
-            $esPiezaUnica = \App\Http\Controllers\CheckoutSimuladoController::esVariantePiezaUnica(
+            $esPiezaUnica = CheckoutSimuladoController::esVariantePiezaUnica(
                 $variante,
                 (int) $this->cantidad
             );
