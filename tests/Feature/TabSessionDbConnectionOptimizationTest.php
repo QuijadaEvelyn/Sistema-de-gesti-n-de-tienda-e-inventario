@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Http\Middleware\IsolateTabSession;
+use App\Models\Bitacora;
 use App\Models\Carrito;
 use App\Models\CarritoItem;
 use App\Models\Cliente;
@@ -26,6 +27,27 @@ class TabSessionDbConnectionOptimizationTest extends TestCase
         $this->assertSame('mysql', (new Cliente)->getConnectionName());
         $this->assertSame('mysql', (new Carrito)->getConnectionName());
         $this->assertSame('mysql', (new CarritoItem)->getConnectionName());
+        $this->assertSame('mysql', (new Bitacora)->getConnectionName());
+    }
+
+    public function test_bitacora_sanitizes_nonexistent_usuario_id_to_null(): void
+    {
+        $registro = Bitacora::on('mysql')->create([
+            'usuario_id' => 999999,
+            'accion' => 'PRUEBA_INTEGRIDAD',
+            'tabla_afectada' => 'usuarios',
+            'registro_id' => null,
+            'detalle' => ['origen' => 'test'],
+            'ip' => '127.0.0.1',
+            'created_at' => now(),
+        ]);
+
+        $this->assertNull($registro->usuario_id);
+        $this->assertDatabaseHas('bitacoras', [
+            'id' => $registro->id,
+            'usuario_id' => null,
+            'accion' => 'PRUEBA_INTEGRIDAD',
+        ]);
     }
 
     public function test_register_creates_usuario_cliente_and_carrito_atomically_on_mysql(): void

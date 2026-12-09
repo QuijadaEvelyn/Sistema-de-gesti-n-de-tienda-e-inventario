@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -105,18 +106,10 @@ class LoginController extends Controller
 
             $seconds = RateLimiter::availableIn($throttleKey);
 
-            Bitacora::create([
-                'usuario_id' => null,
-                'accion' => 'LOGIN_BLOQUEADO_POR_THROTTLE',
-                'tabla_afectada' => 'usuarios',
-                'registro_id' => null,
-                'detalle' => [
-                    'email' => $credentials['email'],
-                    'ip' => $request->ip(),
-                    'segundos_espera' => $seconds,
-                ],
-                'ip' => $request->ip() ?? '127.0.0.1',
-                'created_at' => now(),
+            $this->registrarBitacora($request, 'LOGIN_BLOQUEADO_POR_THROTTLE', null, [
+                'email' => $credentials['email'],
+                'ip' => $request->ip(),
+                'segundos_espera' => $seconds,
             ]);
 
             throw ValidationException::withMessages([
@@ -130,17 +123,9 @@ class LoginController extends Controller
         if (! Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password']], $remember)) {
             RateLimiter::hit($throttleKey, self::LOCKOUT_SECONDS);
 
-            Bitacora::create([
-                'usuario_id' => null,
-                'accion' => 'LOGIN_FALLIDO',
-                'tabla_afectada' => 'usuarios',
-                'registro_id' => null,
-                'detalle' => [
-                    'email' => $credentials['email'],
-                    'ip' => $request->ip(),
-                ],
-                'ip' => $request->ip() ?? '127.0.0.1',
-                'created_at' => now(),
+            $this->registrarBitacora($request, 'LOGIN_FALLIDO', null, [
+                'email' => $credentials['email'],
+                'ip' => $request->ip(),
             ]);
 
             if ($request->expectsJson()) {
@@ -163,17 +148,9 @@ class LoginController extends Controller
             Auth::logout();
             RateLimiter::hit($throttleKey, self::LOCKOUT_SECONDS);
 
-            Bitacora::create([
-                'usuario_id' => $user->id,
-                'accion' => 'LOGIN_CUENTA_INACTIVA',
-                'tabla_afectada' => 'usuarios',
-                'registro_id' => $user->id,
-                'detalle' => [
-                    'email' => $user->email,
-                    'ip' => $request->ip(),
-                ],
-                'ip' => $request->ip() ?? '127.0.0.1',
-                'created_at' => now(),
+            $this->registrarBitacora($request, 'LOGIN_CUENTA_INACTIVA', (int) $user->id, [
+                'email' => $user->email,
+                'ip' => $request->ip(),
             ]);
 
             if ($request->expectsJson()) {
@@ -210,18 +187,10 @@ class LoginController extends Controller
             is_string($incomingTabToken) ? trim($incomingTabToken) : null
         );
 
-        Bitacora::create([
-            'usuario_id' => $user->id,
-            'accion' => 'LOGIN_EXITOSO',
-            'tabla_afectada' => 'usuarios',
-            'registro_id' => $user->id,
-            'detalle' => [
-                'email' => $user->email,
-                'roles' => $user->roles->pluck('nombre')->toArray(),
-                'tab_session_id' => $tabSessionId ?: null,
-            ],
-            'ip' => $request->ip() ?? '127.0.0.1',
-            'created_at' => now(),
+        $this->registrarBitacora($request, 'LOGIN_EXITOSO', (int) $user->id, [
+            'email' => $user->email,
+            'roles' => $user->roles->pluck('nombre')->toArray(),
+            'tab_session_id' => $tabSessionId ?: null,
         ]);
 
         $redirectUrl = $this->determinarRedireccionPorRol($user);
@@ -299,16 +268,8 @@ class LoginController extends Controller
         $usuario = Auth::user();
 
         if ($usuario) {
-            Bitacora::create([
-                'usuario_id' => $usuario->getAuthIdentifier(),
-                'accion' => 'LOGOUT',
-                'tabla_afectada' => 'usuarios',
-                'registro_id' => $usuario->getAuthIdentifier(),
-                'detalle' => [
-                    'ip' => $request->ip(),
-                ],
-                'ip' => $request->ip() ?? '127.0.0.1',
-                'created_at' => now(),
+            $this->registrarBitacora($request, 'LOGOUT', (int) $usuario->getAuthIdentifier(), [
+                'ip' => $request->ip(),
             ]);
         }
 
@@ -375,6 +336,37 @@ class LoginController extends Controller
     protected function determinarRedireccionPorRol(Usuario $user): string
     {
         return $user->rutaPanelPorRol();
+    }
+
+    /**
+     * Registra un evento de autenticación en `mysql.bitacoras` validando que `usuario_id`
+     * exista en `mysql.usuarios` (o `null` si no aplica) sin interrumpir el inicio/cierre de sesión.
+     *
+     * @param  array<string, mixed>  $detalle
+     */
+    protected function registrarBitacora(Request $request, string $accion, ?int $usuarioId, array $detalle = []): void
+    {
+        try {
+            $usuarioIdValido = ($usuarioId !== null && $usuarioId > 0 && Usuario::on('mysql')->whereKey($usuarioId)->exists())
+                ? $usuarioId
+                : null;
+
+            Bitacora::on('mysql')->create([
+                'usuario_id' => $usuarioIdValido,
+                'accion' => $accion,
+                'tabla_afectada' => 'usuarios',
+                'registro_id' => $usuarioIdValido,
+                'detalle' => $detalle,
+                'ip' => $request->ip() ?? '127.0.0.1',
+                'created_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('[LoginController] No se pudo registrar evento en bitácora.', [
+                'accion' => $accion,
+                'usuario_id' => $usuarioId,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**
