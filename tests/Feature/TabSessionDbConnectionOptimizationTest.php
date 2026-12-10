@@ -270,6 +270,94 @@ class TabSessionDbConnectionOptimizationTest extends TestCase
         ]);
     }
 
+    public function test_multi_unit_product_can_be_reserved_updated_and_paid_consistently(): void
+    {
+        $rolCliente = Rol::create(['nombre' => 'cliente', 'descripcion' => 'Cliente']);
+        $sucursal = Sucursal::create([
+            'nombre' => 'Sucursal Coyoacán',
+            'direccion' => 'Plaza Hidalgo 10',
+            'activa' => true,
+        ]);
+
+        $catalogo = Catalogo::create([
+            'nombre' => 'Discos',
+            'tipo' => 'disco',
+            'activo' => true,
+        ]);
+
+        $producto = Producto::create([
+            'catalogo_id' => $catalogo->id,
+            'nombre' => 'Led Zeppelin IV (Prensado Audiófilo Atlantic 180g)',
+            'descripcion' => 'Vinilo LP 180g.',
+            'precio' => 3200,
+            'activo' => true,
+        ]);
+
+        $variante = VarianteSku::create([
+            'producto_id' => $producto->id,
+            'sku' => 'VIN-1971-ATL',
+            'descripcion' => 'MINT (M) · 180G',
+            'precio' => 3200,
+        ]);
+
+        Existencia::create([
+            'variante_sku_id' => $variante->id,
+            'sucursal_id' => $sucursal->id,
+            'cantidad' => 11,
+        ]);
+
+        $usuario = Usuario::create([
+            'nombre' => 'Melomano Prueba',
+            'email' => 'melomano@archivum.com',
+            'password' => Hash::make('Password123!'),
+            'activo' => true,
+        ]);
+        $usuario->roles()->attach($rolCliente->id);
+        Cliente::create([
+            'usuario_id' => $usuario->id,
+            'nombre' => 'Melomano',
+            'apellidos' => 'Prueba',
+            'email' => $usuario->email,
+            'telefono' => '5544332211',
+        ]);
+
+        $addResp = $this->actingAs($usuario)->postJson('/carrito/agregar', [
+            'variante_sku_id' => $variante->id,
+            'cantidad' => 2,
+        ]);
+        $addResp->assertOk()->assertJsonPath('status', 'success');
+
+        $updResp = $this->actingAs($usuario)->patchJson('/carrito/actualizar/'.$variante->id, [
+            'cantidad' => 3,
+        ]);
+        $updResp->assertOk()->assertJsonPath('status', 'success');
+
+        $pagoResp = $this->actingAs($usuario)->post('/checkout/pagar', [
+            'nombre_completo' => 'Melomano Prueba',
+            'email' => $usuario->email,
+            'telefono' => '5544332211',
+            'calle' => 'Calle Londres 45',
+            'colonia' => 'Del Carmen',
+            'ciudad' => 'Ciudad de México',
+            'estado' => 'CDMX',
+            'codigo_postal' => '04100',
+            'nombre_titular' => 'Melomano Prueba',
+            'numero_tarjeta' => '4242424242424242',
+            'expiracion' => '12/29',
+            'cvv' => '123',
+        ]);
+
+        $pagoResp->assertRedirect();
+        $this->assertDatabaseHas('existencias', [
+            'variante_sku_id' => $variante->id,
+            'cantidad' => 8,
+        ]);
+        $this->assertDatabaseHas('pedidos', [
+            'estatus' => 'pagado',
+            'total' => 9600,
+        ]);
+    }
+
     public function test_register_creates_usuario_cliente_and_carrito_atomically_on_mysql(): void
     {
         $tabToken = 'tab_reg_test_123456';
