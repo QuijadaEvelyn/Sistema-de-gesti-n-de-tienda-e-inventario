@@ -600,6 +600,7 @@ class AuthControllersTest extends TestCase
             'nombre' => 'Cliente Inmediato',
             'apellidos' => 'Directo',
             'email' => 'inmediato@test.com',
+            'telefono' => '5512345678',
             'password' => 'claveSegura123',
             'password_confirmation' => 'claveSegura123',
         ]);
@@ -847,6 +848,7 @@ class AuthControllersTest extends TestCase
                 'nombre' => 'Nuevo',
                 'apellidos' => 'Cliente',
                 'email' => 'nuevo.cliente@test.com',
+                'telefono' => '5512345678',
                 'password' => 'password123',
                 'password_confirmation' => 'password123',
             ]);

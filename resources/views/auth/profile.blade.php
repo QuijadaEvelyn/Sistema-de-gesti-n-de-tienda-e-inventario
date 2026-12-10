@@ -63,7 +63,18 @@
                 <div class="space-y-1">
                     <label for="telefono" class="block text-xs font-semibold uppercase tracking-wider text-on-surface font-label-code">Teléfono</label>
                     <input id="telefono" type="tel" name="telefono" value="{{ old('telefono', $cliente->telefono) }}"
+                        required
+                        inputmode="numeric"
+                        pattern="[0-9]{8,15}"
+                        minlength="8"
+                        maxlength="15"
+                        autocomplete="tel"
+                        placeholder="5512345678"
+                        title="Ingresa solo números (entre 8 y 15 dígitos)"
                         class="w-full px-4 py-2.5 rounded-xl border border-outline-variant bg-surface text-on-surface focus:outline-none focus:ring-2 focus:ring-primary text-sm font-quicksand">
+                    @error('telefono')
+                        <p class="text-xs text-error font-label-md mt-1">{{ $message }}</p>
+                    @enderror
                 </div>
             @endif
 
@@ -121,5 +132,36 @@
         </form>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const telefonoInput = document.getElementById('telefono');
+    if (!telefonoInput) {
+        return;
+    }
+
+    const limpiarTelefono = function () {
+        const limpio = telefonoInput.value.replace(/\D+/g, '').slice(0, 15);
+        if (telefonoInput.value !== limpio) {
+            telefonoInput.value = limpio;
+        }
+    };
+
+    telefonoInput.addEventListener('input', limpiarTelefono);
+    telefonoInput.addEventListener('paste', function () {
+        setTimeout(limpiarTelefono, 0);
+    });
+    telefonoInput.addEventListener('keydown', function (ev) {
+        if (ev.ctrlKey || ev.metaKey || ev.altKey) {
+            return;
+        }
+        const permitidas = ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'];
+        if (permitidas.includes(ev.key) || /^[0-9]$/.test(ev.key)) {
+            return;
+        }
+        ev.preventDefault();
+    });
+});
+</script>
 @endsection
 

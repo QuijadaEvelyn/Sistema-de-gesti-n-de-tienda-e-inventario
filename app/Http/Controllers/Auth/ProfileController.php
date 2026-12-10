@@ -60,20 +60,27 @@ class ProfileController extends Controller
     {
         /** @var Usuario $usuario */
         $usuario = Auth::user();
+        $tienePerfilCliente = $usuario->cliente()->exists();
 
         $validated = $request->validate([
             'nombre' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('usuarios', 'email')->ignore($usuario->id)],
             'apellidos' => ['nullable', 'string', 'max:120'],
-            'telefono' => ['nullable', 'string', 'regex:/^[0-9]+$/', 'digits_between:7,15'],
+            'telefono' => [
+                $tienePerfilCliente ? 'required' : 'nullable',
+                'string',
+                'regex:/^[0-9]+$/',
+                'digits_between:8,15',
+            ],
         ], [
-            'telefono.regex' => 'Este campo solo acepta números, no se permiten letras.',
-            'telefono.digits_between' => 'El teléfono debe contener entre 7 y 15 dígitos numéricos.',
+            'telefono.required' => 'El número de teléfono es obligatorio.',
+            'telefono.regex' => 'El teléfono solo puede contener números, no se permiten letras ni símbolos.',
+            'telefono.digits_between' => 'El teléfono debe contener entre 8 y 15 dígitos numéricos.',
         ]);
 
         $emailLimpio = Str::lower($validated['email']);
 
-        DB::transaction(function () use ($usuario, $validated, $emailLimpio, $request): void {
+        DB::connection('mysql')->transaction(function () use ($usuario, $validated, $emailLimpio, $request): void {
             // 1. Actualizar cuenta de Usuario
             $usuario->update([
                 'nombre' => $validated['nombre'],
@@ -86,12 +93,12 @@ class ProfileController extends Controller
                     'nombre' => $validated['nombre'],
                     'apellidos' => $validated['apellidos'] ?? $usuario->cliente->apellidos,
                     'email' => $emailLimpio,
-                    'telefono' => $validated['telefono'] ?? $usuario->cliente->telefono,
+                    'telefono' => $validated['telefono'],
                 ]);
             }
 
             // 3. Auditoría en Bitácora
-            Bitacora::create([
+            Bitacora::on('mysql')->create([
                 'usuario_id' => $usuario->id,
                 'accion' => 'PERFIL_ACTUALIZADO',
                 'tabla_afectada' => 'usuarios',

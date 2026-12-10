@@ -265,12 +265,19 @@
                             />
                         </div>
                         <div class="space-y-1">
-                            <label for="drawer-reg-telefono" class="block text-xs font-semibold uppercase tracking-wider text-on-surface font-label-code">Teléfono (Opcional)</label>
+                            <label for="drawer-reg-telefono" class="block text-xs font-semibold uppercase tracking-wider text-on-surface font-label-code">Teléfono</label>
                             <input
                                 id="drawer-reg-telefono"
                                 type="tel"
                                 name="telefono"
                                 value="{{ old('telefono') }}"
+                                required
+                                inputmode="numeric"
+                                pattern="[0-9]{8,15}"
+                                minlength="8"
+                                maxlength="15"
+                                autocomplete="tel"
+                                title="Ingresa solo números (entre 8 y 15 dígitos)"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200/90 dark:border-purple-500/40 bg-white dark:bg-[#140d20] text-on-surface dark:text-stone-100 placeholder:text-outline/70 dark:placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-primary focus:dark:bg-[#1a1228] focus:dark:border-purple-400 text-sm font-quicksand"
                                 placeholder="5512345678"
                             />
@@ -697,6 +704,27 @@
 
         bindAjaxForm('drawer-login-form', 'drawer-login-submit', 'drawer-login-submit-text', 'Iniciar Sesión');
         bindAjaxForm('drawer-register-form', 'drawer-register-submit', 'drawer-register-submit-text', 'Crear mi Cuenta de Cliente');
+
+        // Restringir el campo de teléfono en registro estrictamente a dígitos numéricos (0-9)
+        const regTelefonoInput = document.getElementById('drawer-reg-telefono');
+        if (regTelefonoInput) {
+            regTelefonoInput.addEventListener('input', function () {
+                const limpio = this.value.replace(/\D+/g, '').slice(0, 15);
+                if (this.value !== limpio) {
+                    this.value = limpio;
+                }
+            });
+            regTelefonoInput.addEventListener('keydown', function (ev) {
+                if (ev.ctrlKey || ev.metaKey || ev.altKey) {
+                    return;
+                }
+                const permitidas = ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'];
+                if (permitidas.includes(ev.key) || /^[0-9]$/.test(ev.key)) {
+                    return;
+                }
+                ev.preventDefault();
+            });
+        }
 
         // Formulario AJAX de Recuperación de Contraseña en el Drawer
         const forgotForm = document.getElementById('drawer-forgot-form');

@@ -50,6 +50,92 @@ class TabSessionDbConnectionOptimizationTest extends TestCase
         ]);
     }
 
+    public function test_register_requires_numeric_telefono_with_clear_spanish_errors(): void
+    {
+        $vacio = $this->postJson('/register', [
+            'nombre' => 'Ana',
+            'apellidos' => 'Lopez',
+            'email' => 'ana.vacio@archivum.com',
+            'telefono' => '',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+        ]);
+
+        $vacio->assertStatus(422)
+            ->assertJsonValidationErrors(['telefono'])
+            ->assertJsonPath('errors.telefono.0', 'El número de teléfono es obligatorio.');
+
+        $conLetras = $this->postJson('/register', [
+            'nombre' => 'Ana',
+            'apellidos' => 'Lopez',
+            'email' => 'ana.letras@archivum.com',
+            'telefono' => 'jfghfhg',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+        ]);
+
+        $conLetras->assertStatus(422)
+            ->assertJsonValidationErrors(['telefono'])
+            ->assertJsonPath('errors.telefono.0', 'El teléfono solo puede contener números, no se permiten letras ni símbolos.');
+    }
+
+    public function test_profile_update_requires_numeric_telefono_for_clients(): void
+    {
+        $rolCliente = Rol::create(['nombre' => 'cliente', 'descripcion' => 'Cliente']);
+        $usuario = Usuario::create([
+            'nombre' => 'Carlos',
+            'email' => 'carlos.perfil@archivum.com',
+            'password' => Hash::make('Password123!'),
+            'activo' => true,
+        ]);
+        $usuario->roles()->attach($rolCliente->id);
+
+        Cliente::create([
+            'usuario_id' => $usuario->id,
+            'nombre' => 'Carlos',
+            'apellidos' => 'Mendoza',
+            'email' => $usuario->email,
+            'telefono' => '5511223344',
+        ]);
+
+        $this->actingAs($usuario);
+
+        $vacio = $this->putJson('/profile', [
+            'nombre' => 'Carlos',
+            'apellidos' => 'Mendoza',
+            'email' => 'carlos.perfil@archivum.com',
+            'telefono' => '',
+        ]);
+
+        $vacio->assertStatus(422)
+            ->assertJsonValidationErrors(['telefono'])
+            ->assertJsonPath('errors.telefono.0', 'El número de teléfono es obligatorio.');
+
+        $conLetras = $this->putJson('/profile', [
+            'nombre' => 'Carlos',
+            'apellidos' => 'Mendoza',
+            'email' => 'carlos.perfil@archivum.com',
+            'telefono' => 'jfghfhg',
+        ]);
+
+        $conLetras->assertStatus(422)
+            ->assertJsonValidationErrors(['telefono'])
+            ->assertJsonPath('errors.telefono.0', 'El teléfono solo puede contener números, no se permiten letras ni símbolos.');
+
+        $valido = $this->putJson('/profile', [
+            'nombre' => 'Carlos',
+            'apellidos' => 'Mendoza',
+            'email' => 'carlos.perfil@archivum.com',
+            'telefono' => '5599887766',
+        ]);
+
+        $valido->assertOk();
+        $this->assertDatabaseHas('clientes', [
+            'usuario_id' => $usuario->id,
+            'telefono' => '5599887766',
+        ]);
+    }
+
     public function test_register_creates_usuario_cliente_and_carrito_atomically_on_mysql(): void
     {
         $tabToken = 'tab_reg_test_123456';
