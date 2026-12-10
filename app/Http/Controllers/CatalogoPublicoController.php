@@ -395,11 +395,12 @@ class CatalogoPublicoController extends Controller
             $graduacionRaw = $variante?->descripcion ?? 'MINT (M) · PRIMERA EDICIÓN';
             $partesGrad = array_map('trim', explode('·', $graduacionRaw));
             $graduacionCorta = $partesGrad[0] ?? 'MINT (M)';
-            $stockTotal = $variante ? (int) $variante->existencias->sum('cantidad') : 0;
-            $piezaUnica = $variante
-                ? CheckoutSimuladoController::obtenerPiezaUnicaDeVariante((int) $variante->id)
-                : null;
+            $dispLibro = CheckoutSimuladoController::obtenerResumenDisponibilidadVariante($variante);
+            $stockTotal = (int) $dispLibro['stock_disponible'];
+            $piezaUnica = $dispLibro['pieza_unica'];
             $esPiezaUnica = $piezaUnica !== null;
+            $estaReservadaLibro = (bool) $dispLibro['esta_reservada'];
+            $estaAgotadoLibro = (bool) $dispLibro['esta_agotado'];
             $sedeCustodia = $piezaUnica?->existencia?->sucursal?->nombre
                 ?? $variante?->existencias?->first()?->sucursal?->nombre
                 ?? 'Bóveda Central Bellas Artes';
@@ -429,8 +430,8 @@ class CatalogoPublicoController extends Controller
                 'esPiezaUnica' => $esPiezaUnica,
                 'numeroSerie' => $piezaUnica?->numero_serie,
                 'imagen' => $prod->imagen_url,
-                'estaAgotado' => $stockTotal <= 0 || ($esPiezaUnica && in_array($piezaUnica->estado, ['reservada', 'vendida'], true)),
-                'estaReservada' => $piezaUnica !== null && $piezaUnica->estado === 'reservada',
+                'estaAgotado' => $estaAgotadoLibro,
+                'estaReservada' => $estaReservadaLibro,
                 'varianteSkuId' => $variante?->id,
                 'actionUrl' => route('carrito.agregar'),
                 'especificaciones' => [
@@ -467,7 +468,8 @@ class CatalogoPublicoController extends Controller
                 'precio' => (float) $prod->precio,
                 'precio_formateado' => '$'.number_format((float) $prod->precio, 0),
                 'stock' => $stockTotal,
-                'agotado' => $stockTotal <= 0 || ($esPiezaUnica && in_array($piezaUnica->estado, ['reservada', 'vendida'], true)),
+                'agotado' => $estaAgotadoLibro,
+                'reservada' => $estaReservadaLibro,
                 'es_pieza_unica' => $esPiezaUnica,
                 'numero_serie' => $piezaUnica?->numero_serie,
                 'sede' => $sedeCustodia,

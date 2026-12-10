@@ -22,11 +22,10 @@
             $graduacionRaw = $variante?->descripcion ?? 'MINT (M) · VINILO LP 180G';
             $partesGrad = array_map('trim', explode('·', $graduacionRaw));
             $graduacionCorta = $partesGrad[0] ?? 'MINT (M)';
-            $stockTotal = $variante ? (int) $variante->existencias->sum('cantidad') : 0;
             $paleta = $paletasGalleta[$idx % count($paletasGalleta)];
-            $piezaUnicaDisco = $variante
-                ? \App\Http\Controllers\CheckoutSimuladoController::obtenerPiezaUnicaDeVariante((int) $variante->id)
-                : null;
+            $dispDisco = \App\Http\Controllers\CheckoutSimuladoController::obtenerResumenDisponibilidadVariante($variante);
+            $stockTotal = (int) $dispDisco['stock_disponible'];
+            $piezaUnicaDisco = $dispDisco['pieza_unica'];
             $esPiezaUnicaDisco = $piezaUnicaDisco !== null;
 
             $discosShowcase[] = [
@@ -47,7 +46,8 @@
                 'precio' => (float) $prod->precio,
                 'precio_formateado' => '$'.number_format((float) $prod->precio, 0),
                 'stock' => $stockTotal,
-                'agotado' => $stockTotal <= 0 || ($esPiezaUnicaDisco && in_array($piezaUnicaDisco->estado, ['reservada', 'vendida'], true)),
+                'agotado' => (bool) $dispDisco['esta_agotado'],
+                'reservada' => (bool) $dispDisco['esta_reservada'],
                 'es_pieza_unica' => $esPiezaUnicaDisco,
                 'numero_serie' => $piezaUnicaDisco?->numero_serie,
                 'matriz_lado_b' => 'MATRIZ #' . strtoupper(substr(md5($sku), 0, 6)) . '-1A · SELLO PERICIAL ARCHIVUM',

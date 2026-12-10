@@ -8,9 +8,16 @@ use App\Http\Middleware\IsolateTabSession;
 use App\Models\Bitacora;
 use App\Models\Carrito;
 use App\Models\CarritoItem;
+use App\Models\Catalogo;
 use App\Models\Cliente;
+use App\Models\Existencia;
+use App\Models\Libro;
+use App\Models\PiezaUnica;
+use App\Models\Producto;
 use App\Models\Rol;
+use App\Models\Sucursal;
 use App\Models\Usuario;
+use App\Models\VarianteSku;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
@@ -134,6 +141,108 @@ class TabSessionDbConnectionOptimizationTest extends TestCase
             'usuario_id' => $usuario->id,
             'telefono' => '5599887766',
         ]);
+    }
+
+    public function test_reserved_unique_piece_shows_reserved_and_blocks_second_user(): void
+    {
+        $rolCliente = Rol::create(['nombre' => 'cliente', 'descripcion' => 'Cliente']);
+        $sucursal = Sucursal::create([
+            'nombre' => 'Sucursal Bellas Artes',
+            'direccion' => 'Av. Juárez 1',
+            'activa' => true,
+        ]);
+
+        $catalogo = Catalogo::create([
+            'nombre' => 'Libros',
+            'tipo' => 'libro',
+            'activo' => true,
+        ]);
+
+        $producto = Producto::create([
+            'catalogo_id' => $catalogo->id,
+            'nombre' => 'El Aleph (1ª Edición Losada)',
+            'descripcion' => 'Primera edición histórica de Jorge Luis Borges.',
+            'precio' => 28000,
+            'activo' => true,
+        ]);
+
+        Libro::create([
+            'producto_id' => $producto->id,
+            'autor' => 'Jorge Luis Borges',
+            'editorial' => 'Losada',
+            'anio_publicacion' => 1949,
+            'genero' => 'clasicos',
+        ]);
+
+        $variante = VarianteSku::create([
+            'producto_id' => $producto->id,
+            'sku' => 'LIB-1949-LOS',
+            'descripcion' => 'MINT (M) · PIEZA ÚNICA 1/1',
+            'precio' => 28000,
+        ]);
+
+        $existencia = Existencia::create([
+            'variante_sku_id' => $variante->id,
+            'sucursal_id' => $sucursal->id,
+            'cantidad' => 1,
+        ]);
+
+        PiezaUnica::create([
+            'existencia_id' => $existencia->id,
+            'numero_serie' => 'LIB-1949-LOS-001',
+            'estado' => 'disponible',
+        ]);
+
+        $usuario1 = Usuario::create([
+            'nombre' => 'Cliente Uno',
+            'email' => 'cliente1@archivum.com',
+            'password' => Hash::make('Password123!'),
+            'activo' => true,
+        ]);
+        $usuario1->roles()->attach($rolCliente->id);
+        Cliente::create([
+            'usuario_id' => $usuario1->id,
+            'nombre' => 'Cliente',
+            'apellidos' => 'Uno',
+            'email' => $usuario1->email,
+            'telefono' => '5511111111',
+        ]);
+
+        $usuario2 = Usuario::create([
+            'nombre' => 'Cliente Dos',
+            'email' => 'cliente2@archivum.com',
+            'password' => Hash::make('Password123!'),
+            'activo' => true,
+        ]);
+        $usuario2->roles()->attach($rolCliente->id);
+        Cliente::create([
+            'usuario_id' => $usuario2->id,
+            'nombre' => 'Cliente',
+            'apellidos' => 'Dos',
+            'email' => $usuario2->email,
+            'telefono' => '5522222222',
+        ]);
+
+        // 1. Cliente 1 reserva la pieza única por 5 minutos
+        $resp1 = $this->actingAs($usuario1)->postJson('/carrito/agregar', [
+            'variante_sku_id' => $variante->id,
+            'cantidad' => 1,
+        ]);
+        $resp1->assertOk()->assertJsonPath('status', 'success');
+
+        // 2. Cliente 2 consulta la portada: debe verla RESERVADA y con botón deshabilitado (En Reserva)
+        $homeCliente2 = $this->actingAs($usuario2)->get('/');
+        $homeCliente2->assertOk()
+            ->assertSee('RESERVADA (5 MIN)')
+            ->assertSee('En Reserva');
+
+        // 3. Cliente 2 intenta reservar la misma pieza única: backend bloquea con 422
+        $resp2 = $this->actingAs($usuario2)->postJson('/carrito/agregar', [
+            'variante_sku_id' => $variante->id,
+            'cantidad' => 1,
+        ]);
+        $resp2->assertStatus(422)
+            ->assertJsonPath('status', 'error');
     }
 
     public function test_register_creates_usuario_cliente_and_carrito_atomically_on_mysql(): void

@@ -29,17 +29,16 @@
 
     $imagenUrl = $producto->imagen_url;
 
-    $piezaUnica = $variante
-        ? \App\Http\Controllers\CheckoutSimuladoController::obtenerPiezaUnicaDeVariante((int) $variante->id)
-        : null;
     $esEdicionLimitada = (bool) ($producto->coleccionable?->edicion_limitada ?? false);
-    $esPiezaUnica = $piezaUnica !== null || $esEdicionLimitada;
+    $disponibilidad = \App\Http\Controllers\CheckoutSimuladoController::obtenerResumenDisponibilidadVariante($variante, $esEdicionLimitada);
+    $piezaUnica = $disponibilidad['pieza_unica'];
+    $esPiezaUnica = $disponibilidad['es_pieza_unica'];
     $sedeCustodia = $piezaUnica?->existencia?->sucursal?->nombre
         ?? $variante?->existencias?->first()?->sucursal?->nombre;
 
-    $stockTotal = $variante ? (int) $variante->existencias->sum('cantidad') : 0;
-    $estaReservadaTemporalmente = $piezaUnica !== null && $piezaUnica->estado === 'reservada';
-    $estaAgotado = $stockTotal <= 0 || ($piezaUnica !== null && in_array($piezaUnica->estado, ['reservada', 'vendida'], true));
+    $stockTotal = (int) $disponibilidad['stock_disponible'];
+    $estaReservadaTemporalmente = (bool) $disponibilidad['esta_reservada'];
+    $estaAgotado = (bool) $disponibilidad['esta_agotado'];
     $maxUnidadesCompra = $piezaUnica !== null ? 1 : max(1, min(10, $stockTotal));
 
     $clasesTarjeta = $esPiezaUnica

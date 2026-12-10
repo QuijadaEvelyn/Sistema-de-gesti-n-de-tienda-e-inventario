@@ -91,14 +91,13 @@
                                 $skuCol = $varianteCol?->sku ?? 'COL-ARC-'.$prodCol->id;
                                 $graduacionRawCol = $varianteCol?->descripcion ?? 'MINT (M)';
                                 $graduacionCortaCol = trim(explode('·', $graduacionRawCol)[0] ?? 'MINT (M)');
-                                $stockCol = $varianteCol ? (int) $varianteCol->existencias->sum('cantidad') : 0;
-                                $piezaUnicaCol = $varianteCol
-                                    ? \App\Http\Controllers\CheckoutSimuladoController::obtenerPiezaUnicaDeVariante((int) $varianteCol->id)
-                                    : null;
                                 $esEdicionLimitadaCol = (bool) ($prodCol->coleccionable?->edicion_limitada ?? false);
-                                $esPiezaUnicaCol = $piezaUnicaCol !== null || $stockCol === 1;
-                                $estaReservadaCol = $piezaUnicaCol !== null && $piezaUnicaCol->estado === 'reservada';
-                                $estaAgotadoCol = $stockCol <= 0 || ($piezaUnicaCol !== null && in_array($piezaUnicaCol->estado, ['reservada', 'vendida'], true));
+                                $dispCol = \App\Http\Controllers\CheckoutSimuladoController::obtenerResumenDisponibilidadVariante($varianteCol, $esEdicionLimitadaCol);
+                                $stockCol = (int) $dispCol['stock_disponible'];
+                                $piezaUnicaCol = $dispCol['pieza_unica'];
+                                $esPiezaUnicaCol = $dispCol['es_pieza_unica'] || $stockCol === 1;
+                                $estaReservadaCol = (bool) $dispCol['esta_reservada'];
+                                $estaAgotadoCol = (bool) $dispCol['esta_agotado'];
                                 $etiquetaBadgeCol = $esPiezaUnicaCol
                                     ? 'Pieza Única 1/1'
                                     : ($esEdicionLimitadaCol ? 'Edición Limitada' : 'Colección Especial');
