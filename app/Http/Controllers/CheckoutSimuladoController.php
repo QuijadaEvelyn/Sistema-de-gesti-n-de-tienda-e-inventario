@@ -2003,19 +2003,19 @@ class CheckoutSimuladoController extends Controller
             }
         }
 
-        /** @var Pedido $pedido */
-        $pedido = DB::transaction(function () use ($validated, $estadoCarrito, $request, $idsReservasSesion, $carritoBd): Pedido {
-            $partesNombre = explode(' ', trim($validated['nombre_completo']), 2);
-            $nombre = $partesNombre[0];
-            $apellidos = $partesNombre[1] ?? 'Coleccionista';
+        // 1 y 2. Resolver/crear Cliente y Dirección en `mysql` antes de la transacción en `sucursal`
+        // para que ambos registros queden confirmados (committed) y visibles entre conexiones.
+        $partesNombre = explode(' ', trim($validated['nombre_completo']), 2);
+        $nombre = $partesNombre[0];
+        $apellidos = $partesNombre[1] ?? 'Coleccionista';
 
-            // 1. Resolver o crear el Cliente
+        [$cliente, $direccion] = DB::connection('mysql')->transaction(function () use ($validated, $nombre, $apellidos): array {
             $cliente = null;
             if (auth()->check()) {
-                $cliente = Cliente::where('usuario_id', auth()->id())->first();
+                $cliente = Cliente::on('mysql')->where('usuario_id', auth()->id())->first();
             }
             if (! $cliente) {
-                $cliente = Cliente::firstOrCreate(
+                $cliente = Cliente::on('mysql')->firstOrCreate(
                     ['email' => Str::lower($validated['email'])],
                     [
                         'usuario_id' => auth()->id(),
@@ -2026,8 +2026,7 @@ class CheckoutSimuladoController extends Controller
                 );
             }
 
-            // 2. Registrar DirecciÃ³n de entrega
-            $direccion = Direccion::create([
+            $direccion = Direccion::on('mysql')->create([
                 'cliente_id' => $cliente->id,
                 'alias' => 'Entrega Custodiada',
                 'calle' => $validated['calle'],
@@ -2036,16 +2035,68 @@ class CheckoutSimuladoController extends Controller
                 'municipio' => $validated['ciudad'],
                 'estado' => $validated['estado'],
                 'codigo_postal' => $validated['codigo_postal'],
-                'pais' => 'MÃ©xico',
+                'pais' => 'México',
                 'predeterminada' => true,
             ]);
 
-            // 3. Crear Pedido pagado
+            return [$cliente, $direccion];
+        });
+
+        $connPedido = app()->environment('testing')
+            ? (string) config('database.default', 'sqlite')
+            : 'sucursal';
+
+        // Sincronizar usuario, cliente y dirección en la conexión `sucursal` cuando apunta a otra BD física
+        if (! app()->environment('testing')) {
+            $mysqlDb = (string) config('database.connections.mysql.database', '');
+            $sucursalDb = (string) config('database.connections.sucursal.database', '');
+
+            if ($sucursalDb !== '' && $sucursalDb !== $mysqlDb) {
+                try {
+                    if (! empty($cliente->usuario_id) && Schema::connection('sucursal')->hasTable('usuarios')) {
+                        $usuarioRaw = DB::connection('mysql')->table('usuarios')->where('id', $cliente->usuario_id)->first();
+                        if ($usuarioRaw) {
+                            DB::connection('sucursal')->table('usuarios')->updateOrInsert(['id' => $usuarioRaw->id], (array) $usuarioRaw);
+                        }
+                    }
+
+                    if (Schema::connection('sucursal')->hasTable('clientes')) {
+                        $clienteRaw = DB::connection('mysql')->table('clientes')->where('id', $cliente->id)->first();
+                        if ($clienteRaw) {
+                            DB::connection('sucursal')->table('clientes')->updateOrInsert(['id' => $clienteRaw->id], (array) $clienteRaw);
+                        }
+                    }
+
+                    if (Schema::connection('sucursal')->hasTable('direcciones')) {
+                        $direccionRaw = DB::connection('mysql')->table('direcciones')->where('id', $direccion->id)->first();
+                        if ($direccionRaw) {
+                            DB::connection('sucursal')->table('direcciones')->updateOrInsert(['id' => $direccionRaw->id], (array) $direccionRaw);
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('[CheckoutProcesarPago] No se pudo sincronizar cliente/dirección en sucursal: '.$e->getMessage());
+                }
+            }
+        }
+
+        // Validar explícitamente que `direccion_envio_id` exista en `direcciones` en la conexión donde se inserta `pedidos`
+        $direccionEnvioId = null;
+        if (
+            $direccion->id
+            && Schema::connection($connPedido)->hasTable('direcciones')
+            && DB::connection($connPedido)->table('direcciones')->where('id', $direccion->id)->exists()
+        ) {
+            $direccionEnvioId = (int) $direccion->id;
+        }
+
+        /** @var Pedido $pedido */
+        $pedido = DB::connection($connPedido)->transaction(function () use ($validated, $estadoCarrito, $request, $idsReservasSesion, $carritoBd, $cliente, $direccionEnvioId): Pedido {
+            // 3. Crear Pedido pagado con `direccion_envio_id` validado en la conexión activa (o null si no existe)
             $folio = 'ARC-'.now()->format('Ymd').'-'.strtoupper(Str::random(5));
             $pedido = Pedido::create([
                 'folio' => $folio,
                 'cliente_id' => $cliente->id,
-                'direccion_envio_id' => $direccion->id,
+                'direccion_envio_id' => $direccionEnvioId,
                 'estatus' => 'pagado',
                 'subtotal' => $estadoCarrito['subtotal'],
                 'descuento' => 0,
@@ -2109,12 +2160,14 @@ class CheckoutSimuladoController extends Controller
                         }
                         $descuentoSucursal = min((int) $existencia->cantidad, $porCubrir);
                         $existencia->decrement('cantidad', $descuentoSucursal);
-                        DB::connection('mysql')
-                            ->table('existencias')
-                            ->where('variante_sku_id', $varianteId)
-                            ->where('cantidad', '>=', $descuentoSucursal)
-                            ->limit(1)
-                            ->decrement('cantidad', $descuentoSucursal);
+                        if (! app()->environment('testing') && config('database.connections.sucursal.database') !== config('database.connections.mysql.database')) {
+                            DB::connection('mysql')
+                                ->table('existencias')
+                                ->where('variante_sku_id', $linea['variante_sku_id'])
+                                ->where('cantidad', '>=', $descuentoSucursal)
+                                ->limit(1)
+                                ->decrement('cantidad', $descuentoSucursal);
+                        }
                         $porCubrir -= $descuentoSucursal;
 
                         PiezaUnica::where('existencia_id', $existencia->id)

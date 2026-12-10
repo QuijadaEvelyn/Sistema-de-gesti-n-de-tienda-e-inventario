@@ -243,6 +243,31 @@ class TabSessionDbConnectionOptimizationTest extends TestCase
         ]);
         $resp2->assertStatus(422)
             ->assertJsonPath('status', 'error');
+
+        // 4. Cliente 1 sin dirección previa confirma el pago en POST /checkout/pagar sin error de llave foránea
+        $pagoResp = $this->actingAs($usuario1)->post('/checkout/pagar', [
+            'nombre_completo' => 'Cliente Uno',
+            'email' => $usuario1->email,
+            'telefono' => '5511111111',
+            'calle' => 'Av. Reforma 123',
+            'colonia' => 'Juárez',
+            'ciudad' => 'Ciudad de México',
+            'estado' => 'CDMX',
+            'codigo_postal' => '06600',
+            'nombre_titular' => 'Cliente Uno',
+            'numero_tarjeta' => '4242424242424242',
+            'expiracion' => '12/29',
+            'cvv' => '123',
+        ]);
+
+        $pagoResp->assertRedirect();
+        $this->assertDatabaseHas('direcciones', [
+            'calle' => 'Av. Reforma 123',
+            'codigo_postal' => '06600',
+        ]);
+        $this->assertDatabaseHas('pedidos', [
+            'estatus' => 'pagado',
+        ]);
     }
 
     public function test_register_creates_usuario_cliente_and_carrito_atomically_on_mysql(): void
