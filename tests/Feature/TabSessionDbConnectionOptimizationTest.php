@@ -358,6 +358,33 @@ class TabSessionDbConnectionOptimizationTest extends TestCase
         ]);
     }
 
+    public function test_header_hides_search_only_on_nosotros_and_contacto_routes(): void
+    {
+        $placeholderDesktop = 'Buscar libros raros, vinilos 180g, primeras ediciones, memorabilia o SKU...';
+
+        foreach ([route('public.nosotros'), route('public.contacto')] as $urlSinBuscador) {
+            $this->get($urlSinBuscador)
+                ->assertOk()
+                ->assertDontSee($placeholderDesktop)
+                ->assertDontSee('id="mobile-search-toggle-btn"', false)
+                ->assertDontSee('id="mobile-search-bar"', false)
+                ->assertSee('ARCHIVUM')
+                ->assertSee('id="btn-toggle-theme"', false)
+                ->assertSee('id="btn-toggle-audio"', false)
+                ->assertSee('id="open-cart-btn"', false)
+                ->assertSee('Conoce más de nosotros')
+                ->assertSee('Contacto &amp; Horarios', false);
+        }
+
+        foreach ([route('public.home'), route('public.libros')] as $urlConBuscador) {
+            $this->get($urlConBuscador)
+                ->assertOk()
+                ->assertSee($placeholderDesktop)
+                ->assertSee('id="mobile-search-toggle-btn"', false)
+                ->assertSee('id="mobile-search-bar"', false);
+        }
+    }
+
     public function test_register_creates_usuario_cliente_and_carrito_atomically_on_mysql(): void
     {
         $tabToken = 'tab_reg_test_123456';

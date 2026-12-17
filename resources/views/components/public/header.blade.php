@@ -14,6 +14,7 @@
     $contextoPublico = app(\App\Services\SucursalContextoService::class);
     $sucursalesPublicas = $contextoPublico->obtenerSucursalesActivas();
     $sucursalPublicaActiva = $contextoPublico->resolverSucursalPublica(request());
+    $mostrarBuscadorHeader = ! request()->routeIs('public.nosotros', 'public.contacto', 'public.contacto.enviar');
 @endphp
 
 <header class="sticky top-0 z-40 border-b border-purple-200/80 bg-white/95 dark:bg-[#150e22]/95 backdrop-blur-md shadow-xs text-on-surface" data-purpose="global-header">
@@ -30,36 +31,40 @@
                 </div>
             </a>
 
-            <!-- Barra de Búsqueda Global Omnicanal (Desktop y Tablets >= md) -->
-            <div class="flex-1 max-w-2xl hidden md:block">
-                <form action="{{ route('public.home') }}" method="GET" class="relative w-full">
-                    <input
-                        type="search"
-                        name="q"
-                        value="{{ request('q') }}"
-                        placeholder="Buscar libros raros, vinilos 180g, primeras ediciones, memorabilia o SKU..."
-                        class="w-full bg-surface-container-low/70 dark:bg-[#1e152d] border border-purple-200/80 dark:border-purple-500/30 text-sm rounded-xl pl-11 pr-4 py-2.5 text-on-surface placeholder:text-outline focus:border-primary focus:bg-white dark:focus:bg-[#1b1228] focus:ring-1 focus:ring-primary focus:outline-none transition shadow-2xs"
-                    />
-                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-primary">
-                        <span class="material-symbols-outlined text-[20px]">search</span>
-                    </div>
-                </form>
-            </div>
+            @if ($mostrarBuscadorHeader)
+                <!-- Barra de Búsqueda Global Omnicanal (Desktop y Tablets >= md) -->
+                <div class="flex-1 max-w-2xl hidden md:block">
+                    <form action="{{ route('public.home') }}" method="GET" class="relative w-full">
+                        <input
+                            type="search"
+                            name="q"
+                            value="{{ request('q') }}"
+                            placeholder="Buscar libros raros, vinilos 180g, primeras ediciones, memorabilia o SKU..."
+                            class="w-full bg-surface-container-low/70 dark:bg-[#1e152d] border border-purple-200/80 dark:border-purple-500/30 text-sm rounded-xl pl-11 pr-4 py-2.5 text-on-surface placeholder:text-outline focus:border-primary focus:bg-white dark:focus:bg-[#1b1228] focus:ring-1 focus:ring-primary focus:outline-none transition shadow-2xs"
+                        />
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-primary">
+                            <span class="material-symbols-outlined text-[20px]">search</span>
+                        </div>
+                    </form>
+                </div>
+            @endif
 
             <!-- Controles Utilitarios: Búsqueda Móvil, Tema, Acceso y Carrito (Compactos en móvil < sm) -->
             <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
 
-                <!-- Disparador de Búsqueda Móvil (visible solo en < md) -->
-                <button
-                    type="button"
-                    id="mobile-search-toggle-btn"
-                    class="md:hidden btn-glass-surface w-9 h-9 p-0 rounded-xl text-on-surface-variant hover:text-on-surface shadow-xs flex items-center justify-center focus:outline-none cursor-pointer"
-                    title="Buscar en el catálogo"
-                    aria-label="Abrir buscador"
-                    aria-expanded="false"
-                >
-                    <span class="material-symbols-outlined text-[19px] text-primary" id="mobile-search-toggle-icon">search</span>
-                </button>
+                @if ($mostrarBuscadorHeader)
+                    <!-- Disparador de Búsqueda Móvil (visible solo en < md) -->
+                    <button
+                        type="button"
+                        id="mobile-search-toggle-btn"
+                        class="md:hidden btn-glass-surface w-9 h-9 p-0 rounded-xl text-on-surface-variant hover:text-on-surface shadow-xs flex items-center justify-center focus:outline-none cursor-pointer"
+                        title="Buscar en el catálogo"
+                        aria-label="Abrir buscador"
+                        aria-expanded="false"
+                    >
+                        <span class="material-symbols-outlined text-[19px] text-primary" id="mobile-search-toggle-icon">search</span>
+                    </button>
+                @endif
 
                 <!-- Botón de Alternancia de Tema Claro/Oscuro -->
                 <button
@@ -233,21 +238,23 @@
             </div>
         </div>
 
-        <!-- Barra de Búsqueda Móvil Colapsable (Móviles < md) -->
-        <div id="mobile-search-bar" class="hidden md:hidden pb-3 pt-1 border-t border-purple-200/40 dark:border-purple-500/20">
-            <form action="{{ route('public.home') }}" method="GET" class="relative w-full">
-                <input
-                    type="search"
-                    name="q"
-                    value="{{ request('q') }}"
-                    placeholder="Buscar libros raros, vinilos, piezas..."
-                    class="w-full bg-surface-container-low/90 dark:bg-[#1e152d] border border-purple-200/80 dark:border-purple-500/30 text-xs rounded-xl pl-9 pr-4 py-2 text-on-surface placeholder:text-outline focus:border-primary focus:bg-white dark:focus:bg-[#1b1228] focus:outline-none transition shadow-2xs"
-                />
-                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-primary">
-                    <span class="material-symbols-outlined text-[17px]">search</span>
-                </div>
-            </form>
-        </div>
+        @if ($mostrarBuscadorHeader)
+            <!-- Barra de Búsqueda Móvil Colapsable (Móviles < md) -->
+            <div id="mobile-search-bar" class="hidden md:hidden pb-3 pt-1 border-t border-purple-200/40 dark:border-purple-500/20">
+                <form action="{{ route('public.home') }}" method="GET" class="relative w-full">
+                    <input
+                        type="search"
+                        name="q"
+                        value="{{ request('q') }}"
+                        placeholder="Buscar libros raros, vinilos, piezas..."
+                        class="w-full bg-surface-container-low/90 dark:bg-[#1e152d] border border-purple-200/80 dark:border-purple-500/30 text-xs rounded-xl pl-9 pr-4 py-2 text-on-surface placeholder:text-outline focus:border-primary focus:bg-white dark:focus:bg-[#1b1228] focus:outline-none transition shadow-2xs"
+                    />
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-primary">
+                        <span class="material-symbols-outlined text-[17px]">search</span>
+                    </div>
+                </form>
+            </div>
+        @endif
 
         <!-- Barra de Navegación por Categorías Temáticas Independientes (Desplazable en móvil sin cortarse) -->
         <nav aria-label="Categorías principales" class="relative border-t border-purple-200/60 dark:border-purple-500/20 py-2 text-xs font-label-md uppercase tracking-wider -mx-3 sm:mx-0 px-3 sm:px-0">
