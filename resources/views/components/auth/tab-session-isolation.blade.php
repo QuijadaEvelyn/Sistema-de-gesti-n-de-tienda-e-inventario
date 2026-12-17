@@ -99,12 +99,34 @@
             }
         }
 
-        // 4. Adjuntar X-Tab-Token y X-Tab-Session-Id en todas las peticiones fetch() y XMLHttpRequest
+        // 4. Adjuntar X-Tab-Token y X-Tab-Session-Id únicamente en peticiones del mismo origen
+        //    (evita errores de preflight CORS al consultar APIs externas como router.project-osrm.org)
+        function isSameOriginUrl(rawUrl) {
+            if (!rawUrl) {
+                return false;
+            }
+            try {
+                var target = typeof rawUrl === 'string'
+                    ? rawUrl
+                    : (typeof Request !== 'undefined' && rawUrl instanceof Request ? rawUrl.url : String(rawUrl));
+                var parsed = new URL(target, window.location.origin);
+                return parsed.origin === window.location.origin;
+            } catch (e) {
+                return false;
+            }
+        }
+
         var originalFetch = window.fetch;
         if (typeof originalFetch === 'function') {
             window.fetch = function (input, init) {
-                init = init || {};
-                var headers = new Headers(init.headers || {});
+                if (!isSameOriginUrl(input)) {
+                    return originalFetch.call(this, input, init);
+                }
+
+                init = init ? Object.assign({}, init) : {};
+                var baseHeaders = init.headers
+                    || (typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined);
+                var headers = new Headers(baseHeaders || {});
                 var activeToken = window.getArchivumTabToken();
                 if (activeToken) {
                     if (!headers.has('X-Tab-Token')) {
@@ -121,16 +143,18 @@
 
         var originalXhrOpen = XMLHttpRequest.prototype.open;
         var originalXhrSend = XMLHttpRequest.prototype.send;
-        XMLHttpRequest.prototype.open = function () {
-            this.__archivumAttachTabHeader = true;
+        XMLHttpRequest.prototype.open = function (method, url) {
+            this.__archivumAttachTabHeader = isSameOriginUrl(url);
             return originalXhrOpen.apply(this, arguments);
         };
         XMLHttpRequest.prototype.send = function () {
             try {
                 if (this.__archivumAttachTabHeader) {
                     var activeToken = window.getArchivumTabToken();
-                    this.setRequestHeader('X-Tab-Token', activeToken);
-                    this.setRequestHeader('X-Tab-Session-Id', activeToken);
+                    if (activeToken) {
+                        this.setRequestHeader('X-Tab-Token', activeToken);
+                        this.setRequestHeader('X-Tab-Session-Id', activeToken);
+                    }
                 }
             } catch (e) {}
             return originalXhrSend.apply(this, arguments);
