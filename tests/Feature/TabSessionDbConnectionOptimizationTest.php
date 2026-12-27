@@ -21,6 +21,7 @@ use App\Models\VarianteSku;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -470,6 +471,56 @@ class TabSessionDbConnectionOptimizationTest extends TestCase
             'form_loaded_at' => now()->subSeconds(5)->timestamp,
         ]))
             ->assertStatus(429);
+    }
+
+    public function test_contact_form_validates_recaptcha_v2_when_configured(): void
+    {
+        config([
+            'services.recaptcha.site_key' => 'test-site-key',
+            'services.recaptcha.secret_key' => 'test-secret-key',
+        ]);
+
+        $this->get(route('public.contacto'))
+            ->assertOk()
+            ->assertSee('https://www.google.com/recaptcha/api.js?hl=es', false)
+            ->assertSee('class="g-recaptcha" data-sitekey="test-site-key"', false);
+
+        $payload = [
+            'nombre' => 'Cliente Verificado',
+            'email' => 'verificado@archivum.com',
+            'asunto' => 'Consulta con reCAPTCHA',
+            'mensaje' => 'Mensaje legítimo de prueba con más de diez caracteres.',
+            'website' => '',
+            'form_loaded_at' => now()->subSeconds(5)->timestamp,
+        ];
+
+        // 1. Sin token g-recaptcha-response -> error claro en español
+        $this->post(route('public.contacto.enviar'), $payload)
+            ->assertSessionHasErrors(['g-recaptcha-response' => 'Por favor, confirma que no eres un robot.']);
+
+        $this->assertDatabaseCount('mensajes_contacto', 0);
+
+        // 2 y 3. Secuencia: primero rechazado por Google siteverify, luego aprobado
+        Http::fake([
+            'https://www.google.com/recaptcha/api/siteverify' => Http::sequence()
+                ->push(['success' => false], 200)
+                ->push(['success' => true], 200),
+        ]);
+
+        $this->post(route('public.contacto.enviar'), array_merge($payload, [
+            'g-recaptcha-response' => 'invalid-token',
+        ]))
+            ->assertSessionHasErrors(['g-recaptcha-response' => 'Por favor, confirma que no eres un robot.']);
+
+        $this->assertDatabaseCount('mensajes_contacto', 0);
+
+        $this->post(route('public.contacto.enviar'), array_merge($payload, [
+            'g-recaptcha-response' => 'valid-token',
+        ]))
+            ->assertRedirect(route('public.contacto'))
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseCount('mensajes_contacto', 1);
     }
 
     public function test_register_creates_usuario_cliente_and_carrito_atomically_on_mysql(): void

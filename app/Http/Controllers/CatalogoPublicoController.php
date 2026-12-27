@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
@@ -647,14 +648,22 @@ class CatalogoPublicoController extends Controller
             }
         }
 
-        $validated = $request->validate([
+        $recaptchaSecret = (string) config('services.recaptcha.secret_key', '');
+
+        $reglas = [
             'nombre' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email', 'max:150'],
             'telefono' => ['nullable', 'string', 'regex:/^[0-9]+$/', 'digits_between:7,15'],
             'sucursal_id' => ['nullable', 'integer', 'exists:sucursales,id'],
             'asunto' => ['required', 'string', 'max:200'],
             'mensaje' => ['required', 'string', 'min:10', 'max:2000'],
-        ], [
+        ];
+
+        if ($recaptchaSecret !== '') {
+            $reglas['g-recaptcha-response'] = ['required', 'string'];
+        }
+
+        $validated = $request->validate($reglas, [
             'nombre.required' => 'Por favor ingrese su nombre o seudónimo de coleccionista.',
             'email.required' => 'El correo electrónico es indispensable para remitir nuestra respuesta.',
             'email.email' => 'Ingrese una dirección de correo electrónico válida.',
@@ -663,7 +672,35 @@ class CatalogoPublicoController extends Controller
             'asunto.required' => 'El asunto de la comunicación es obligatorio.',
             'mensaje.required' => 'El cuerpo del mensaje no puede estar vacío.',
             'mensaje.min' => 'El mensaje debe contener al menos 10 caracteres explicativos.',
+            'g-recaptcha-response.required' => 'Por favor, confirma que no eres un robot.',
         ]);
+
+        if ($recaptchaSecret !== '') {
+            $recaptchaValido = false;
+
+            try {
+                $recaptchaResponse = Http::asForm()
+                    ->timeout(5)
+                    ->post('https://www.google.com/recaptcha/api/siteverify', [
+                        'secret' => $recaptchaSecret,
+                        'response' => (string) $request->input('g-recaptcha-response'),
+                        'remoteip' => $request->ip(),
+                    ]);
+
+                $recaptchaValido = $recaptchaResponse->successful()
+                    && (bool) $recaptchaResponse->json('success', false);
+            } catch (\Throwable) {
+                $recaptchaValido = false;
+            }
+
+            if (! $recaptchaValido) {
+                return back()
+                    ->withInput($request->except('g-recaptcha-response'))
+                    ->withErrors([
+                        'g-recaptcha-response' => 'Por favor, confirma que no eres un robot.',
+                    ]);
+            }
+        }
 
         $mensajeContacto = MensajeContacto::create([
             'nombre' => $validated['nombre'],

@@ -245,6 +245,13 @@
                         >{{ old('mensaje') }}</textarea>
                     </div>
 
+                    <div class="pt-1">
+                        <div class="g-recaptcha" data-sitekey="{{ config('services.recaptcha.site_key') }}"></div>
+                        @error('g-recaptcha-response')
+                            <p class="mt-1.5 text-xs text-rose-700 dark:text-rose-300 font-medium">{{ $message }}</p>
+                        @enderror
+                    </div>
+
                     <div class="pt-2">
                         <button
                             type="submit"
@@ -265,4 +272,6 @@
         </div>
 
     </div>
+
+    <script src="https://www.google.com/recaptcha/api.js?hl=es" async defer></script>
 </x-layouts.public>
