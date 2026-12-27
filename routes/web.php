@@ -47,7 +47,9 @@ Route::middleware('reservas.liberar')->group(function (): void {
     Route::get('/catalogo/adquisiciones-selectas', [CatalogoPublicoController::class, 'adquisiciones'])->name('public.adquisiciones');
     Route::get('/conoce-mas-de-nosotros', [CatalogoPublicoController::class, 'nosotros'])->name('public.nosotros');
     Route::get('/contacto', [CatalogoPublicoController::class, 'contacto'])->name('public.contacto');
-    Route::post('/contacto', [CatalogoPublicoController::class, 'enviarMensajeContacto'])->name('public.contacto.enviar');
+    Route::post('/contacto', [CatalogoPublicoController::class, 'enviarMensajeContacto'])
+        ->middleware('throttle:3,10')
+        ->name('public.contacto.enviar');
     Route::get('/aviso-de-privacidad', [CatalogoPublicoController::class, 'privacidad'])->name('public.privacidad');
     Route::post('/api/envios/cotizar', [EnvioSimuladoController::class, 'cotizar'])->name('api.envios.cotizar');
 

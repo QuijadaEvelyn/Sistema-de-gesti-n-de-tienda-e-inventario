@@ -418,6 +418,60 @@ class TabSessionDbConnectionOptimizationTest extends TestCase
             ->assertJsonPath('errors.termina_en.0', 'La fecha de cierre de la promoción debe ser igual o posterior a la apertura al público general.');
     }
 
+    public function test_contact_form_blocks_honeypot_fast_bots_and_enforces_rate_limit(): void
+    {
+        $this->get(route('public.contacto'))
+            ->assertOk()
+            ->assertSee('name="website"', false)
+            ->assertSee('name="form_loaded_at"', false);
+
+        $basePayload = [
+            'nombre' => 'Bot Spam',
+            'email' => 'bot@spam.example',
+            'asunto' => 'Oferta automática',
+            'mensaje' => 'Este es un mensaje automatizado de prueba con más de diez caracteres.',
+        ];
+
+        // 1. Honeypot lleno -> redirige con éxito falso y NO guarda nada
+        $this->post(route('public.contacto.enviar'), array_merge($basePayload, [
+            'website' => 'https://spam.example',
+            'form_loaded_at' => now()->subSeconds(10)->timestamp,
+        ]))
+            ->assertRedirect(route('public.contacto'))
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseCount('mensajes_contacto', 0);
+
+        // 2. Envío en menos de 2 segundos -> redirige con éxito falso y NO guarda nada
+        $this->post(route('public.contacto.enviar'), array_merge($basePayload, [
+            'website' => '',
+            'form_loaded_at' => now()->timestamp,
+        ]))
+            ->assertRedirect(route('public.contacto'))
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseCount('mensajes_contacto', 0);
+
+        // 3. Envío legítimo (>= 2 segundos, sin honeypot) -> se guarda correctamente
+        $this->post(route('public.contacto.enviar'), array_merge($basePayload, [
+            'nombre' => 'Cliente Real',
+            'email' => 'cliente.real@archivum.com',
+            'website' => '',
+            'form_loaded_at' => now()->subSeconds(5)->timestamp,
+        ]))
+            ->assertRedirect(route('public.contacto'))
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseCount('mensajes_contacto', 1);
+
+        // 4. Cuarto envío en la misma ventana de 10 minutos -> bloqueado por throttle:3,10 (HTTP 429)
+        $this->post(route('public.contacto.enviar'), array_merge($basePayload, [
+            'website' => '',
+            'form_loaded_at' => now()->subSeconds(5)->timestamp,
+        ]))
+            ->assertStatus(429);
+    }
+
     public function test_register_creates_usuario_cliente_and_carrito_atomically_on_mysql(): void
     {
         $tabToken = 'tab_reg_test_123456';

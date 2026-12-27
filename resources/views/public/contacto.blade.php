@@ -141,6 +141,11 @@
 
                 <form method="POST" action="{{ route('public.contacto.enviar') }}" class="space-y-4">
                     @csrf
+                    <div style="position:absolute; left:-9999px; opacity:0; pointer-events:none;" aria-hidden="true">
+                        <label for="campo-website">Sitio web</label>
+                        <input type="text" id="campo-website" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" />
+                    </div>
+                    <input type="hidden" name="form_loaded_at" value="{{ now()->timestamp }}" />
 
                     <div>
                         <label for="campo-nombre" class="block text-xs font-label-code uppercase text-on-surface mb-1">

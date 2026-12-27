@@ -631,6 +631,22 @@ class CatalogoPublicoController extends Controller
      */
     public function enviarMensajeContacto(Request $request): RedirectResponse
     {
+        $mensajeExito = 'Tu mensaje ha sido enviado al equipo de atención de ARCHIVUM con éxito. Te responderemos a la brevedad.';
+
+        // 1. Protección anti-spam Honeypot: si el campo oculto `website` viene lleno, ignorar silenciosamente
+        if ($request->filled('website')) {
+            return redirect()->route('public.contacto')->with('status', $mensajeExito);
+        }
+
+        // 2. Protección anti-spam por tiempo mínimo (< 2 segundos desde la carga del formulario)
+        $formLoadedAt = $request->input('form_loaded_at');
+        if (is_numeric($formLoadedAt)) {
+            $segundosTranscurridos = now()->timestamp - (int) $formLoadedAt;
+            if ($segundosTranscurridos < 2) {
+                return redirect()->route('public.contacto')->with('status', $mensajeExito);
+            }
+        }
+
         $validated = $request->validate([
             'nombre' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email', 'max:150'],
