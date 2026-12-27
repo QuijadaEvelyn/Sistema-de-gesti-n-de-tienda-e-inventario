@@ -62,14 +62,14 @@
             </div>
         </div>
 
-        <!-- 2. Código / Token de Verificación Temporal -->
+        <!-- 2. Código de Verificación Temporal (6 dígitos) -->
         <div class="space-y-1.5">
             <div class="flex items-center justify-between">
                 <label for="token" class="block text-xs font-semibold uppercase tracking-wider text-on-surface font-label-code">
-                    Token de Verificación
+                    Código de Verificación
                 </label>
                 <span class="text-[10px] text-primary dark:text-[#ccbeff] font-label-code font-bold">
-                    64 caracteres &middot; 60 min
+                    6 dígitos &middot; 15 min
                 </span>
             </div>
             <div class="relative">
@@ -79,15 +79,20 @@
                     name="token"
                     value="{{ old('token', $token) }}"
                     required
-                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-purple-200/80 dark:border-purple-500/30 bg-surface-container-low/70 dark:bg-[#1f1530] text-on-surface placeholder:text-outline text-xs font-mono focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition select-all"
-                    placeholder="Pega el código recibido por correo..."
+                    inputmode="numeric"
+                    pattern="[0-9]{6}"
+                    minlength="6"
+                    maxlength="6"
+                    autocomplete="one-time-code"
+                    class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-purple-200/80 dark:border-purple-500/30 bg-surface-container-low/70 dark:bg-[#1f1530] text-on-surface placeholder:text-outline text-base font-mono tracking-[0.35em] focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition select-all"
+                    placeholder="482910"
                 />
                 <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[18px]">
                     key
                 </span>
             </div>
             <p class="text-[10px] text-on-surface-variant dark:text-stone-300 font-quicksand">
-                Si abriste el enlace desde tu correo, este campo ya se encuentra prellenado automáticamente.
+                Ingresa el código numérico de 6 dígitos enviado a tu correo. Si abriste el botón del correo, ya viene prellenado.
             </p>
         </div>
 

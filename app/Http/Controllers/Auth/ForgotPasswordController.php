@@ -17,7 +17,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -83,11 +82,10 @@ class ForgotPasswordController extends Controller
         // Si el usuario existe y está activo, generamos el token temporal (en password_reset_tokens y recuperacion_contrasenas) y despachamos el correo real vía SMTP
         if ($usuario && $usuario->activo) {
             try {
-                // Generar token de 64 caracteres compatible con el Password Broker nativo de Laravel (password_reset_tokens)
-                // y con la tabla de auditoría recuperacion_contrasenas
-                $plainToken = Str::random(64);
+                // Generar código numérico seguro de 6 dígitos con vigencia de 15 minutos
+                $plainToken = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
                 $tokenHash = hash('sha256', $plainToken);
-                $expiraEn = Carbon::now()->addMinutes(60);
+                $expiraEn = Carbon::now()->addMinutes(15);
 
                 $resetUrl = route('password.reset', [
                     'token' => $plainToken,

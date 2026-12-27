@@ -56,11 +56,12 @@ class ResetPasswordController extends Controller
     public function reset(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
-            'token' => ['required', 'string'],
+            'token' => ['required', 'string', 'digits:6'],
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string', 'confirmed', Password::min(8)],
         ], [
-            'token.required' => 'El código o token de verificación temporal es obligatorio.',
+            'token.required' => 'El código de verificación de 6 dígitos es obligatorio.',
+            'token.digits' => 'El código de verificación debe contener exactamente 6 dígitos numéricos.',
             'email.required' => 'El correo electrónico es requerido.',
             'email.email' => 'El formato del correo electrónico ingresado no es válido.',
             'password.required' => 'La nueva contraseña es requerida.',
@@ -90,15 +91,15 @@ class ResetPasswordController extends Controller
                 ->first()
             : null;
 
-        // Verificar también en la tabla nativa de Laravel `password_reset_tokens` (con vigencia de 60 minutos)
+        // Verificar también en la tabla nativa de Laravel `password_reset_tokens` (con vigencia de 15 minutos)
         $tokenNativoValido = false;
         if (Schema::hasTable('password_reset_tokens')) {
             $registroBroker = DB::table('password_reset_tokens')->where('email', $email)->first();
             if ($registroBroker !== null) {
                 $creadoEn = $registroBroker->created_at ? Carbon::parse((string) $registroBroker->created_at) : null;
-                $noExpirado = $creadoEn === null || $creadoEn->addMinutes((int) config('auth.passwords.users.expire', 60))->isFuture();
+                $noExpirado = $creadoEn !== null && $creadoEn->addMinutes(15)->isFuture();
 
-                if ($noExpirado && (Hash::check($token, (string) $registroBroker->token) || hash_equals((string) $registroBroker->token, $token))) {
+                if ($noExpirado && Hash::check($token, (string) $registroBroker->token)) {
                     $tokenNativoValido = true;
                 }
             }
@@ -106,8 +107,8 @@ class ResetPasswordController extends Controller
 
         if (! $recuperacion && ! $tokenNativoValido) {
             throw ValidationException::withMessages([
-                'token' => 'El código o enlace de recuperación es inválido, ha expirado (vigencia de 60 minutos) o ya fue utilizado.',
-                'email' => 'El enlace de recuperación de contraseña es inválido o ha expirado.',
+                'token' => 'El código de verificación de 6 dígitos es inválido, ha expirado (vigencia de 15 minutos) o ya fue utilizado.',
+                'email' => 'El código de recuperación de contraseña es inválido o ha expirado.',
             ]);
         }
 

@@ -62,23 +62,23 @@
                                 </tr>
                             </table>
 
-                            <!-- Bloque del Token de Verificación (Opcional para copiar y pegar) -->
-                            <div style="background-color: #f3eef8; border: 1.5px dashed #8b5cf6; border-radius: 12px; padding: 18px; text-align: center; margin-bottom: 24px;">
-                                <span style="display: block; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.12em; color: #6d28d9; margin-bottom: 8px;">
+                            <!-- Bloque del Código de Verificación de 6 Dígitos -->
+                            <div style="background-color: #f3eef8; border: 1.5px dashed #8b5cf6; border-radius: 12px; padding: 20px 18px; text-align: center; margin-bottom: 24px;">
+                                <span style="display: block; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.14em; color: #6d28d9; margin-bottom: 10px;">
                                     Código de verificación temporal:
                                 </span>
-                                <div style="font-family: 'Courier New', Courier, monospace; font-size: 14px; font-weight: bold; color: #1e1135; background-color: #ffffff; padding: 10px 14px; border-radius: 8px; border: 1px solid #ddd6fe; word-break: break-all; user-select: all; letter-spacing: 1px;">
+                                <div style="display: inline-block; font-family: 'Courier New', Courier, monospace; font-size: 32px; font-weight: bold; color: #1e1135; background-color: #ffffff; padding: 14px 26px; border-radius: 10px; border: 1px solid #ddd6fe; letter-spacing: 0.35em; text-indent: 0.35em; user-select: all;">
                                     {{ $token }}
                                 </div>
-                                <span style="display: block; font-size: 11px; color: #6b7280; margin-top: 8px;">
-                                    Si abres el botón de arriba, el código se llenará automáticamente.
+                                <span style="display: block; font-size: 11px; color: #6b7280; margin-top: 10px;">
+                                    Ingresa estos 6 dígitos en la pantalla de restablecimiento o haz clic en el botón de arriba.
                                 </span>
                             </div>
 
-                            <!-- Advertencia de Caducidad (60 minutos) -->
+                            <!-- Advertencia de Caducidad (15 minutos) -->
                             <div style="background-color: #fffbeb; border-left: 4px solid #f59e0b; padding: 14px 16px; border-radius: 6px; margin-bottom: 24px;">
                                 <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #92400e;">
-                                    <strong>Importante:</strong> Este enlace de recuperación expira en <strong>60 minutos</strong> y solo puede utilizarse una vez.
+                                    <strong>Importante:</strong> Este código de verificación expira en <strong>15 minutos</strong> y solo puede utilizarse una vez.
                                 </p>
                             </div>
 
@@ -87,8 +87,8 @@
                             </p>
 
                             <p style="margin: 16px 0 0 0; font-size: 11px; line-height: 1.5; color: #9ca3af; word-break: break-all;">
-                                Si tienes problemas al hacer clic en el botón "Restablecer Contraseña", copia y pega el siguiente enlace en tu navegador:<br>
-                                <a href="{{ $resetUrl }}" style="color: #7c3aed; text-decoration: underline;">{{ $resetUrl }}</a>
+                                Si tienes problemas con el botón "Restablecer Contraseña", ingresa directamente a la página de recuperación y captura tu código de 6 dígitos:<br>
+                                <a href="{{ route('password.reset', ['email' => $usuario->email]) }}" style="color: #7c3aed; text-decoration: underline;">{{ route('password.reset', ['email' => $usuario->email]) }}</a>
                             </p>
                         </td>
                     </tr>

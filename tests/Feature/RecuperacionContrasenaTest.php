@@ -64,11 +64,11 @@ class RecuperacionContrasenaTest extends TestCase
         $response->assertRedirect(route('password.reset', ['email' => 'maria.moliner@archivum.mx']))
             ->assertSessionHas('status');
 
-        // Verificar que el correo fue despachado
+        // Verificar que el correo fue despachado con código numérico de 6 dígitos
         Mail::assertSent(RecuperacionContrasenaMail::class, function (RecuperacionContrasenaMail $mail) use ($usuario): bool {
             return $mail->hasTo('maria.moliner@archivum.mx')
                 && $mail->usuario->id === $usuario->id
-                && strlen($mail->token) === 64
+                && preg_match('/^[0-9]{6}$/', $mail->token) === 1
                 && str_contains($mail->resetUrl, $mail->token);
         });
 
@@ -129,14 +129,14 @@ class RecuperacionContrasenaTest extends TestCase
     public function test_vista_restablecer_contrasena_muestra_formulario_con_token_prellenado(): void
     {
         $response = $this->get(route('password.reset', [
-            'token' => 'token-de-prueba-simulado-12345',
+            'token' => '482910',
             'email' => 'lector@archivum.mx',
         ]));
 
         $response->assertOk()
             ->assertSee('Restablecer Contraseña')
-            ->assertSee('Token de Verificación')
-            ->assertSee('token-de-prueba-simulado-12345')
+            ->assertSee('Código de Verificación')
+            ->assertSee('482910')
             ->assertSee('lector@archivum.mx');
     }
 
@@ -154,14 +154,14 @@ class RecuperacionContrasenaTest extends TestCase
 
         RecuperacionContrasena::create([
             'usuario_id' => $usuario->id,
-            'token_hash' => hash('sha256', 'token_legitimo_1234567890'),
-            'expira_en' => Carbon::now()->addMinutes(60),
+            'token_hash' => hash('sha256', '482910'),
+            'expira_en' => Carbon::now()->addMinutes(15),
             'usado_en' => null,
         ]);
 
         $response = $this->from(route('password.reset', ['email' => 'elena.garro@archivum.mx']))
             ->post(route('password.update'), [
-                'token' => 'token_totalmente_falso_999999',
+                'token' => '999999',
                 'email' => 'elena.garro@archivum.mx',
                 'password' => 'NuevaClaveSegura2026',
                 'password_confirmation' => 'NuevaClaveSegura2026',
@@ -183,7 +183,7 @@ class RecuperacionContrasenaTest extends TestCase
             'activo' => true,
         ]);
 
-        $plainToken = 'token_que_ha_caducado_hace_diez_minutos';
+        $plainToken = '123456';
         RecuperacionContrasena::create([
             'usuario_id' => $usuario->id,
             'token_hash' => hash('sha256', $plainToken),
@@ -220,11 +220,11 @@ class RecuperacionContrasenaTest extends TestCase
         $rolCliente = Rol::firstOrCreate(['nombre' => 'cliente']);
         $usuario->roles()->attach($rolCliente->id);
 
-        $plainToken = 'token_valido_notarial_seguro_de_64_caracteres_1234567890abcdefghijkl';
+        $plainToken = '482910';
         $recuperacion = RecuperacionContrasena::create([
             'usuario_id' => $usuario->id,
             'token_hash' => hash('sha256', $plainToken),
-            'expira_en' => Carbon::now()->addMinutes(60),
+            'expira_en' => Carbon::now()->addMinutes(15),
             'usado_en' => null,
         ]);
 
@@ -285,11 +285,11 @@ class RecuperacionContrasenaTest extends TestCase
         $rolAdmin = Rol::firstOrCreate(['nombre' => 'administrador']);
         $admin->roles()->attach($rolAdmin->id);
 
-        $plainToken = 'token_admin_64_caracteres_seguro_notarial_archivum_1234567890abcdefg';
+        $plainToken = '739204';
         RecuperacionContrasena::create([
             'usuario_id' => $admin->id,
             'token_hash' => hash('sha256', $plainToken),
-            'expira_en' => Carbon::now()->addMinutes(60),
+            'expira_en' => Carbon::now()->addMinutes(15),
             'usado_en' => null,
         ]);
 

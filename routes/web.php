@@ -89,9 +89,11 @@ Route::post('/register', [RegisterController::class, 'register']);
 Route::get('/forgot-password', [ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
 Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail'])->name('password.email');
 
-// Restablecimiento de contraseña mediante token
+// Restablecimiento de contraseña mediante código temporal de 6 dígitos (con throttle anti fuerza bruta)
 Route::get('/reset-password/{token?}', [ResetPasswordController::class, 'showResetForm'])->name('password.reset');
-Route::post('/reset-password', [ResetPasswordController::class, 'reset'])->name('password.update');
+Route::post('/reset-password', [ResetPasswordController::class, 'reset'])
+    ->middleware('throttle:5,10')
+    ->name('password.update');
 
 Route::middleware('guest')->group(function (): void {
     // Portal público de clientes: /login y /register
