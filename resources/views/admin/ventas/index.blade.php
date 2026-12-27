@@ -492,15 +492,15 @@
                             </div>
                             <div>
                                 <label class="block text-[10px] font-label-code uppercase text-outline mb-1">Inicio Preventa VIP (5+ compras) *</label>
-                                <input type="date" name="preventa_inicia_en" required value="{{ now()->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-purple-200 bg-white text-on-surface font-tabular-data" />
+                                <input id="promo-preventa-inicia-en" type="date" name="preventa_inicia_en" required min="{{ now()->toDateString() }}" value="{{ old('preventa_inicia_en', now()->toDateString()) }}" class="w-full px-3 py-2 rounded-xl border border-purple-200 bg-white text-on-surface font-tabular-data" />
                             </div>
                             <div>
                                 <label class="block text-[10px] font-label-code uppercase text-outline mb-1">Apertura Público General *</label>
-                                <input type="date" name="apertura_publica_en" required value="{{ now()->addDays(3)->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-purple-200 bg-white text-on-surface font-tabular-data" />
+                                <input id="promo-apertura-publica-en" type="date" name="apertura_publica_en" required min="{{ now()->toDateString() }}" value="{{ old('apertura_publica_en', now()->addDays(3)->toDateString()) }}" class="w-full px-3 py-2 rounded-xl border border-purple-200 bg-white text-on-surface font-tabular-data" />
                             </div>
                             <div>
                                 <label class="block text-[10px] font-label-code uppercase text-outline mb-1">Cierre de Promoción *</label>
-                                <input type="date" name="termina_en" required value="{{ now()->addDays(10)->toDateString() }}" class="w-full px-3 py-2 rounded-xl border border-purple-200 bg-white text-on-surface font-tabular-data" />
+                                <input id="promo-termina-en" type="date" name="termina_en" required min="{{ now()->toDateString() }}" value="{{ old('termina_en', now()->addDays(10)->toDateString()) }}" class="w-full px-3 py-2 rounded-xl border border-purple-200 bg-white text-on-surface font-tabular-data" />
                             </div>
                             <div class="flex items-end">
                                 <input type="hidden" name="es_preventa_exclusiva" value="1" />
@@ -509,6 +509,40 @@
                                 </button>
                             </div>
                         </form>
+                        <script>
+                            (function () {
+                                const hoy = '{{ now()->toDateString() }}';
+                                const inputInicio = document.getElementById('promo-preventa-inicia-en');
+                                const inputApertura = document.getElementById('promo-apertura-publica-en');
+                                const inputCierre = document.getElementById('promo-termina-en');
+
+                                if (!inputInicio || !inputApertura || !inputCierre) {
+                                    return;
+                                }
+
+                                const sincronizarFechasPromocion = function () {
+                                    if (inputInicio.value && inputInicio.value < hoy) {
+                                        inputInicio.value = hoy;
+                                    }
+
+                                    const minApertura = inputInicio.value || hoy;
+                                    inputApertura.min = minApertura;
+                                    if (inputApertura.value && inputApertura.value < minApertura) {
+                                        inputApertura.value = minApertura;
+                                    }
+
+                                    const minCierre = inputApertura.value || minApertura;
+                                    inputCierre.min = minCierre;
+                                    if (inputCierre.value && inputCierre.value < minCierre) {
+                                        inputCierre.value = minCierre;
+                                    }
+                                };
+
+                                inputInicio.addEventListener('change', sincronizarFechasPromocion);
+                                inputApertura.addEventListener('change', sincronizarFechasPromocion);
+                                sincronizarFechasPromocion();
+                            })();
+                        </script>
                     </div>
 
                     <table class="w-full text-left text-sm">

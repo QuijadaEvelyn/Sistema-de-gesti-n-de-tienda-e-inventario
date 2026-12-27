@@ -385,6 +385,39 @@ class TabSessionDbConnectionOptimizationTest extends TestCase
         }
     }
 
+    public function test_promociones_dates_enforce_min_today_and_custom_spanish_validation_messages(): void
+    {
+        $rolVentas = Rol::create(['nombre' => 'ventas', 'descripcion' => 'Ventas']);
+        $usuarioVentas = Usuario::create([
+            'nombre' => 'Vendedor Prueba',
+            'email' => 'ventas.promo@archivum.com',
+            'password' => Hash::make('Password123!'),
+            'activo' => true,
+        ]);
+        $usuarioVentas->roles()->attach($rolVentas->id);
+
+        $hoy = now()->toDateString();
+
+        $this->actingAs($usuarioVentas)
+            ->get(route('ventas.promociones'))
+            ->assertOk()
+            ->assertSee('min="'.$hoy.'"', false);
+
+        $resp = $this->actingAs($usuarioVentas)->postJson(route('ventas.promociones.store'), [
+            'nombre' => 'Promo Fechas Inválidas',
+            'tipo_descuento' => 'porcentaje',
+            'valor' => 15,
+            'preventa_inicia_en' => now()->subDay()->toDateString(),
+            'apertura_publica_en' => now()->subDays(2)->toDateString(),
+            'termina_en' => now()->subDays(3)->toDateString(),
+        ]);
+
+        $resp->assertStatus(422)
+            ->assertJsonPath('errors.preventa_inicia_en.0', 'La fecha de inicio de preventa VIP no puede ser anterior al día de hoy.')
+            ->assertJsonPath('errors.apertura_publica_en.0', 'La fecha de apertura al público general debe ser igual o posterior al inicio de la preventa VIP.')
+            ->assertJsonPath('errors.termina_en.0', 'La fecha de cierre de la promoción debe ser igual o posterior a la apertura al público general.');
+    }
+
     public function test_register_creates_usuario_cliente_and_carrito_atomically_on_mysql(): void
     {
         $tabToken = 'tab_reg_test_123456';

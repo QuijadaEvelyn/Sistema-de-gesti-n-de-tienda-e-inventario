@@ -328,10 +328,20 @@ class VentasController extends Controller
             'tipo_descuento' => ['required', Rule::in(['porcentaje', 'monto'])],
             'valor' => ['required', 'numeric', 'min:0.01'],
             'es_preventa_exclusiva' => ['nullable', 'boolean'],
-            'preventa_inicia_en' => ['required', 'date'],
+            'preventa_inicia_en' => ['required', 'date', 'after_or_equal:today'],
             'apertura_publica_en' => ['required', 'date', 'after_or_equal:preventa_inicia_en'],
             'termina_en' => ['required', 'date', 'after_or_equal:apertura_publica_en'],
             'badge_etiqueta' => ['nullable', 'string', 'max:120'],
+        ], [
+            'preventa_inicia_en.required' => 'La fecha de inicio de preventa VIP es obligatoria.',
+            'preventa_inicia_en.date' => 'La fecha de inicio de preventa VIP debe ser una fecha válida.',
+            'preventa_inicia_en.after_or_equal' => 'La fecha de inicio de preventa VIP no puede ser anterior al día de hoy.',
+            'apertura_publica_en.required' => 'La fecha de apertura al público general es obligatoria.',
+            'apertura_publica_en.date' => 'La fecha de apertura al público general debe ser una fecha válida.',
+            'apertura_publica_en.after_or_equal' => 'La fecha de apertura al público general debe ser igual o posterior al inicio de la preventa VIP.',
+            'termina_en.required' => 'La fecha de cierre de la promoción es obligatoria.',
+            'termina_en.date' => 'La fecha de cierre de la promoción debe ser una fecha válida.',
+            'termina_en.after_or_equal' => 'La fecha de cierre de la promoción debe ser igual o posterior a la apertura al público general.',
         ]);
 
         $preventaInicia = Carbon::parse((string) $validated['preventa_inicia_en']);
